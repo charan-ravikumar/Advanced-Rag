@@ -10,11 +10,15 @@ from chromadb.config import Settings
 from config import cfg
 from db.store import build_store
 from rag.embedders import HashEmbedder
-from rag.gemini_embedder import QuotaExhausted
 from rag.ingestion import ingest_corpus, ingest_signature
 from rag.lexical import SqliteFtsIndex
 from rag.retriever import Retriever
 from rag.router_docs import PaperRecord, PaperRouter, papers_from_corpus
+
+
+class QuotaExhausted(Exception):
+    """A stand-in for any embedder's quota stop."""
+
 
 TOPICS = ["alpha model training dataset", "network latency server cache", "protein cell enzyme sequence",
           "river delta soil water", "market price trade supply"]

@@ -16,7 +16,7 @@ digraph G {
   chunk -> vec; chunk -> fts;
   q [label="Question\\n(validated, guarded)", fillcolor="#e6f4ea"];
   retrieve [label="Retrieve\\n(vector + lexical)"]; fuse [label="Fuse\\n(RRF)"]; rerank [label="Rerank\\n(optional)", style="rounded,dashed,filled"]; ctx [label="Context\\n(top passages, labelled S1..)"];
-  llm [label="Gemini\\n(language model)", fillcolor="#fde8e8"]; ans [label="Validated answer\\n(structured claims,\\nquotes checked,\\nabstain / degrade)", fillcolor="#e6f4ea"];
+  llm [label="Claude on Snowflake\\n(language model)", fillcolor="#fde8e8"]; ans [label="Validated answer\\n(structured claims,\\nquotes checked,\\nabstain / degrade)", fillcolor="#e6f4ea"];
   q -> retrieve; vec -> retrieve; fts -> retrieve; retrieve -> fuse -> rerank -> ctx -> llm -> ans;
   lf [label="Langfuse\\n(OpenTelemetry traces,\\nprompts, feedback)", fillcolor="#fff7d6"]; art [label="app_data/results.json\\n(Evaluation tab)", fillcolor="#f6f0e4"];
   ans -> lf [style=dotted, label="side channel"]; lf -> ctx [style=dotted, label="prompt text", constraint=false];
@@ -27,14 +27,14 @@ digraph G {
 LIMITATIONS = (
     "Text evidence only: tables and figures are not indexed, so questions whose answer is in a table are not served well.",
     "English NLP papers from one dataset (Qasper). The system has not been tried on other domains or languages.",
-    "Free-tier latency and limits: the language model is a free-tier API, so answers can be slow and a daily budget applies (see the sidebar).",
+    "Answers are not streamed: the whole answer arrives at once, and a daily budget applies (see the sidebar).",
     "Searching all papers is much weaker than searching one paper (see the Evaluation tab).",
     "A single-user demo: one process, one machine, in-memory answer cache and rate limits that reset on restart; it runs as one process and is not built for heavy load.",
     "The model can still be wrong or follow an instruction hidden in a passage; delimiters and a system rule reduce that risk, they do not remove it.",
 )
 
 PRIVACY = (
-    "Your question and the retrieved public paper passages are sent to the language-model provider (Gemini) to generate the answer.",
+    "Your question and the retrieved public paper passages are sent to Snowflake, which runs the language model (Claude), to generate the answer.",
     "Traces are sent to Langfuse in **masked** form: a shortened question and answer with links, e-mail addresses and long numbers removed, and no passage text. "
     "Optional feedback comments are masked the same way.",
     "**Do not enter private or confidential data.** This is a demo over public research papers.",
@@ -67,7 +67,7 @@ def decisions(results: dict | None) -> list[str]:
                "provider fails the app shows the retrieved passages instead of an error. A quote that is found shows the words are there, not that the passage supports the claim.")
     out.append("**Prompts live in Langfuse with a validated local fallback**, and every answer records which prompt version produced it.")
     if (results or {}).get("generation"):
-        out.append("**Generation results are exploratory:** a small sample on the development split with no baseline and an uncalibrated judge; they are shown for transparency, not as a claim.")
+        out.append("**Generation results are exploratory:** measured on the development split against baselines, with an uncalibrated judge; they are shown for transparency, not as a claim.")
     return out
 
 

@@ -29,17 +29,14 @@ CACHE_SCHEMA = 1
 class JudgeSettings:
     model: str
     temperature: float = 0.0
-    thinking_budget: int = 1024
     max_output_tokens: int = 4096
-    api_version: str = "v1beta"
 
     def as_dict(self) -> dict:
         return asdict(self)
 
     @classmethod
     def from_config(cls, judge: dict) -> JudgeSettings:
-        return cls(model=judge["model"], temperature=float(judge.get("temperature", 0.0)), thinking_budget=int(judge["thinking_budget"]),
-                   max_output_tokens=int(judge["max_output_tokens"]))
+        return cls(model=judge["model"], temperature=float(judge.get("temperature", 0.0)), max_output_tokens=int(judge["max_output_tokens"]))
 
 
 class JudgeQuotaExhausted(Exception):
@@ -108,22 +105,6 @@ class JudgeStats:
         return {m: asdict(u) for m, u in sorted(self.by_metric.items())} | {"_total_network_calls": self.total_calls, "_max_calls": self.max_calls}
 
 
-def classify_http_error(code: int | None, message: str) -> Exception:
-    """Map a provider HTTP error to the judge's exception types. PURE (the adapter calls it with the SDK exception's code and text).
-
-    429 with a per-day quota text is ``JudgeQuotaExhausted`` (a re-run tomorrow); any other 429 is a per-minute limit (``JudgeRateLimited`` with the
-    delay the API names, if any); 5xx are transient (wait and retry); other 4xx are ``JudgeError`` (never retried here)."""
-    text = (message or "").lower()
-    if code == 429:
-        if "per day" in text or "perday" in text.replace(" ", "") or "daily" in text:
-            return JudgeQuotaExhausted("the judge's daily quota is exhausted (HTTP 429, per-day limit): resume tomorrow")
-        match = re.search(r"retry(?:delay)?\D{0,12}?(\d+(?:\.\d+)?)\s*s", text)
-        return JudgeRateLimited(float(match.group(1)) if match else None)
-    if code is not None and 500 <= code < 600:
-        return JudgeRateLimited(10.0)
-    return JudgeError(f"HTTP {code}")
-
-
 _FENCE = re.compile(r"^\s*```(?:json)?\s*|\s*```\s*$", re.IGNORECASE)
 
 
@@ -175,7 +156,7 @@ class CachingJudge:
                 last_problem = "rate limited (per minute)"
                 if self.pacer is not None:
                     self.pacer.record(0)
-                self._sleep(min(self.max_wait_s, (exc.retry_after_s or 15.0) + 1.0))
+                await asyncio.to_thread(self._sleep, min(self.max_wait_s, (exc.retry_after_s or 15.0) + 1.0))  # never block the event loop
                 continue
             usage.prompt_tokens += reply.prompt_tokens or 0
             usage.output_tokens += reply.output_tokens or 0

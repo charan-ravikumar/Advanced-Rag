@@ -19,12 +19,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 APP_VARIABLES = (
-    "GROQ_API_KEY",
-    "GEMINI_API_KEY",
     "LANGFUSE_PUBLIC_KEY",
     "LANGFUSE_SECRET_KEY",
     "LANGFUSE_BASE_URL",  # the host variable of the current Langfuse SDK (see docs/langfuse_notes.md)
     "LANGFUSE_HOST",  # the name older SDK versions read
+    "SNOWFLAKE_ACCOUNT_URL",
+    "SNOWFLAKE_PAT",
+    "SNOWFLAKE_WAREHOUSE",  # optional: otherwise the user's default warehouse is used
 )
 
 

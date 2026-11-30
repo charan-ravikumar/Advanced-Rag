@@ -1,9 +1,9 @@
 {
  "schema": 1,
- "built_utc": "2026-11-28T07:49:15+00:00",
+ "built_utc": "2026-11-30T10:59:19+00:00",
  "sources": {
-  "claims_log_sha256": "8a0d7427528af7373a1e1b39c6be1cc4fa9e4a93b1d93fad29c07106c63430f6",
-  "claims_log_rows": 29
+  "claims_log_sha256": "edd2eba57d58f43a205fedf7c24a6fb421d8be27c683406c355579877d624f20",
+  "claims_log_rows": 85
  },
  "retrieval_test": {
   "scope": {
@@ -850,139 +850,365 @@
   "scope": {
    "label": "EXPLORATORY",
    "split": "dev",
-   "setting": "PRIMARY setting (paper mode, the question's paper is given); retrieval = frozen configuration D, top-5 chunks to the generator (a design default)",
-   "n_questions": 40,
-   "n_papers": 37,
-   "run_folder": "runs/gen/20261122T181541Z_c5fac105_dev_gen_R",
-   "code_fingerprint": "c5fac1051e3f0005bd8dd40408c48b66fbe85d8161a875ea4357d9e44cfc00c0",
-   "created_utc": "2026-11-22T18:15:41.534814+00:00",
-   "note": "EXPLORATORY: n=40 answerable dev questions, one arm (R = RAG, configuration D, top-5), one seeded sample; not a published result"
+   "setting": "Baseline generation evaluation on dev (paper mode): B0, B1, B1k10, B4",
+   "n_questions": 222,
+   "n_papers": 99,
+   "run_folder": "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline",
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "created_utc": "2026-11-30T10:47:52.366527+00:00",
+   "note": "DEV/EXPLORATORY: baseline generation evaluation (B0, B1, B4) with an uncalibrated LLM judge; not a published result"
   },
   "generator": {
-   "model": "openai/gpt-oss-120b",
-   "provider": "groq",
-   "reasoning_effort": "low",
-   "temperature": 0.0,
-   "top_k": 5
+   "model": "claude-sonnet-5-5",
+   "provider": "snowflake_sql",
+   "temperature": 0.0
   },
-  "sample": {
-   "seed": 0,
-   "n_drawn": 40
+  "judge": {
+   "model": "gemini-4-argon"
   },
-  "short_mode": {
-   "AnswerF1": {
-    "n": 40,
-    "n_papers": 37,
-    "mean": 0.4038955631919691,
-    "ci_low": 0.2746450576222486,
-    "ci_high": 0.5340085536496394
-   },
-   "AnswerF1_by_best_reference_type": {
-    "abstractive": {
-     "n": 9,
-     "n_papers": 9,
-     "mean": 0.16566149715403447,
-     "ci_low": 0.07221438746438748,
-     "ci_high": 0.2594315555920031
-    },
-    "extractive": {
-     "n": 25,
-     "n_papers": 22,
-     "mean": 0.5465947621316982,
-     "ci_low": 0.3821089204066804,
-     "ci_high": 0.7034432178699752
-    },
-    "yes_no": {
-     "n": 6,
-     "n_papers": 6,
-     "mean": 0.16666666666666666,
-     "ci_low": 0.0,
-     "ci_high": 0.5
+  "arms": [
+   "B0",
+   "B1",
+   "B1k10",
+   "B4"
+  ],
+  "rows": [
+   {
+    "metric": "Judged correct, all answerable questions",
+    "arms": {
+     "B0": {
+      "mean": 0.034482758620689655,
+      "ci_low": 0.011111111111111112,
+      "ci_high": 0.06432748538011696,
+      "n": 174
+     },
+     "B1": {
+      "mean": 0.5,
+      "ci_low": 0.42857142857142855,
+      "ci_high": 0.5714285714285714,
+      "n": 174
+     },
+     "B1k10": {
+      "mean": 0.5804597701149425,
+      "ci_low": 0.5093139122813702,
+      "ci_high": 0.6500068306010928,
+      "n": 174
+     },
+     "B4": {
+      "mean": 0.6954022988505747,
+      "ci_low": 0.6348289376303573,
+      "ci_high": 0.7572254335260116,
+      "n": 174
+     }
     }
    },
-   "YesNoAccuracy": {
-    "n": 6,
-    "n_papers": 6,
-    "mean": 0.16666666666666666,
-    "ci_low": 0.0,
-    "ci_high": 0.5
+   {
+    "metric": "Answer-F1",
+    "arms": {
+     "B0": {
+      "mean": 0.015684102889460656,
+      "ci_low": 0.006229719897534938,
+      "ci_high": 0.02653199634667197,
+      "n": 174
+     },
+     "B1": {
+      "mean": 0.36792753149940766,
+      "ci_low": 0.32112349909476734,
+      "ci_high": 0.41570330983368536,
+      "n": 174
+     },
+     "B1k10": {
+      "mean": 0.4328508251247622,
+      "ci_low": 0.38783031044276534,
+      "ci_high": 0.47889325767132124,
+      "n": 174
+     },
+     "B4": {
+      "mean": 0.5138348329830716,
+      "ci_low": 0.4700746687279525,
+      "ci_high": 0.5607919912730667,
+      "n": 174
+     }
+    }
    },
-   "AbstentionRate_on_answerable": {
-    "n": 40,
-    "n_papers": 37,
-    "mean": 0.2,
-    "ci_low": 0.07894736842105263,
-    "ci_high": 0.3333333333333333
+   {
+    "metric": "Abstention recall on unanswerable questions (short)",
+    "arms": {
+     "B0": {
+      "mean": 0.8541666666666666,
+      "ci_low": 0.7316838649155722,
+      "ci_high": 0.9565217391304348,
+      "n": 48
+     },
+     "B1": {
+      "mean": 0.7708333333333334,
+      "ci_low": 0.6458333333333334,
+      "ci_high": 0.8823529411764706,
+      "n": 48
+     },
+     "B1k10": {
+      "mean": 0.6666666666666666,
+      "ci_low": 0.5294117647058824,
+      "ci_high": 0.7954545454545454,
+      "n": 48
+     }
+    }
    },
-   "n_questions": 40
-  },
-  "long_mode": {
-   "CitationValidity_per_answer": {
-    "n": 33,
-    "n_papers": 30,
-    "mean": 1.0,
-    "ci_low": 1.0,
-    "ci_high": 1.0
+   {
+    "metric": "False-abstention rate on answerable questions (short)",
+    "arms": {
+     "B0": {
+      "mean": 0.9137931034482759,
+      "ci_low": 0.8532608695652174,
+      "ci_high": 0.9640718562874252,
+      "n": 174
+     },
+     "B1": {
+      "mean": 0.1896551724137931,
+      "ci_low": 0.13690319548872182,
+      "ci_high": 0.24468085106382978,
+      "n": 174
+     },
+     "B1k10": {
+      "mean": 0.08045977011494253,
+      "ci_low": 0.042105263157894736,
+      "ci_high": 0.12222422062350116,
+      "n": 174
+     },
+     "B4": {
+      "mean": 0.1206896551724138,
+      "ci_low": 0.07975460122699386,
+      "ci_high": 0.16292440156326327,
+      "n": 174
+     }
+    }
    },
-   "CitationValidity_pooled": {
-    "valid": 50,
-    "cited": 50,
-    "rate": 1.0
+   {
+    "metric": "Abstention recall on unanswerable questions (long)",
+    "arms": {
+     "B1": {
+      "mean": 0.75,
+      "ci_low": 0.6199761904761905,
+      "ci_high": 0.8636363636363636,
+      "n": 48
+     },
+     "B1k10": {
+      "mean": 0.6875,
+      "ci_low": 0.5531914893617021,
+      "ci_high": 0.8125264830508471,
+      "n": 48
+     }
+    }
    },
-   "answers_with_no_citation": {
-    "n": 1,
-    "of": 34
+   {
+    "metric": "False-abstention rate on answerable questions (long)",
+    "arms": {
+     "B1": {
+      "mean": 0.15517241379310345,
+      "ci_low": 0.10650240384615385,
+      "ci_high": 0.20419129651522824,
+      "n": 174
+     },
+     "B1k10": {
+      "mean": 0.07471264367816093,
+      "ci_low": 0.03468208092485549,
+      "ci_high": 0.11801242236024845,
+      "n": 174
+     },
+     "B4": {
+      "mean": 0.10344827586206896,
+      "ci_low": 0.06432748538011696,
+      "ci_high": 0.14201183431952663,
+      "n": 174
+     }
+    }
    },
-   "AbstentionRate_on_answerable": {
-    "n": 40,
-    "n_papers": 37,
-    "mean": 0.15,
-    "ci_low": 0.04878048780487805,
-    "ci_high": 0.2702702702702703
+   {
+    "metric": "Citation label validity",
+    "arms": {
+     "B1": {
+      "mean": 1.0,
+      "ci_low": 1.0,
+      "ci_high": 1.0,
+      "n": 341
+     },
+     "B1k10": {
+      "mean": 1.0,
+      "ci_low": 1.0,
+      "ci_high": 1.0,
+      "n": 465
+     },
+     "B4": {
+      "mean": 1.0,
+      "ci_low": 1.0,
+      "ci_high": 1.0,
+      "n": 241
+     }
+    }
    },
-   "n_questions": 40
-  },
-  "finish_reasons": {
-   "short": {
-    "stop": 40
+   {
+    "metric": "Quotes found word for word",
+    "arms": {
+     "B1": {
+      "mean": 1.0,
+      "ci_low": 1.0,
+      "ci_high": 1.0,
+      "n": 603
+     },
+     "B1k10": {
+      "mean": 1.0,
+      "ci_low": 1.0,
+      "ci_high": 1.0,
+      "n": 738
+     },
+     "B4": {
+      "mean": 1.0,
+      "ci_low": 1.0,
+      "ci_high": 1.0,
+      "n": 488
+     }
+    }
    },
-   "long": {
-    "stop": 40
+   {
+    "metric": "Claims supported by the passages (judge)",
+    "arms": {
+     "B1": {
+      "mean": 0.9361702127659575,
+      "ci_low": 0.907498730248307,
+      "ci_high": 0.9638788417454804,
+      "n": 517
+     },
+     "B1k10": {
+      "mean": 0.9581320450885669,
+      "ci_low": 0.9366898880128143,
+      "ci_high": 0.977346419268631,
+      "n": 621
+     },
+     "B4": {
+      "mean": 0.9203539823008849,
+      "ci_low": 0.8857670850174926,
+      "ci_high": 0.9522728505225794,
+      "n": 452
+     }
+    }
    }
-  },
-  "metrics_note": "Answer-F1 is the maximum token F1 over the annotators' references (SQuAD normalisation); an abstention scores 0. Intervals: 95% paper-clustered bootstrap."
+  ]
  },
  "ragas": {
   "scope": {
    "label": "EXPLORATORY",
    "split": null,
-   "setting": "RAGAS faithfulness and answer relevancy of the long answers, UNCALIBRATED Gemini judge",
-   "n_questions": 2,
-   "n_papers": 2,
-   "run_folder": "runs/gen/20261122T183200Z_c5fac105_dev_gen_ragas",
-   "code_fingerprint": "c5fac1051e3f0005bd8dd40408c48b66fbe85d8161a875ea4357d9e44cfc00c0",
-   "created_utc": "2026-11-22T18:32:00.460239+00:00",
-   "note": "EXPLORATORY: n=40 long answers of one arm (R), an UNCALIBRATED LLM judge (no human labels): the scores are the judge's opinion, not a measurement of correctness"
-  },
-  "complete": false,
-  "n_scored": 2,
-  "n_scorable": 34,
-  "selection": {
-   "long_mode_rows": 40,
-   "scored_candidates": 34,
-   "skipped_abstained": 6,
-   "skipped_no_contexts": 0,
-   "skipped_empty_answer": 0
+   "setting": "RAGAS metrics of the baseline run, UNCALIBRATED judge",
+   "n_questions": 189,
+   "n_papers": 81,
+   "run_folder": "runs/gen/20261130T105619Z_d8f7c24a_dev_ragas",
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "created_utc": "2026-11-30T10:56:19.045882+00:00",
+   "note": "DEV/EXPLORATORY: RAGAS metrics of a baseline run, judged by an UNCALIBRATED LLM: the scores are the judge's opinion"
   },
   "judge": {
-   "model": "gemini-2.5-flash",
-   "temperature": 0.0,
-   "thinking_budget": 1024,
-   "max_output_tokens": 4096,
-   "strictness": 1
+   "model": "gemini-4-argon"
   },
   "ragas_version": "0.4.4",
-  "stopped_reason": "the judge's daily quota is exhausted (HTTP 429, per-day limit): resume tomorrow"
+  "arms": [
+   "B1",
+   "B1k10",
+   "B4"
+  ],
+  "rows": [
+   {
+    "metric": "Faithfulness",
+    "arms": {
+     "B1": {
+      "mean": 0.9255597836618925,
+      "ci_low": 0.8943808588444526,
+      "ci_high": 0.9523037630855948,
+      "n": 159
+     },
+     "B1k10": {
+      "mean": 0.9440041650268923,
+      "ci_low": 0.9242111810442819,
+      "ci_high": 0.9623282974944609,
+      "n": 176
+     },
+     "B4": {
+      "mean": 0.9057634495134497,
+      "ci_low": 0.876413879785047,
+      "ci_high": 0.9320217745714244,
+      "n": 156
+     }
+    }
+   },
+   {
+    "metric": "AnswerRelevancy",
+    "arms": {
+     "B1": {
+      "mean": 0.5834540580784324,
+      "ci_low": 0.5507864433733326,
+      "ci_high": 0.6162543261451026,
+      "n": 159
+     },
+     "B1k10": {
+      "mean": 0.5877878141726369,
+      "ci_low": 0.5567041943275117,
+      "ci_high": 0.6175083922009351,
+      "n": 176
+     },
+     "B4": {
+      "mean": 0.5845024285040678,
+      "ci_low": 0.5541496135829136,
+      "ci_high": 0.6145405866591384,
+      "n": 156
+     }
+    }
+   },
+   {
+    "metric": "ContextPrecision",
+    "arms": {
+     "B1": {
+      "mean": 0.5395035120948517,
+      "ci_low": 0.4875738459092883,
+      "ci_high": 0.5908881477005423,
+      "n": 174
+     },
+     "B1k10": {
+      "mean": 0.5051815171825811,
+      "ci_low": 0.46138823595679596,
+      "ci_high": 0.5491358462355098,
+      "n": 174
+     },
+     "B4": {
+      "mean": 0.8663952745093558,
+      "ci_low": 0.824290117180935,
+      "ci_high": 0.9073533080513226,
+      "n": 174
+     }
+    }
+   },
+   {
+    "metric": "ContextRecall",
+    "arms": {
+     "B1": {
+      "mean": 0.6547229590333039,
+      "ci_low": 0.5871469057323346,
+      "ci_high": 0.7180378037029389,
+      "n": 174
+     },
+     "B1k10": {
+      "mean": 0.7984011199528439,
+      "ci_low": 0.7493053957516024,
+      "ci_high": 0.8445368432128301,
+      "n": 174
+     },
+     "B4": {
+      "mean": 0.8510536398467433,
+      "ci_low": 0.8087050461511668,
+      "ci_high": 0.8927237274220031,
+      "n": 174
+     }
+    }
+   }
+  ]
  },
  "chunker_findings": [
   {
@@ -1339,6 +1565,510 @@
    ],
    "code_fingerprint": "ca94082ce3e7413e3ae538baf10543cc7f3ec0e77b3d603ce4985713ce5c6775",
    "scope_note": "LOAD TEST of `POST /v1/retrieve` only (no model call, no reranker): open loop, 30 s per rate, ladder 10 to 80 requests/s, a rate passes with p95 <= 300 ms and <= 1% failed requests. API in Docker (linux/arm64, 8-CPU VM on an Apple M1), load generator on the same machine, 174 public dev questions. One machine, not a capacity promise."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B0 short: Answer-F1; generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run NOT identical: runs/gen/20261130T054104Z_12c7c06b_dev_baseline_determinism",
+   "value": "0.023 [95% CI 0.008, 0.040], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T050457Z_12c7c06b_dev_baseline"
+   ],
+   "code_fingerprint": "12c7c06b384584ece555aa6de44676a2848edaeaac98f9eb0aba8990b378d54a",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1 short: Answer-F1; generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run NOT identical: runs/gen/20261130T054104Z_12c7c06b_dev_baseline_determinism",
+   "value": "0.370 [95% CI 0.323, 0.418], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T050457Z_12c7c06b_dev_baseline"
+   ],
+   "code_fingerprint": "12c7c06b384584ece555aa6de44676a2848edaeaac98f9eb0aba8990b378d54a",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B4 short: Answer-F1; generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run NOT identical: runs/gen/20261130T054104Z_12c7c06b_dev_baseline_determinism",
+   "value": "0.522 [95% CI 0.479, 0.567], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T050457Z_12c7c06b_dev_baseline"
+   ],
+   "code_fingerprint": "12c7c06b384584ece555aa6de44676a2848edaeaac98f9eb0aba8990b378d54a",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B0 short: judged correct (answered answerable questions); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run NOT identical: runs/gen/20261130T054104Z_12c7c06b_dev_baseline_determinism",
+   "value": "0.444 [95% CI 0.227, 0.714], n=18, 13 papers",
+   "run_folders": [
+    "runs/gen/20261130T050457Z_12c7c06b_dev_baseline"
+   ],
+   "code_fingerprint": "12c7c06b384584ece555aa6de44676a2848edaeaac98f9eb0aba8990b378d54a",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1 short: judged correct (answered answerable questions); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run NOT identical: runs/gen/20261130T054104Z_12c7c06b_dev_baseline_determinism",
+   "value": "0.606 [95% CI 0.522, 0.687], n=142, 69 papers",
+   "run_folders": [
+    "runs/gen/20261130T050457Z_12c7c06b_dev_baseline"
+   ],
+   "code_fingerprint": "12c7c06b384584ece555aa6de44676a2848edaeaac98f9eb0aba8990b378d54a",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B4 short: judged correct (answered answerable questions); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run NOT identical: runs/gen/20261130T054104Z_12c7c06b_dev_baseline_determinism",
+   "value": "0.776 [95% CI 0.721, 0.830], n=156, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T050457Z_12c7c06b_dev_baseline"
+   ],
+   "code_fingerprint": "12c7c06b384584ece555aa6de44676a2848edaeaac98f9eb0aba8990b378d54a",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B0 short: abstention recall (unanswerable); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run NOT identical: runs/gen/20261130T054104Z_12c7c06b_dev_baseline_determinism",
+   "value": "0.854 [95% CI 0.732, 0.957], n=48, 42 papers",
+   "run_folders": [
+    "runs/gen/20261130T050457Z_12c7c06b_dev_baseline"
+   ],
+   "code_fingerprint": "12c7c06b384584ece555aa6de44676a2848edaeaac98f9eb0aba8990b378d54a",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1 short: abstention recall (unanswerable); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run NOT identical: runs/gen/20261130T054104Z_12c7c06b_dev_baseline_determinism",
+   "value": "0.750 [95% CI 0.617, 0.865], n=48, 42 papers",
+   "run_folders": [
+    "runs/gen/20261130T050457Z_12c7c06b_dev_baseline"
+   ],
+   "code_fingerprint": "12c7c06b384584ece555aa6de44676a2848edaeaac98f9eb0aba8990b378d54a",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1 long: abstention recall (unanswerable); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run NOT identical: runs/gen/20261130T054104Z_12c7c06b_dev_baseline_determinism",
+   "value": "0.729 [95% CI 0.596, 0.850], n=48, 42 papers",
+   "run_folders": [
+    "runs/gen/20261130T050457Z_12c7c06b_dev_baseline"
+   ],
+   "code_fingerprint": "12c7c06b384584ece555aa6de44676a2848edaeaac98f9eb0aba8990b378d54a",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B0 short: false-abstention rate (answerable); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run NOT identical: runs/gen/20261130T054104Z_12c7c06b_dev_baseline_determinism",
+   "value": "0.897 [95% CI 0.837, 0.947], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T050457Z_12c7c06b_dev_baseline"
+   ],
+   "code_fingerprint": "12c7c06b384584ece555aa6de44676a2848edaeaac98f9eb0aba8990b378d54a",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1 short: false-abstention rate (answerable); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run NOT identical: runs/gen/20261130T054104Z_12c7c06b_dev_baseline_determinism",
+   "value": "0.184 [95% CI 0.133, 0.236], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T050457Z_12c7c06b_dev_baseline"
+   ],
+   "code_fingerprint": "12c7c06b384584ece555aa6de44676a2848edaeaac98f9eb0aba8990b378d54a",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1 long: false-abstention rate (answerable); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run NOT identical: runs/gen/20261130T054104Z_12c7c06b_dev_baseline_determinism",
+   "value": "0.132 [95% CI 0.086, 0.180], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T050457Z_12c7c06b_dev_baseline"
+   ],
+   "code_fingerprint": "12c7c06b384584ece555aa6de44676a2848edaeaac98f9eb0aba8990b378d54a",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B4 short: false-abstention rate (answerable); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run NOT identical: runs/gen/20261130T054104Z_12c7c06b_dev_baseline_determinism",
+   "value": "0.103 [95% CI 0.064, 0.143], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T050457Z_12c7c06b_dev_baseline"
+   ],
+   "code_fingerprint": "12c7c06b384584ece555aa6de44676a2848edaeaac98f9eb0aba8990b378d54a",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B4 long: false-abstention rate (answerable); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run NOT identical: runs/gen/20261130T054104Z_12c7c06b_dev_baseline_determinism",
+   "value": "0.103 [95% CI 0.064, 0.143], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T050457Z_12c7c06b_dev_baseline"
+   ],
+   "code_fingerprint": "12c7c06b384584ece555aa6de44676a2848edaeaac98f9eb0aba8990b378d54a",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1 long: citation label validity; generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run NOT identical: runs/gen/20261130T054104Z_12c7c06b_dev_baseline_determinism",
+   "value": "1.000 [95% CI 1.000, 1.000], n=325, 78 papers",
+   "run_folders": [
+    "runs/gen/20261130T050457Z_12c7c06b_dev_baseline"
+   ],
+   "code_fingerprint": "12c7c06b384584ece555aa6de44676a2848edaeaac98f9eb0aba8990b378d54a",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B4 long: citation label validity; generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run NOT identical: runs/gen/20261130T054104Z_12c7c06b_dev_baseline_determinism",
+   "value": "1.000 [95% CI 1.000, 1.000], n=241, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T050457Z_12c7c06b_dev_baseline"
+   ],
+   "code_fingerprint": "12c7c06b384584ece555aa6de44676a2848edaeaac98f9eb0aba8990b378d54a",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1 long: claims supported by the sent sources (judge); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run NOT identical: runs/gen/20261130T054104Z_12c7c06b_dev_baseline_determinism",
+   "value": "0.929 [95% CI 0.902, 0.954], n=493, 78 papers",
+   "run_folders": [
+    "runs/gen/20261130T050457Z_12c7c06b_dev_baseline"
+   ],
+   "code_fingerprint": "12c7c06b384584ece555aa6de44676a2848edaeaac98f9eb0aba8990b378d54a",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B4 long: claims supported by the sent sources (judge); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run NOT identical: runs/gen/20261130T054104Z_12c7c06b_dev_baseline_determinism",
+   "value": "0.931 [95% CI 0.900, 0.957], n=419, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T050457Z_12c7c06b_dev_baseline"
+   ],
+   "code_fingerprint": "12c7c06b384584ece555aa6de44676a2848edaeaac98f9eb0aba8990b378d54a",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B0 short: judged correct (all answerable questions); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run on 328 of the answers NOT identical: runs/gen/20261130T083453Z_d8f7c24a_dev_baseline_determinism",
+   "value": "0.034 [95% CI 0.011, 0.064], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1 short: judged correct (all answerable questions); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run on 328 of the answers NOT identical: runs/gen/20261130T083453Z_d8f7c24a_dev_baseline_determinism",
+   "value": "0.500 [95% CI 0.429, 0.571], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1k10 short: judged correct (all answerable questions); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run on 328 of the answers NOT identical: runs/gen/20261130T083453Z_d8f7c24a_dev_baseline_determinism",
+   "value": "0.580 [95% CI 0.509, 0.650], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B4 short: judged correct (all answerable questions); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run on 328 of the answers NOT identical: runs/gen/20261130T083453Z_d8f7c24a_dev_baseline_determinism",
+   "value": "0.695 [95% CI 0.635, 0.757], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B0 short: Answer-F1; generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run on 328 of the answers NOT identical: runs/gen/20261130T083453Z_d8f7c24a_dev_baseline_determinism",
+   "value": "0.016 [95% CI 0.006, 0.027], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1 short: Answer-F1; generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run on 328 of the answers NOT identical: runs/gen/20261130T083453Z_d8f7c24a_dev_baseline_determinism",
+   "value": "0.368 [95% CI 0.321, 0.416], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1k10 short: Answer-F1; generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run on 328 of the answers NOT identical: runs/gen/20261130T083453Z_d8f7c24a_dev_baseline_determinism",
+   "value": "0.433 [95% CI 0.388, 0.479], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B4 short: Answer-F1; generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run on 328 of the answers NOT identical: runs/gen/20261130T083453Z_d8f7c24a_dev_baseline_determinism",
+   "value": "0.514 [95% CI 0.470, 0.561], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B0 short: abstention recall (unanswerable); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run on 328 of the answers NOT identical: runs/gen/20261130T083453Z_d8f7c24a_dev_baseline_determinism",
+   "value": "0.854 [95% CI 0.732, 0.957], n=48, 42 papers",
+   "run_folders": [
+    "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1 short: abstention recall (unanswerable); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run on 328 of the answers NOT identical: runs/gen/20261130T083453Z_d8f7c24a_dev_baseline_determinism",
+   "value": "0.771 [95% CI 0.646, 0.882], n=48, 42 papers",
+   "run_folders": [
+    "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1 long: abstention recall (unanswerable); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run on 328 of the answers NOT identical: runs/gen/20261130T083453Z_d8f7c24a_dev_baseline_determinism",
+   "value": "0.750 [95% CI 0.620, 0.864], n=48, 42 papers",
+   "run_folders": [
+    "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1k10 short: abstention recall (unanswerable); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run on 328 of the answers NOT identical: runs/gen/20261130T083453Z_d8f7c24a_dev_baseline_determinism",
+   "value": "0.667 [95% CI 0.529, 0.795], n=48, 42 papers",
+   "run_folders": [
+    "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1k10 long: abstention recall (unanswerable); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run on 328 of the answers NOT identical: runs/gen/20261130T083453Z_d8f7c24a_dev_baseline_determinism",
+   "value": "0.688 [95% CI 0.553, 0.813], n=48, 42 papers",
+   "run_folders": [
+    "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B0 short: false-abstention rate (answerable); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run on 328 of the answers NOT identical: runs/gen/20261130T083453Z_d8f7c24a_dev_baseline_determinism",
+   "value": "0.914 [95% CI 0.853, 0.964], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1 short: false-abstention rate (answerable); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run on 328 of the answers NOT identical: runs/gen/20261130T083453Z_d8f7c24a_dev_baseline_determinism",
+   "value": "0.190 [95% CI 0.137, 0.245], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1 long: false-abstention rate (answerable); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run on 328 of the answers NOT identical: runs/gen/20261130T083453Z_d8f7c24a_dev_baseline_determinism",
+   "value": "0.155 [95% CI 0.107, 0.204], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1k10 short: false-abstention rate (answerable); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run on 328 of the answers NOT identical: runs/gen/20261130T083453Z_d8f7c24a_dev_baseline_determinism",
+   "value": "0.080 [95% CI 0.042, 0.122], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1k10 long: false-abstention rate (answerable); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run on 328 of the answers NOT identical: runs/gen/20261130T083453Z_d8f7c24a_dev_baseline_determinism",
+   "value": "0.075 [95% CI 0.035, 0.118], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B4 short: false-abstention rate (answerable); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run on 328 of the answers NOT identical: runs/gen/20261130T083453Z_d8f7c24a_dev_baseline_determinism",
+   "value": "0.121 [95% CI 0.080, 0.163], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B4 long: false-abstention rate (answerable); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run on 328 of the answers NOT identical: runs/gen/20261130T083453Z_d8f7c24a_dev_baseline_determinism",
+   "value": "0.103 [95% CI 0.064, 0.142], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1 long: citation label validity; generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run on 328 of the answers NOT identical: runs/gen/20261130T083453Z_d8f7c24a_dev_baseline_determinism",
+   "value": "1.000 [95% CI 1.000, 1.000], n=341, 77 papers",
+   "run_folders": [
+    "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1k10 long: citation label validity; generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run on 328 of the answers NOT identical: runs/gen/20261130T083453Z_d8f7c24a_dev_baseline_determinism",
+   "value": "1.000 [95% CI 1.000, 1.000], n=465, 80 papers",
+   "run_folders": [
+    "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B4 long: citation label validity; generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run on 328 of the answers NOT identical: runs/gen/20261130T083453Z_d8f7c24a_dev_baseline_determinism",
+   "value": "1.000 [95% CI 1.000, 1.000], n=241, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1 long: claims supported by the sent sources (judge); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run on 328 of the answers NOT identical: runs/gen/20261130T083453Z_d8f7c24a_dev_baseline_determinism",
+   "value": "0.936 [95% CI 0.907, 0.964], n=517, 77 papers",
+   "run_folders": [
+    "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1k10 long: claims supported by the sent sources (judge); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run on 328 of the answers NOT identical: runs/gen/20261130T083453Z_d8f7c24a_dev_baseline_determinism",
+   "value": "0.958 [95% CI 0.937, 0.977], n=621, 80 papers",
+   "run_folders": [
+    "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B4 long: claims supported by the sent sources (judge); generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run on 328 of the answers NOT identical: runs/gen/20261130T083453Z_d8f7c24a_dev_baseline_determinism",
+   "value": "0.920 [95% CI 0.886, 0.952], n=452, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable dev and 48 unanswerable questions (29 of them from the old test split, for this evaluation only); 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1 RAGAS Faithfulness; generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated)",
+   "value": "0.926 [95% CI 0.894, 0.952], n=159, 77 papers",
+   "run_folders": [
+    "runs/gen/20261130T105619Z_d8f7c24a_dev_ragas"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): RAGAS 0.4.4 on the baseline run runs/gen/20261130T104752Z_d8f7c24a_dev_baseline; judge UNCALIBRATED; 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1 RAGAS AnswerRelevancy; generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated)",
+   "value": "0.583 [95% CI 0.551, 0.616], n=159, 77 papers",
+   "run_folders": [
+    "runs/gen/20261130T105619Z_d8f7c24a_dev_ragas"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): RAGAS 0.4.4 on the baseline run runs/gen/20261130T104752Z_d8f7c24a_dev_baseline; judge UNCALIBRATED; 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1 RAGAS ContextPrecision; generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated)",
+   "value": "0.540 [95% CI 0.488, 0.591], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T105619Z_d8f7c24a_dev_ragas"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): RAGAS 0.4.4 on the baseline run runs/gen/20261130T104752Z_d8f7c24a_dev_baseline; judge UNCALIBRATED; 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1 RAGAS ContextRecall; generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated)",
+   "value": "0.655 [95% CI 0.587, 0.718], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T105619Z_d8f7c24a_dev_ragas"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): RAGAS 0.4.4 on the baseline run runs/gen/20261130T104752Z_d8f7c24a_dev_baseline; judge UNCALIBRATED; 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1k10 RAGAS Faithfulness; generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated)",
+   "value": "0.944 [95% CI 0.924, 0.962], n=176, 80 papers",
+   "run_folders": [
+    "runs/gen/20261130T105619Z_d8f7c24a_dev_ragas"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): RAGAS 0.4.4 on the baseline run runs/gen/20261130T104752Z_d8f7c24a_dev_baseline; judge UNCALIBRATED; 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1k10 RAGAS AnswerRelevancy; generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated)",
+   "value": "0.588 [95% CI 0.557, 0.618], n=176, 80 papers",
+   "run_folders": [
+    "runs/gen/20261130T105619Z_d8f7c24a_dev_ragas"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): RAGAS 0.4.4 on the baseline run runs/gen/20261130T104752Z_d8f7c24a_dev_baseline; judge UNCALIBRATED; 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1k10 RAGAS ContextPrecision; generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated)",
+   "value": "0.505 [95% CI 0.461, 0.549], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T105619Z_d8f7c24a_dev_ragas"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): RAGAS 0.4.4 on the baseline run runs/gen/20261130T104752Z_d8f7c24a_dev_baseline; judge UNCALIBRATED; 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B1k10 RAGAS ContextRecall; generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated)",
+   "value": "0.798 [95% CI 0.749, 0.845], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T105619Z_d8f7c24a_dev_ragas"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): RAGAS 0.4.4 on the baseline run runs/gen/20261130T104752Z_d8f7c24a_dev_baseline; judge UNCALIBRATED; 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B4 RAGAS Faithfulness; generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated)",
+   "value": "0.906 [95% CI 0.876, 0.932], n=156, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T105619Z_d8f7c24a_dev_ragas"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): RAGAS 0.4.4 on the baseline run runs/gen/20261130T104752Z_d8f7c24a_dev_baseline; judge UNCALIBRATED; 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B4 RAGAS AnswerRelevancy; generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated)",
+   "value": "0.585 [95% CI 0.554, 0.615], n=156, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T105619Z_d8f7c24a_dev_ragas"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): RAGAS 0.4.4 on the baseline run runs/gen/20261130T104752Z_d8f7c24a_dev_baseline; judge UNCALIBRATED; 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B4 RAGAS ContextPrecision; generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated)",
+   "value": "0.866 [95% CI 0.824, 0.907], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T105619Z_d8f7c24a_dev_ragas"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): RAGAS 0.4.4 on the baseline run runs/gen/20261130T104752Z_d8f7c24a_dev_baseline; judge UNCALIBRATED; 95% paper-clustered bootstrap."
+  },
+  {
+   "metric": "DEV/EXPLORATORY B4 RAGAS ContextRecall; generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated)",
+   "value": "0.851 [95% CI 0.809, 0.893], n=174, 71 papers",
+   "run_folders": [
+    "runs/gen/20261130T105619Z_d8f7c24a_dev_ragas"
+   ],
+   "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+   "scope_note": "DEV/EXPLORATORY (not a published result): RAGAS 0.4.4 on the baseline run runs/gen/20261130T104752Z_d8f7c24a_dev_baseline; judge UNCALIBRATED; 95% paper-clustered bootstrap."
   }
  ]
 }

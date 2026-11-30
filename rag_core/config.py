@@ -27,8 +27,8 @@ class RagConfig:
     temperature: float = 0.0
     # Reasoning tokens count toward the cap (they are reported inside completion_tokens), so the caps leave room for reasoning plus the answer.
     # Design defaults, not tuned. A reply that still stops with finish_reason "length" is reported as such, never silently re-run.
-    max_output_tokens: int = 1024
-    short_max_output_tokens: int = 512
+    max_output_tokens: int = 2048
+    short_max_output_tokens: int = 1024
     # --- gateway ---
     timeout_s: float = 30.0
     max_attempts: int = 3
@@ -37,19 +37,24 @@ class RagConfig:
     # --- cache ---
     cache_max_entries: int = 256
     cache_ttl_s: float = 3600.0
-    # provider order and model ids (the first is the primary). Gemini only: no generation failover.
-    providers: list[str] = field(default_factory=lambda: ["gemini"])
-    gemini_model: str = "gemini-3.5-flash-lite"
-    # Gemini thinking budget in tokens for the answer path (0 = off, -1 = automatic, None = do not send, the model default). Thinking tokens count
-    # toward max_output_tokens and are reported inside completion_tokens. A design default, not tuned.
-    gemini_thinking_budget: int | None = None
-    # Kept only so results, cache keys and the UI keep one schema: Gemini has no reasoning-effort parameter, so it stays None.
+    # provider order (the first is the primary; later ones are failover). "snowflake_sql" and "snowflake" (REST) are known.
+    providers: list[str] = field(default_factory=lambda: ["snowflake_sql"])
+    # Snowflake Cortex (rag_core/gateway.py::SnowflakeProvider); credentials come from SNOWFLAKE_ACCOUNT_URL and SNOWFLAKE_PAT.
+    snowflake_model: str = "claude-sonnet-5-5"
+    snowflake_send_temperature: bool = False  # see SnowflakeProvider: unverified for Claude 5.5 on Cortex
+    snowflake_reasoning_effort: str | None = None  # None = send nothing (the model's default)
+    # Recorded on every result and part of the cache key; None unless the primary provider sends one.
     reasoning_effort: str | None = None
     # the OFFLINE evaluation judge (a later phase): never used on the answer path
-    judge: dict = field(default_factory=lambda: {"provider": "gemini", "model": "gemini-3.8-flash", "temperature": 0.0, "thinking_budget": 1024,
+    judge: dict = field(default_factory=lambda: {"provider": "snowflake", "model": "gemini-4-argon", "temperature": 0.0,
                                                  "max_output_tokens": 4096})
     # per MILLION tokens, {"<model id>": {"input": x, "output": y}}. Empty means no cost is ever computed (never invent a price).
     prices: dict = field(default_factory=dict)
+
+    @property
+    def primary_model(self) -> str:
+        """The model id of the first configured provider."""
+        return self.snowflake_model
 
     def retrieval_settings(self, rerank: bool = False) -> dict:
         """What affects WHICH passages the model sees (part of the cache key)."""

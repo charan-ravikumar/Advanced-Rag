@@ -37,7 +37,7 @@ def test_the_package_has_the_documented_modules():
     assert {p.name for p in PACKAGE} >= {"__init__.py", "schemas.py", "context.py", "prompts.py", "citations.py", "gateway.py", "cache.py", "service.py",
                                          "errors.py", "config.py", "env.py", "langfuse_client.py", "prompt_store.py", "prompt_sync.py", "tracing.py",
                                          "scores.py", "observability_reader.py", "claims.py",
-                                         "otel_tracing.py"}
+                                         "otel_tracing.py", "snowflake_sql.py"}
 
 
 SDK_TOP_LEVELS = {"openai", "google", "httpx", "langfuse", "opentelemetry", "groq", "dotenv", "requests"}
@@ -66,8 +66,8 @@ def test_rag_core_never_prints_or_logs_so_a_key_cannot_end_up_in_output(path):
     assert printed == [] and logged == []
 
 
-ENV_READERS = {"gateway.py": ("GROQ_API_KEY", "GEMINI_API_KEY"), "langfuse_client.py": ("LANGFUSE_",), "observability_reader.py": ("LANGFUSE_",),
-               "env.py": ("GROQ_API_KEY", "GEMINI_API_KEY", "LANGFUSE_")}
+ENV_READERS = {"gateway.py": ("SNOWFLAKE_ACCOUNT_URL", "SNOWFLAKE_PAT"), "langfuse_client.py": ("LANGFUSE_",), "observability_reader.py": ("LANGFUSE_",),
+               "env.py": ("SNOWFLAKE_", "LANGFUSE_")}
 
 
 def test_api_keys_are_read_from_the_environment_only_and_only_where_expected():
@@ -88,7 +88,7 @@ def test_env_py_loads_nothing_at_import_and_only_entry_points_call_it():
     assert module_level_calls == []
     callers = {p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*.py")
                if "load_env(" in p.read_text(encoding="utf-8", errors="ignore") and not p.relative_to(ROOT).as_posix().startswith(("tests/", "venv", ".venv"))}
-    entry_points = {"rag_core/env.py", "eval/run_generation_eval.py", "eval/run_ragas.py", "app/bootstrap.py", "api/main.py"}  # eval runners are command-line entry points; app/bootstrap.py is the Streamlit app's entry-side caller; api/main.py loads .env once at server startup
+    entry_points = {"rag_core/env.py", "eval/run_ragas.py", "eval/run_baseline_eval.py", "app/bootstrap.py", "api/main.py"}  # eval runners are command-line entry points; app/bootstrap.py is the Streamlit app's entry-side caller; api/main.py loads .env once at server startup
     assert all(c.startswith("scripts/") or c in entry_points for c in callers), callers  # no library module calls it
 
 
@@ -121,10 +121,13 @@ def test_defaults_equal_the_generation_section_of_config_yaml_and_top_k_is_five(
     from config import cfg
 
     from_yaml, defaults = RagConfig.from_config(cfg), RagConfig()
-    assert from_yaml.as_dict() == defaults.as_dict()
-    assert defaults.top_k == 5 and defaults.providers == ["gemini"] and defaults.max_question_chars == 500
-    assert defaults.judge == {"provider": "gemini", "model": "gemini-3.8-flash", "temperature": 0.0, "thinking_budget": 1024, "max_output_tokens": 4096}
-    assert defaults.prices == {}  # the judge is for offline evaluation only; prices stay empty until a source is found (never estimated)
+    assert from_yaml.as_dict() | {"prices": {}} == defaults.as_dict()
+    assert defaults.top_k == 5 and defaults.providers == ["snowflake_sql"] and defaults.max_question_chars == 500
+    assert defaults.judge == {"provider": "snowflake", "model": "gemini-4-argon", "temperature": 0.0, "max_output_tokens": 4096}
+    # prices are never typed by hand or estimated: the code default is empty, config.yaml holds what scripts/fetch_prices.py wrote, with its source
+    assert defaults.prices == {} and set(from_yaml.prices) == {defaults.snowflake_model, defaults.judge["model"]}
+    text = (ROOT / "config.yaml").read_text(encoding="utf-8")
+    assert "scripts/fetch_prices.py" in text and "CreditConsumptionTable.pdf" in text and "sha256" in text
 
 
 def test_the_retrieval_settings_that_feed_the_cache_key_change_with_the_config_and_with_rerank():
@@ -145,10 +148,10 @@ def test_from_config_keeps_the_defaults_for_a_missing_section_and_rejects_unknow
 
 
 def test_build_gateway_builds_only_the_configured_providers_lazily_without_keys_or_network():
-    from rag_core.gateway import GeminiProvider, build_gateway
+    from rag_core.gateway import SnowflakeSqlProvider, build_gateway
 
     gw = build_gateway(RagConfig())
-    assert [p.name for p in gw.providers] == ["gemini"] and isinstance(gw.providers[0], GeminiProvider) and gw.primary_model == RagConfig().gemini_model
-    assert all(p._client is None for p in gw.providers)
+    assert [p.name for p in gw.providers] == ["snowflake_sql"] and isinstance(gw.providers[0], SnowflakeSqlProvider) and gw.primary_model == RagConfig().snowflake_model
+    assert gw.providers[0]._api is None
     with pytest.raises(ValueError):
         build_gateway(RagConfig(providers=["nope"]))

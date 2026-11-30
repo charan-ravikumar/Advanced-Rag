@@ -7,7 +7,7 @@ from __future__ import annotations
 RETRYABLE_KINDS = frozenset({"rate_limit", "server", "timeout", "connection"})
 # Failures that say something about the PROVIDER's health and therefore count towards its circuit breaker. A 400/422
 # ("bad_request") is about this one request (for example an over-long prompt), so a user cannot open a breaker with it.
-BREAKER_KINDS = frozenset({"rate_limit", "server", "timeout", "connection", "auth", "not_found", "other"})
+BREAKER_KINDS = frozenset({"rate_limit", "server", "timeout", "connection", "auth", "not_found", "quota", "other"})
 
 
 class RagError(Exception):

@@ -1,28 +1,25 @@
-"""The ONLY place that touches ragas and google-genai (all imports are inside functions; run it in ``venv_eval``). EXPLORATORY: Phase 4 minimal scope.
+"""RAGAS 0.4.4 wired to this project's cached judge (EVALUATION venv only: ragas is imported inside the functions).
 
-* ``build_gemini_raw``: the judge's network call, directly on ``google-genai`` with ``response_schema`` (the pydantic model RAGAS passes), temperature 0, a thinking budget,
-  an output limit and API version ``v1beta`` (the SDK's default version rejects ``thinking_config``). RAGAS's own Google path cannot set a thinking budget or report usage
-  (docs/ragas_notes.md), which is why this adapter exists. The raw call is wrapped by ``eval.judge_core.CachingJudge`` (disk cache, quota handling, usage).
-* ``make_ragas_llm``: a two-method ``InstructorBaseRagasLLM`` (RAGAS's documented extension point) over a ``CachingJudge``; the collections metrics accept it.
-* ``MiniLMEmbedding``: the local pinned MiniLM as a ``BaseRagasEmbedding`` (no Gemini embedding quota).
-* ``RagasScorer``: Faithfulness and AnswerRelevancy (strictness 1) from ``ragas.metrics.collections``, one CachingJudge PER METRIC.
-"""
+* ``make_ragas_llm``: a RAGAS LLM that delegates to ``eval/judge_core.py::CachingJudge`` (cache, retries); the network call is whatever raw
+  judge it wraps, in production ``eval/snowflake_judge.py`` (batched AI_COMPLETE).
+* ``make_minilm_embedding``: the local pinned MiniLM as a ``BaseRagasEmbedding`` (used by answer relevancy; nothing is sent anywhere).
+* ``RagasScorer``: the four metrics, run concurrently over many items on one event loop."""
 
 from __future__ import annotations
 
 import asyncio
+import math
 import os
 
-os.environ.setdefault("RAGAS_DO_NOT_TRACK", "true")  # before any ragas import (ragas posts usage analytics otherwise)
+os.environ.setdefault("RAGAS_DO_NOT_TRACK", "true")  # before anything can import ragas
 
-from eval.judge_core import (  # noqa: E402
-    CachingJudge,
-    JudgeError,
-    JudgeSettings,
-    JudgeStats,
-    RawJudgeResult,
-    classify_http_error,
-)
+from collections.abc import Callable, Sequence  # noqa: E402
+from concurrent.futures import ThreadPoolExecutor  # noqa: E402
+
+from eval.judge_core import CachingJudge, JudgeError, JudgeSettings, JudgeStats  # noqa: E402
+
+ANSWER_METRICS = ("Faithfulness", "AnswerRelevancy")
+CONTEXT_METRICS = ("ContextPrecision", "ContextRecall")
 
 
 def package_version(name: str) -> str | None:
@@ -32,33 +29,6 @@ def package_version(name: str) -> str | None:
         return metadata.version(name)
     except metadata.PackageNotFoundError:
         return None
-
-
-def build_gemini_raw(settings: JudgeSettings, api_key_env: str = "GEMINI_API_KEY"):
-    """``async raw(prompt, response_model) -> RawJudgeResult``. The key is read from the environment here and kept nowhere else."""
-    from google import genai
-    from google.genai import types
-
-    key = os.environ.get(api_key_env)
-    if not key:
-        raise JudgeError(f"{api_key_env} is not set")
-    client = genai.Client(api_key=key, http_options=types.HttpOptions(api_version=settings.api_version, timeout=120000,
-                                                                     retry_options=types.HttpRetryOptions(attempts=1)))
-
-    async def raw(prompt: str, response_model) -> RawJudgeResult:
-        config = types.GenerateContentConfig(temperature=settings.temperature, max_output_tokens=settings.max_output_tokens,
-                                             thinking_config=types.ThinkingConfig(thinking_budget=settings.thinking_budget),
-                                             response_mime_type="application/json", response_schema=response_model)
-        try:
-            reply = await client.aio.models.generate_content(model=settings.model, contents=prompt, config=config)
-        except Exception as exc:  # noqa: BLE001: translated; the text is the API's own public message (no key is ever in it)
-            raise classify_http_error(getattr(exc, "code", None), str(exc)) from None
-        meta = getattr(reply, "usage_metadata", None)
-        finish = reply.candidates[0].finish_reason if getattr(reply, "candidates", None) else None
-        return RawJudgeResult(text=reply.text or "", prompt_tokens=getattr(meta, "prompt_token_count", None), output_tokens=getattr(meta, "candidates_token_count", None),
-                              thinking_tokens=getattr(meta, "thoughts_token_count", None), finish_reason=None if finish is None else str(finish))
-
-    return raw
 
 
 def make_ragas_llm(judge: CachingJudge):
@@ -97,35 +67,61 @@ def make_minilm_embedding(embedder):
 
 
 class RagasScorer:
-    """``score(question, answer, contexts) -> {"Faithfulness": x, "AnswerRelevancy": y}``. One persistent event loop (the Google async client binds to a loop)."""
+    """``score_all(items)``: each item is ``{"metrics": [names], "question", "answer", "contexts", "reference"}``; returns one dict per item,
+    ``{name: score or None}``, and the errors. A metric that fails stays None; a quota stop is raised."""
 
-    def __init__(self, raw, cache, settings: JudgeSettings, stats: JudgeStats, embeddings, *, version: str, pacer=None, sleep=None, strictness: int = 1):
-        from ragas.metrics.collections import AnswerRelevancy, Faithfulness
+    def __init__(self, raw, cache, settings: JudgeSettings, stats: JudgeStats, embeddings, *, version: str, sleep=None, strictness: int = 1,
+                 concurrency: int = 96):
+        from ragas.metrics.collections import (
+            AnswerRelevancy,
+            ContextPrecisionWithReference,
+            ContextRecall,
+            Faithfulness,
+        )
 
-        kw = {"pacer": pacer, **({"sleep": sleep} if sleep else {})}
-        self.faithfulness = Faithfulness(llm=make_ragas_llm(CachingJudge(raw, cache, settings, "faithfulness", version, stats, **kw)))
-        self.relevancy = AnswerRelevancy(llm=make_ragas_llm(CachingJudge(raw, cache, settings, "answer_relevancy", version, stats, **kw)), embeddings=embeddings,
-                                         strictness=strictness)
-        self._loop = asyncio.new_event_loop()
+        def llm(metric: str):
+            return make_ragas_llm(CachingJudge(raw, cache, settings, metric, version, stats, **({"sleep": sleep} if sleep else {})))
 
-    def score(self, question: str, answer: str, contexts: list[str]) -> dict:
-        async def both():
-            f = await self.faithfulness.ascore(user_input=question, response=answer, retrieved_contexts=contexts)
-            r = await self.relevancy.ascore(user_input=question, response=answer)
-            return f, r
+        self.metrics = {"Faithfulness": Faithfulness(llm=llm("faithfulness")),
+                        "AnswerRelevancy": AnswerRelevancy(llm=llm("answer_relevancy"), embeddings=embeddings, strictness=strictness),
+                        "ContextPrecision": ContextPrecisionWithReference(llm=llm("context_precision")),
+                        "ContextRecall": ContextRecall(llm=llm("context_recall"))}
+        self.concurrency = concurrency
 
-        f, r = self._loop.run_until_complete(both())
-        return {"Faithfulness": float(f.value), "AnswerRelevancy": float(r.value)}
+    async def _one(self, name: str, item: dict) -> float | None:
+        metric = self.metrics[name]
+        if name == "Faithfulness":
+            result = await metric.ascore(user_input=item["question"], response=item["answer"], retrieved_contexts=item["contexts"])
+        elif name == "AnswerRelevancy":
+            result = await metric.ascore(user_input=item["question"], response=item["answer"])
+        else:
+            result = await metric.ascore(user_input=item["question"], retrieved_contexts=item["contexts"], reference=item["reference"])
+        value = float(result.value)
+        return None if math.isnan(value) else value
 
-    def close(self) -> None:
-        self._loop.close()
+    def score_all(self, items: Sequence[dict], *, log: Callable[[str], None] = lambda m: None) -> tuple[list[dict], list[dict]]:
+        errors: list[dict] = []
+        results: list[dict] = [{name: None for name in item["metrics"]} for item in items]
 
+        async def run() -> None:
+            loop = asyncio.get_running_loop()
+            loop.set_default_executor(ThreadPoolExecutor(max_workers=self.concurrency))  # the judge calls block a thread each while they wait for a batch
+            gate = asyncio.Semaphore(self.concurrency)
+            done = 0
+            jobs = [(i, name) for i, item in enumerate(items) for name in item["metrics"]]
 
-def build_real_scorer(settings: JudgeSettings, cache, stats: JudgeStats, pacer, sleep) -> RagasScorer:
-    """Production wiring: Gemini judge, local MiniLM embeddings from the pinned revision (local HuggingFace cache only)."""
-    from config import cfg
-    from rag.embedders import SentenceTransformerEmbedder
+            async def job(i: int, name: str) -> None:
+                nonlocal done
+                async with gate:
+                    try:
+                        results[i][name] = await self._one(name, items[i])
+                    except JudgeError as exc:
+                        errors.append({"item": i, "metric": name, "error": str(exc)[:200]})
+                done += 1
+                if done % 100 == 0 or done == len(jobs):
+                    log(f"  ragas: {done}/{len(jobs)} scores")
 
-    embedder = SentenceTransformerEmbedder.from_config(cfg)
-    return RagasScorer(build_gemini_raw(settings), cache, settings, stats, make_minilm_embedding(embedder), version=package_version("ragas") or "unknown",
-                       pacer=pacer, sleep=sleep, strictness=1)
+            await asyncio.gather(*(job(i, name) for i, name in jobs))
+
+        asyncio.run(run())
+        return results, errors

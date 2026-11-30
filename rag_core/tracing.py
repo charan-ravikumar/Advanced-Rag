@@ -33,6 +33,7 @@ ANSWER_MAX_CHARS = 500
 
 # ---- masking ---------------------------------------------------------------------------------------------------------
 _KEY_PATTERNS = [
+    re.compile(r"\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}"),  # JSON Web Tokens (Snowflake programmatic access tokens)
     re.compile(r"\bgsk_[A-Za-z0-9]{8,}"),  # Groq
     re.compile(r"\bAIza[0-9A-Za-z_\-]{20,}"),  # Google
     re.compile(r"\b(?:sk|pk)-lf-[A-Za-z0-9\-]{6,}"),  # Langfuse
@@ -124,14 +125,19 @@ class Capture:
         return redact_deep(data)
 
 
-def cost_details(prices: dict | None, model: str | None, prompt_tokens: int | None, completion_tokens: int | None) -> dict | None:
+def cost_details(prices: dict | None, model: str | None, prompt_tokens: int | None, completion_tokens: int | None,
+                 cached_tokens: int | None = None) -> dict | None:
     """USD cost ``{"input", "output"}`` from ``generation.prices`` (per MILLION tokens) or ``None``. Never invents a price: no entry for the
-    model, or no usage reported, means no cost."""
+    model, or no usage reported, means no cost. ``cached_tokens`` (part of ``prompt_tokens``) are billed at the entry's ``cached_input`` price
+    when it has one, else at the input price; cache WRITE surcharges are not modelled (this project sends no cache breakpoints)."""
     entry = (prices or {}).get(model or "")
     if not entry or prompt_tokens is None or completion_tokens is None:
         return None
     try:
-        return {"input": prompt_tokens * float(entry["input"]) / 1_000_000, "output": completion_tokens * float(entry["output"]) / 1_000_000}
+        cached = min(max(cached_tokens or 0, 0), prompt_tokens)
+        cached_price = float(entry.get("cached_input", entry["input"]))
+        return {"input": ((prompt_tokens - cached) * float(entry["input"]) + cached * cached_price) / 1_000_000,
+                "output": completion_tokens * float(entry["output"]) / 1_000_000}
     except (KeyError, TypeError, ValueError):
         return None
 

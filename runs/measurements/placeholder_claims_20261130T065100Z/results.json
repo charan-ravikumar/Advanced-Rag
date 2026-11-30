@@ -1,0 +1,31 @@
+{
+  "label": "DIAGNOSTIC (not a quality result): placeholder replies on the long-answer cases that had one in either baseline run; 3 calls per case",
+  "cases": 34,
+  "before_fix": {
+    "current": {
+      "calls": 102,
+      "replies": 101,
+      "placeholders": 27
+    },
+    "ordered": {
+      "calls": 102,
+      "replies": 102,
+      "placeholders": 0
+    }
+  },
+  "after_fix": {
+    "calls": 102,
+    "errors": {
+      "NullStructuredReply": 3
+    },
+    "replies": 99,
+    "placeholders": 0,
+    "status": {
+      "answered": 92,
+      "insufficient_context": 7
+    },
+    "verified_quotes": 301,
+    "quotes": 301,
+    "invalid_labels": 0
+  }
+}

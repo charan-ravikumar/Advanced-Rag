@@ -1376,3 +1376,133 @@ after each task, using the template below. (The older free-form diary lives in
 - **Evidence it works (test or measurement, with file path):** `tests/unit/test_concurrency.py` (parallel, threaded and async results equal sequential ones; the legs overlap; context propagation; pool bounds; queue limit on all three endpoints). Load runs under `runs/load/` and their rows in `docs/CLAIMS_LOG.md`.
 - **Likely interview questions and strong answers:** *"How much faster?"* — "Sustained rate at p95 under 300 ms went from 20 to between 35 and 50 requests a second on an 8-CPU machine. I quote the range because two identical runs differed that much." *"Why not more, with 8 CPUs?"* — "Query embedding on the CPU is the ceiling, and the load generator shared the machine."
 - **Honest limitations:** One machine, two repeats with large variation, settings chosen on the same machine with the same tool. The reranker was not load tested (its pinned revision is not cached here). Model streaming is not covered by the queue limit and still uses the server's general thread pool. While checking equality we saw that Chroma's approximate search can return a different candidate list in a different process for a few questions, also with the old code path (stable within one process; no saved run), so cross-process results are not guaranteed identical.
+
+---
+
+### Model research: moving off the free tier to Snowflake (2026-11-30)
+- **What we did:** The owner wanted to leave free-tier API keys and use a Snowflake model catalogue, without GPT models. I mapped every model-dependent part (answer generator, short answers, offline judge, query/document embeddings, reranker, the relevancy metric's embeddings, semantic chunker; router and context budget use no model) and compared candidates on vendor availability, price and public benchmarks. Proposed: generator `claude-sonnet-5-5`, judge `gemini-4-argon`, embedder `snowflake-arctic-embed-m-v1.5` (NOT yet adopted), local MS-MARCO reranker kept.
+- **Why (the problem it solves):** Free-tier quota had blocked the generation evaluation, so the project had no measured hallucination or abstention numbers.
+- **Alternatives considered and why rejected:** All figures here are THIRD-PARTY (not our measurements), read 2026-11-30. Claude Opus 5.5: twice Sonnet's price for the same FACTS Grounding v2 score (62.4% vs 62.5%, https://benchlm.ai/benchmarks/facts-grounding). Claude Haiku 5.5: cheap, public preview on Cortex, lower grounding (57.0%). Gemini models as generator: better grounding (3.8 Flash 73.1%, 4 Hydrogen 78.7%) but not on Cortex's REST endpoint (https://docs.snowflake.com/en/user-guide/snowflake-cortex/model-availability). Open-weight models: Cortex REST ignores `response_format` for non-OpenAI, non-Claude models (https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-rest-api). GPT models: the best grounding scores, but the owner has no access. Embedders: `arctic-embed-l-v2.0` scores about the same as `m-v1.5` on general retrieval at 1024 vs 768 dimensions; MiniLM is about 12 points lower on a public MTEB table (https://supermemory.ai/blog/best-open-source-embedding-models-benchmarked-and-ranked/). No Cortex reranker was found.
+- **Trade-offs / what it costs:** Claude grounds worse than Gemini on that benchmark; the code checks citation labels and quotes, which catches invented quotes but not unsupported claims. One vendor now serves generator and judge.
+- **Evidence it works (test or measurement, with file path):** Prices are in `config.yaml` (written from Snowflake's table). Availability was checked live (next entry). Benchmarks were not reproduced.
+- **Likely interview questions and strong answers:**
+  - *"How did you choose the model?"* - "By the job and the constraints, not one leaderboard: it had to return schema-constrained output, be reachable from my account, ground answers in passages and be affordable. Availability eliminated more candidates than quality did."
+  - *"Did you change your mind?"* - "Yes, twice. I first picked a small model from a general intelligence index; a grounding benchmark ranked it far lower, so I dropped it. Then the best-grounding family was unavailable to me, so the pick changed again."
+- **Honest limitations:** Public benchmarks disagree with each other (hallucination boards correlate weakly), none measures this task, and none measured judge accuracy for these models. My first recommendations used the wrong benchmark. I also first proposed a plan with no baseline of the old generator; the owner's blueprint requires one, and the Gemini baseline was then skipped by the owner's choice, so no before/after generator claim is possible.
+
+---
+
+### Snowflake provider: SQL route because the REST endpoint is closed (2026-11-30)
+- **What we did:** Added two providers to `rag_core/gateway.py`: `SnowflakeProvider` (Cortex REST Chat Completions via the `openai` SDK: streaming, strict JSON schema, usage with input, cached, output and reasoning tokens) and `SnowflakeSqlProvider` (`AI_COMPLETE` over the SQL API, `rag_core/snowflake_sql.py`). The configured one is `snowflake_sql` with `claude-sonnet-5-5`. `Usage` gained `cached_tokens`; `cost_details` prices cached tokens separately.
+- **Why (the problem it solves):** The first live call to the REST endpoint returned HTTP 403 "This account is not allowed to access this endpoint". The legacy `SNOWFLAKE.CORTEX.COMPLETE` function was refused too ("New accounts are blocked from using legacy SNOWFLAKE.CORTEX functions"). `AI_COMPLETE` worked with the same credentials.
+- **Alternatives considered and why rejected:** Waiting for Snowflake to open the REST endpoint (blocks the evaluation; the REST provider is kept for that day). The legacy chat function (blocked; it would have kept a separate system role). The Anthropic-compatible Messages endpoint (same REST service, not tried; the `anthropic` SDK is not a dependency).
+- **Trade-offs / what it costs:** No streaming on the configured route: the first token arrives with the whole answer. System and user messages are joined into one prompt, so the prompt-injection defence loses the system-role boundary and rests on escaping and instructions. A warehouse may bill compute on top of tokens. The same model costs more through SQL than through REST.
+- **Evidence it works (test or measurement, with file path):** `tests/unit/test_rag_core_snowflake.py`, `tests/unit/test_snowflake_judge.py`; live check `scripts/smoke_snowflake.py` (valid structured reply with a verified quote; judge reply valid).
+- **Failures hit and how each was handled:**
+  - HTTP 403 on REST: added the SQL route.
+  - A structured reply cut off by the output limit returns NULL with no usage: reported as `length`, the gateway retries with a larger cap.
+  - No `finish_reason` for Claude on either route (documented for REST, observed for SQL), which would have made every answer uncacheable: inferred from the token count.
+  - No reasoning-token count for Claude: left `None`, never estimated.
+  - The SQL result sorts JSON keys, putting claims before status: re-ordered to the schema's order.
+  - Claude's structured output rejects some JSON Schema keywords (`maxItems`): `strict_json_schema` removes them and moves the limit into the description.
+  - Documented for REST: no `retry-after` header, throttling can arrive as HTTP 400, 402 means budget exceeded: mapped to typed errors.
+  - `httpx` logged every request URL, which contains the account identifier: its logger is now warnings-only.
+  - A script that edited files rewrote CRLF line endings to LF and inflated the diff: caught in `git diff --stat` and restored.
+- **Likely interview questions and strong answers:**
+  - *"What did integration teach you that the docs didn't?"* - "The documented route was closed to my account, a truncated structured reply came back as NULL, and the result keys were re-sorted. I probed with a made-up sentence before writing the adapter."
+  - *"How do you protect the token?"* - "Environment only, accepted hosts restricted to Snowflake over https, scrubbed from errors, redacted from traces, and prompts are bound parameters, never spliced into SQL."
+- **Honest limitations:** The REST provider has never had a successful live call. Whether temperature 0 is honoured (not only accepted) is unknown. Extended-thinking settings cannot be set through `AI_COMPLETE`. Rate limits for these models are not documented. Only one provider is configured, so there is no failover.
+
+---
+
+### Prices come from the vendor's table, by script (2026-11-30)
+- **What we did:** `scripts/fetch_prices.py` downloads Snowflake's Service Consumption Table, reads Table 6(a) for `AI_COMPLETE` models and 6(b) for REST models, converts AI credits to USD (2.00 global routing) and writes `generation.prices` with source, effective date and sha256.
+- **Why (the problem it solves):** Cost figures need a source; prices were empty on purpose.
+- **Alternatives considered and why rejected:** Typing prices by hand (untraceable). A third-party price tracker (not the billing source). A PDF library as a new dependency (not approved: the script uses `pypdf` or `pdftotext` if present, else `--text`).
+- **Trade-offs / what it costs:** Parsing a PDF is brittle; a missing or ambiguous row is an error and nothing is written.
+- **Evidence it works (test or measurement, with file path):** `tests/unit/test_fetch_prices.py`; the block in `config.yaml`.
+- **Failures hit:** The first version priced the generator from the REST table although it runs through SQL (a different rate): caught when the route changed, and the table is now chosen by provider. Web fetch tools could not read the PDF; it was extracted locally.
+- **Likely interview questions and strong answers:** *"How do you know your cost numbers are right?"* - "They come from the vendor's table with its date and hash, matched to the route actually used. They exclude warehouse compute and any contract discount, and I say so."
+- **Honest limitations:** The credit price is the documented list price, not the account's invoice. Cache-write surcharges are not modelled.
+
+---
+
+### Baseline evaluation design: B0, B1, B4 (2026-11-30)
+- **What we did:** `eval/run_baseline_eval.py` and `eval/baseline_metrics.py`: B0 question only, B1 the served retrieval (top 5), B4 gold evidence; short answers for Answer-F1 and abstention, long structured answers for citation validity and claim support; a different-family LLM judge; paper-clustered bootstrap; two runs with separate empty caches. A dated deviation was appended to `eval/PREREGISTRATION_gen.md` first; a 10-question pilot projected the cost before the full runs.
+- **Why (the problem it solves):** The first honest hallucination and abstention measurements, with a lower bound (B0) and an upper bound (B4) that separate retrieval errors from generator errors.
+- **Alternatives considered and why rejected:** Extending the old runner (its quota pacer, key check and single arm were Gemini-specific). RAGAS (its judge adapter is Gemini-API only and its environment is not set up on this machine). Judging abstention with an LLM (code can decide it). Scoring unanswerable questions in B4 (they have no gold evidence).
+- **Trade-offs / what it costs:** The judge is uncalibrated. 29 of the 48 unanswerable questions come from the old test split, an exception the owner made for this evaluation only. Descriptive only: no hypothesis test.
+- **Evidence it works (test or measurement, with file path):** `tests/unit/test_baseline_eval.py`; run folders under `runs/gen/`.
+- **Failures hit:** Two threads writing the same judge-cache entry crashed (found by a test): each write now uses its own temporary file. The local index had to be rebuilt on this machine; its ingest signature differs from the frozen one, so chunk ids and texts were compared with the exported baseline chunks and match exactly. The pinned reranker is not in this machine's cache, so its one real-model test fails here.
+- **Likely interview questions and strong answers:**
+  - *"Why B4?"* - "It gives the model the right evidence. What it still gets wrong is the generator's fault; the gap between B1 and B4 is retrieval's."
+  - *"Is temperature 0 deterministic?"* - "Don't assume it. I ran everything twice with empty caches and report how often answers and verdicts matched."
+  - *"Why report false abstention with abstention recall?"* - "A model that always refuses has perfect recall. Only the pair shows whether it refuses the right questions."
+- **Honest limitations:** Dev and exploratory. Answer-F1 punishes correct rewording. A valid citation label or a verbatim quote does not show the claim is supported. The long-answer schema restricts labels to the ones sent, so label validity is expected to be high by construction.
+
+---
+
+### Baseline results on dev, and what went wrong (2026-11-30, DEV/EXPLORATORY)
+- **What we did:** Ran `eval/run_baseline_eval.py` twice with separate empty caches (generator `claude-sonnet-5-5`, judge `gemini-4-argon`): 222 questions (174 answerable, 48 unanswerable), 1,014 answers per run, no generation or judge failures. Compared the runs and logged run 1's primary metrics in `docs/CLAIMS_LOG.md`.
+- **Why (the problem it solves):** The project had no hallucination or abstention measurement.
+- **Alternatives considered and why rejected:** See the design entry above.
+- **Trade-offs / what it costs:** About 6.5 USD per run from reported tokens and the table prices, warehouse compute excluded; the pilot was 0.36 USD.
+- **Evidence it works (test or measurement, with file path):** `runs/gen/20261130T050457Z_12c7c06b_dev_baseline` (run 1), `runs/gen/20261130T052431Z_12c7c06b_dev_baseline` (repeat), `runs/gen/20261130T054104Z_12c7c06b_dev_baseline_determinism`. Run 1: Answer-F1 B0 0.023, B1 0.370, B4 0.522. B1 abstention recall 0.750 (short) and 0.729 (long); false abstention 0.184 (short) and 0.132 (long). Citation label validity 1.000 (B1 and B4). Judge: claims supported 0.929 (B1) and 0.931 (B4). B1 Answer-F1 was 0.467 when gold evidence was in the context and 0.186 when it was not; gold evidence was in the top 5 for 0.655 of answerable questions.
+- **Failures hit:**
+  - NOT deterministic at temperature 0: identical answer text in 201/222 (B0), 128/222 (B1 short), 68/222 (B1 long), 86/174 (B4 short) and 33/174 (B4 long). Retrieved context was identical in every row, so the variation is in the model service. Headline metrics moved by about 0.01 or less; some per-answer long metrics by up to about 0.03.
+  - Placeholder answers: some long replies are a single claim "x" with quote "x" (9 B1 and 11 B4 rows in run 1; 10 and 7 in run 2). They pass the schema and count as answered with a valid citation; they fail the quote check and the judge. Not fixed yet; cause not established. They could be cached and shown by the app.
+  - The saved summaries of these two runs report B4 abstention precision and F1 as 0.000; they are undefined (B4 has no unanswerable question). Fixed in the code after the runs; no claims row uses them.
+  - The run configs held a local absolute path: replaced by a repository-relative path and the checksums rewritten (config.json only).
+  - Appending claims rows first rewrote the log's line endings: restored, and the writer now keeps them.
+- **Likely interview questions and strong answers:**
+  - *"Where do the errors come from?"* - "With gold evidence Answer-F1 rises from 0.370 to 0.522, and within B1 it is far lower when retrieval missed the evidence, so retrieval is a large share. Even with gold evidence the model abstains on about one answerable question in ten."
+  - *"Is it reproducible?"* - "No, not exactly. Same context, temperature 0, different wording in many rows. I report it and give both runs."
+  - *"Does a 100% citation validity mean the answers are trustworthy?"* - "No. The schema only allows labels that were sent. Quote verification and claim support are the informative checks, and they found placeholder answers that label validity missed."
+  - *"What surprised you?"* - "B1 still answers a quarter of the unanswerable questions, and a placeholder answer got through the schema."
+- **Honest limitations:** Dev, exploratory, one uncalibrated judge, no human labels. 29 unanswerable questions are from the old test split. Intervals are wide for the 48 unanswerable questions. B0 abstains on most questions, so its judged correctness rests on few answers. No before/after comparison with the Gemini generator exists.
+
+---
+
+### Placeholder "x" answers: a sorted schema made the model answer before deciding (2026-11-30)
+- **What we did:** Fixed long answers that were a single claim "x" quoting "x". `rag_core/gateway.py::wire_schema` prefixes the schema's keys on the Snowflake SQL route so that sorted order equals the declared order, `from_wire` maps the reply back, and `rag_core/claims.py::is_placeholder` rejects a claim whose text and quotes are all trivial (a reply of only placeholders is `invalid_output`: passages shown, not cached). `SCHEMA_VERSION` is now `claims-2`.
+- **Why (the problem it solves):** The baseline found these replies. They passed the schema, counted as answered, showed a "valid" citation and could be cached and displayed.
+- **How the cause was found:** The saved rows showed the same questions often abstaining in the other run, and some x replies were about 50 tokens long. Snowflake returns object keys sorted, which suggested the model had to write `claims` (and each claim's `citations`) before `status`. A live test on the affected cases changed only the key order (and field names) and the placeholders disappeared; then the real code, with the prompt unchanged, was verified the same way.
+- **Alternatives considered and why rejected:** Only detecting and retrying (hides the cause, costs extra calls, and an abstention would still be pushed towards an answer). Renaming the fields everywhere and in the prompt (a prompt version change and a schema change for every provider). Asking in the prompt not to use placeholders (does not address the forced order). A minimum length in the schema (Claude's structured output rejects string length keywords).
+- **Trade-offs / what it costs:** The model sees keys like `a_status` while the prompt says `status`. The guard is deliberately narrow, so another kind of filler would pass it. It applies to the SQL route only; the REST and Gemini routes send the declared order.
+- **Evidence it works (test or measurement, with file path):** `runs/measurements/placeholder_claims_20261130T065100Z` (34 affected cases, 3 calls each): old schema 27 placeholders in 101 replies; renamed-key probe 0 in 102; the fixed code 0 in 99 replies, 301 of 301 quotes verified, 3 calls returned NULL (the gateway retries those with a larger cap; the probe called the provider once). Tests: `tests/unit/test_rag_core_snowflake.py`.
+- **Likely interview questions and strong answers:**
+  - *"Tell me about a hard bug."* - "Some answers were the letter x. They passed schema validation and citation checks. The cause was that the platform sorted my schema's keys, so the model had to start writing claims before it could say it had no answer. I reproduced it, changed only the order, saw it disappear, fixed it on the wire and added a guard."
+  - *"Why did your metrics not catch it?"* - "Citation label validity was 100% on these. Quote verification and the judge flagged them. Schema-valid is not the same as meaningful."
+  - *"Is field order important in structured output?"* - "Yes: the model generates in order, so a decision field belongs before the content that depends on it."
+- **Honest limitations:** The diagnostic used only cases that had already failed, so its rates are not rates over all questions. The baseline numbers in the claims log were measured BEFORE this fix and have not been re-measured; abstention and claim-support figures for long answers are likely to change.
+
+---
+
+### Audit before re-running the baseline: findings, nothing changed yet (2026-11-30)
+- **What we did:** Checked token caps, throughput, batching, the question set, retrieval depth, stale code and the Snowflake account before spending on another run. Throughput, retrieval-depth and account figures came from ad-hoc probes with no saved run folder, so no number from them is written here.
+- **Why (the problem it solves):** Re-running an evaluation that has avoidable weaknesses wastes money and gives weaker claims.
+- **Alternatives considered and why rejected:** Re-running immediately (would repeat the weaknesses).
+- **Findings:** One batch SQL statement over many prompts was clearly faster than parallel single calls, whose throughput levelled off. Gold evidence is retrieved much more often with 10 passages than with the 5 the app sends, and 10 mostly fit the context budget. Output caps are sometimes reached and retried; the failed attempt's tokens are not in the cost figure. The evaluation cache key lacks the schema version. Questions whose evidence is in tables or figures cannot be answered from the text index, so B4 is not a full oracle for them. Most answered-unanswerable long answers were fully supported by their sources according to the judge, so "answered" is not the same as "hallucinated". The About tab and README still name Gemini. The pinned reranker revision is not cached on this machine. The access token uses the account administrator role.
+- **Trade-offs / what it costs:** More changes before the next run delay it; a batch runner loses per-call latency measurements.
+- **Evidence it works (test or measurement, with file path):** Token caps and judge support from `runs/gen/20261130T050457Z_12c7c06b_dev_baseline`; the rest is unsaved probes.
+- **Likely interview questions and strong answers:** *"How did you decide what to fix before re-running?"* - "By whether it changes what the numbers mean (retrieval depth, tables, cache key), then cost and speed."
+- **Honest limitations:** Findings only; nothing implemented or re-measured.
+
+---
+
+### Full baseline with 10-passage arm and RAGAS on Snowflake (2026-11-30, DEV/EXPLORATORY)
+- **What we did:** Removed the Gemini and Groq model references, rebuilt RAGAS on Snowflake (`gemini-4-argon`, batched `AI_COMPLETE`, local MiniLM embeddings), added run observability (`calls.jsonl`, `observability.json`, query tags, billed credits), batched the evaluation calls, added the B1k10 arm, paired differences, the table-evidence split and a 40-item label sheet. Ran the full baseline (B0, B1, B1k10, B4) once, repeated a 50-question sample, compared them, then ran RAGAS. The reranker is not part of the baseline (the owner's choice).
+- **Why (the problem it solves):** The first baseline had placeholder answers, no RAGAS metrics, no per-call record, only one retrieval depth and no human check of the judge.
+- **Alternatives considered and why rejected:** Repeating the full run (costs as much as the first; a 50-question sample shows whether results repeat). Unbatched calls (lower throughput in an unsaved probe). Counting only answered questions as the primary metric (rewards abstaining).
+- **Trade-offs / what it costs:** Batched latency includes the batch wait, so it is not serving latency. RAGAS cost more than the baseline itself; context precision makes one judge call per passage. Billed AI credits are in `billed_usage.json` in the two complete run folders; the usage view lags and warehouse compute is separate.
+- **Evidence it works (test or measurement, with file path):** `runs/gen/20261130T104752Z_d8f7c24a_dev_baseline` (complete), `runs/gen/20261130T083006Z_d8f7c24a_dev_baseline` (50-question repeat), `runs/gen/20261130T083453Z_d8f7c24a_dev_baseline_determinism`, `runs/gen/20261130T105619Z_d8f7c24a_dev_ragas` (complete). Judged correct over 174 answerable: B0 0.034, B1 0.500, B1k10 0.580, B4 0.695. B1k10 minus B1: +0.080 (95% CI 0.019 to 0.140); abstention recall B1 0.771 and B1k10 0.667 (short). B4 minus B1: +0.195 (0.120 to 0.273). Gold evidence in context: 0.655 (top 5), 0.851 (top 10). RAGAS context recall B1 0.655, B1k10 0.798, B4 0.851; context precision 0.540, 0.505, 0.866; faithfulness 0.926, 0.944, 0.906; answer relevancy 0.583, 0.588, 0.585. No invalid or truncated generator replies.
+- **Failures hit:**
+  - One judge reply in the full run and four RAGAS judge replies returned NULL (probably the output limit), which marked both runs incomplete. Rerunning with the same cache requested only the missing replies and they succeeded. The incomplete folders are kept: `runs/gen/20261130T075914Z_d8f7c24a_dev_baseline` and `runs/gen/20261130T083456Z_d8f7c24a_dev_ragas`. The determinism report compares the incomplete first folder; its answers are identical to the complete one's.
+  - The complete RAGAS folder's cost field covers only its own new calls; the cost of the scoring is in the incomplete RAGAS folder and in the billed credits.
+  - The repeat was not identical although the retrieved context was identical in every compared row.
+  - My time estimates for the run were too low.
+- **Likely interview questions and strong answers:**
+  - *"Would you ship 10 passages?"* - "It is more often correct and abstains less on answerable questions, but it also answers more unanswerable ones, at least by point estimate (that interval reaches zero), and costs more tokens. I would decide with the product's tolerance for wrong answers, and confirm on held-out data."
+  - *"Why are faithfulness high and correctness moderate?"* - "Faithfulness asks whether claims follow from the passages sent. An answer can be faithful to passages that do not contain the right evidence."
+  - *"What does RAGAS add to your own judge?"* - "Standard definitions of context precision and recall. It shows 10 passages raise recall and lower precision."
+- **Honest limitations:** Dev, exploratory, one uncalibrated judge; the label sheet is not filled in yet. Answer relevancy barely differs between arms, so it does not discriminate here. Descriptive intervals, no multiplicity correction. 29 unanswerable questions come from the old test split. Table and figure evidence is not in the text index. No comparison with the earlier baseline is made: more than one thing changed.

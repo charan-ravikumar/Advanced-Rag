@@ -23,8 +23,7 @@ dependencies = [
     "pyyaml>=6.0",                      # config.py
     "python-dotenv>=1.0",               # rag_core/env.py (allowlist loader)
     "huggingface-hub>=0.24",            # app/bootstrap.py (cache lookup, never a download)
-    "openai>=1.109.1",                  # no longer used by rag_core/gateway.py (Gemini only); kept pinned so the lock file and the RAGAS environment are unchanged
-    "google-genai>=1.0",                # rag_core/gateway.py (GeminiProvider), eval/ragas_adapter.py (the offline judge)
+    "openai>=1.109.1",                  # rag_core/gateway.py (SnowflakeProvider: the OpenAI-compatible Cortex endpoint)
     "langfuse>=3.0",                    # rag_core/tracing.py, rag_core/langfuse_client.py
     "httpx>=0.27",                      # rag_core/observability_reader.py
 ]
@@ -41,8 +40,8 @@ serve = [
 # downgrade the main environment (see requirements-eval.lock). Always set RAGAS_DO_NOT_TRACK=true before importing ragas.
 eval = [
     "ragas==0.4.4",
-    "instructor==1.17.0",   # ragas leaves it unpinned and the resolver picks a version without from_genai
-    "jsonref",              # instructor needs it for Gemini
+    "instructor==1.17.0",   # ragas leaves it unpinned: pinned to the tested version
+    "jsonref",
     "openai>=1.109.1,<3",
 ]
 dev = [
