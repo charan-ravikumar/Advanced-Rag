@@ -1,0 +1,145 @@
+{
+  "created_utc": "2026-11-30T14:59:15.560083+00:00",
+  "label": "DEV/EXPLORATORY: H11-lite (cheaper generator against the saved Sonnet baseline), uncalibrated LLM judge; not a published result",
+  "experiment": "H11",
+  "split": "dev",
+  "eval_mode_detail": "paper",
+  "cache_tag": "h11-pilot",
+  "preregistration": {
+    "path": "eval/PREREGISTRATION_h11.md",
+    "sha256_original_text": "92e594235db43d6fbd289fc4e0e86e61417294aedbf16c75daca01d05152e0ee",
+    "sha256_file": "87a313b9602b319ffe41f55153208d1bfc68278efb10a5cc045a46f8bfca18ec",
+    "has_deviations_section": false,
+    "recorded_sha256": "92e594235db43d6fbd289fc4e0e86e61417294aedbf16c75daca01d05152e0ee"
+  },
+  "sonnet_run": "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline",
+  "questions": {
+    "n": 10,
+    "answerable_dev": 8,
+    "unanswerable": 2,
+    "unanswerable_from_old_test_split": 0,
+    "ids": [
+      "1603.01514:111afb77cfbf4c98e0458606378fa63a0e965e36",
+      "1603.01514:4986f420884f917d1f60d3cea04dc8e64d3b5bf1",
+      "1603.01514:6568a31241167f618ef5ede939053feaa2fb0d7e",
+      "1604.00400:184b0082e10ce191940c1d24785b631828a9f714",
+      "1604.00400:3f856097be2246bde8244add838e83a2c793bd17",
+      "1604.00400:bf52c01bf82612d0c7bbf2e6a5bb2570c322936f",
+      "1604.08504:3cd185b7adc835e1c4449eff81222f5fc15c8500",
+      "1604.08504:a1645d0ba50e4c29f0feb806521093e7b1459081",
+      "1605.06083:71e4ba4e87e6596aeca187127c0d088df6570c57",
+      "1705.04153:04bde1d2b445f971e97bb46ade2d0290981c7a32"
+    ]
+  },
+  "retrieval": {
+    "mode": "hybrid",
+    "fusion": "rrf",
+    "candidate_k": 20,
+    "rerank": false,
+    "rerank_k": null,
+    "rrf_k": 60,
+    "vector_weight": 1.0,
+    "lexical_weight": 0.7,
+    "top_k": 5,
+    "max_context_tokens": 3000
+  },
+  "prompts": {
+    "rag-answer-long": {
+      "name": "rag-answer-long",
+      "version": "2026-11-27.1",
+      "label": null,
+      "source": "local",
+      "sha256": "98067b22018c3c51ca4fe0f51b32e8fbc2600e4ab70693fad1b1989377c1c617",
+      "fallback_reason": null
+    },
+    "rag-answer-short": {
+      "name": "rag-answer-short",
+      "version": "2026-11-27.1",
+      "label": null,
+      "source": "local",
+      "sha256": "f1d1d1cf61f87bebe8368f4d1049a7fe4611f41a754ea7ff5788ca295cca4a4d",
+      "fallback_reason": null
+    }
+  },
+  "claims_schema_version": "claims-2",
+  "prices": {
+    "source": "https://www.snowflake.com/legal-files/CreditConsumptionTable.pdf",
+    "table_effective": "November 20, 2026",
+    "retrieved": "2026-11-30",
+    "pdf_sha256": "2cf0eb8ebf39205061410cf5e904e6ff70baaa98447aed34d148d8c999d9d3eb",
+    "extracted_with": "macOS PDFKit; parsed by scripts/fetch_prices.py (Table 6(a), AI_COMPLETE rows)",
+    "usd_per_ai_credit": 2.0,
+    "routing": "global",
+    "note": "USD per million tokens; warehouse compute not included",
+    "prices": {
+      "claude-sonnet-5-5": {
+        "input": 2.4,
+        "output": 12.0,
+        "cached_input": 0.12
+      },
+      "claude-haiku-5-5": {
+        "input": 0.12,
+        "output": 0.6,
+        "cached_input": 0.012
+      },
+      "gemini-4-argon": {
+        "input": 2.4,
+        "output": 12.0,
+        "cached_input": 0.12
+      }
+    }
+  },
+  "store": {
+    "vector_collection": "rag_recursive",
+    "vector_count": 7255,
+    "lexical_count": 7255,
+    "ingest_signature": "4eef450f0b2c74fcc9b2c0c47333351ed93e6a01af3586592c148ffd3bafd473",
+    "vector_embedder": "sentence-transformers/all-MiniLM-L6-v2",
+    "vector_embedder_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+  },
+  "embedder": {
+    "name": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+  },
+  "golden_set_sha256": "31ff6c7a656378042364fea140ee8f4012f2c71cf510cd9878680855d14bd715",
+  "split_file_sha256": "7915be07d474583e60607d451042e5f407bafb45caeee701d971530b09202918",
+  "code_fingerprint": "bd78caf6b40203f9ff9f7d56ed777b8d93510a8fa5c0c8a1296f912805c245c3",
+  "hardware": {
+    "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count_logical": 8,
+    "ram_gb": null,
+    "python": "3.13.5",
+    "sqlite": "3.49.1"
+  },
+  "pilot": true,
+  "complete": false,
+  "batching": {
+    "batch_size": 48,
+    "query_tag": "advrag-eval/h11-pilot",
+    "latency_note": "per-answer latency includes waiting for the batch"
+  },
+  "generator": {
+    "provider": "snowflake_sql",
+    "model": "claude-haiku-5-5",
+    "temperature": 0.0,
+    "max_output_tokens": {
+      "short": 1024,
+      "long": 2048
+    },
+    "max_attempts": 4
+  },
+  "judge": {
+    "model": "gemini-4-argon",
+    "temperature": 0.0,
+    "max_output_tokens": 4096,
+    "provider": "snowflake",
+    "version": "baseline-judge-1",
+    "calibration": "NOT calibrated against human labels",
+    "prompts_sha256": {
+      "correctness": "6c794fa10cce94a6e07165ac55086471f52e17dd111f3955f96877422f609b7e",
+      "support": "f382f6dda6a3994f61df6deb46e2d6db0d14dea3ef9f3183e1c15662aa8ec436"
+    }
+  }
+}
