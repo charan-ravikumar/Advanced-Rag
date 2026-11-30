@@ -4,6 +4,7 @@ is a miss, never an error. Pure stdlib."""
 from __future__ import annotations
 
 import os
+import tempfile
 from pathlib import Path
 
 
@@ -27,8 +28,9 @@ class DiskCache:
 
         path = self._path(key)
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
+        handle, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp")  # a name of its own: two threads may write one key at once
+        with os.fdopen(handle, "w", encoding="utf-8") as f:
+            f.write(json.dumps(value, ensure_ascii=False))
         os.replace(tmp, path)
 
     def __len__(self) -> int:

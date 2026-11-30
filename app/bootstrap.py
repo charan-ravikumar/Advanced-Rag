@@ -9,7 +9,7 @@ Two compositions share the ``Resources`` / ``SelfCheck`` types:
   through the adapters in ``app.remote`` and mirrors the API's self-check.
 
 Both NEVER raise: they return a ``Resources`` whose ``selfcheck`` lists every check (``Check(name, ok, detail, fatal)``). A failed FATAL check makes the UI
-show an error screen with the failed checks, never a stack trace. Missing Gemini or Langfuse keys are warnings, not failures: the app still shows passages (degraded mode)
+show an error screen with the failed checks, never a stack trace. Missing Snowflake credentials or Langfuse keys are warnings, not failures: the app still shows passages (degraded mode)
 and the Observability tab has a ``no_keys`` state. Keys are only ever reported as booleans.
 
 Index directory (server): ``ADVRAG_INDEX_DIR``, else ``CHROMA_LOCAL_PATH``, else a failed check (there is NO default: nothing opens a store you did not name).
@@ -34,7 +34,7 @@ from app.guards import AccessGate, AppConfig, DailyBudget
 from rag_core.env import load_env
 
 ROOT = Path(__file__).resolve().parents[1]
-SECRET_NAMES = ("GROQ_API_KEY", "GEMINI_API_KEY", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY", "LANGFUSE_BASE_URL", "APP_ACCESS_CODE", "ADVRAG_API_URL", "ADVRAG_API_TOKEN")
+SECRET_NAMES = ("SNOWFLAKE_ACCOUNT_URL", "SNOWFLAKE_PAT", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY", "LANGFUSE_BASE_URL", "APP_ACCESS_CODE", "ADVRAG_API_URL", "ADVRAG_API_TOKEN")
 OVERRIDE_KEY = "__resources__"  # tests put a ready Resources here (dependency injection); in production nothing ever sets it
 DEFAULT_API_URL = "http://127.0.0.1:8000"
 
@@ -183,7 +183,7 @@ class Resources:
     artifacts: Artifacts = field(default_factory=Artifacts)
     record_feedback: Callable[..., Any] | None = None  # (request_id, trace_id, value, comment) -> rag_core.scores.FeedbackResult: local first, then Langfuse
     version_info: dict = field(default_factory=dict)
-    gemini_key_present: bool = False
+    llm_key_present: bool = False
     langfuse_keys_present: bool = False
     tracing_on: bool = False
     prices_configured: bool = False
@@ -208,8 +208,8 @@ def build_resources(cfg, env: Mapping | None = None, *, factories: Factories | N
         res.artifacts = load_artifacts(settings.results_path, settings.papers_path, root)
     except Exception as exc:  # noqa: BLE001: load_artifacts is defensive; this is the last resort
         res.artifacts = Artifacts(problems=[f"artifacts could not be loaded ({type(exc).__name__})"])
-    keys = {n: bool(env.get(n)) for n in ("GEMINI_API_KEY", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY")}
-    res.gemini_key_present = keys["GEMINI_API_KEY"]
+    keys = {n: bool(env.get(n)) for n in ("SNOWFLAKE_ACCOUNT_URL", "SNOWFLAKE_PAT", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY")}
+    res.llm_key_present = keys["SNOWFLAKE_ACCOUNT_URL"] and keys["SNOWFLAKE_PAT"]
     res.langfuse_keys_present = keys["LANGFUSE_PUBLIC_KEY"] and keys["LANGFUSE_SECRET_KEY"]
     res.daily = DailyBudget(settings.daily_request_cap)
 
@@ -306,7 +306,7 @@ def build_resources(cfg, env: Mapping | None = None, *, factories: Factories | N
         "manifest_sha256": None if found is None else hashlib.sha256(found[0].read_bytes()).hexdigest(),
         "embedder": {"name": emb_name, "revision": emb_rev}, "reranker": {"name": cfg.pipeline.reranker_model, "revision": cfg.pipeline.reranker_revision,
                                                                        "cached": res.reranker_available},
-        "prompt_version": PROMPT_VERSION, "prompt_mode": PromptsConfig.from_config(cfg).mode, "generator": {"model": rag_cfg.gemini_model, "reasoning_effort": rag_cfg.reasoning_effort},
+        "prompt_version": PROMPT_VERSION, "prompt_mode": PromptsConfig.from_config(cfg).mode, "generator": {"model": rag_cfg.primary_model, "reasoning_effort": rag_cfg.reasoning_effort},
         "retrieval": {"mode": rag_cfg.retrieval_mode, "fusion": rag_cfg.fusion, "rrf_k": rag_cfg.rrf_k, "vector_weight": rag_cfg.vector_weight,
                       "lexical_weight": rag_cfg.lexical_weight, "top_k": rag_cfg.top_k}}
     return _finish(res, keys, cfg)
@@ -314,7 +314,7 @@ def build_resources(cfg, env: Mapping | None = None, *, factories: Factories | N
 
 def _finish(res: Resources, keys: dict, cfg) -> Resources:
     """The informational (non-fatal) checks and the observability reader, added whether or not the build got this far."""
-    res.selfcheck.add("Gemini API key present", res.gemini_key_present, "present (value never shown)" if res.gemini_key_present
+    res.selfcheck.add("Snowflake credentials present", res.llm_key_present, "present (value never shown)" if res.llm_key_present
                       else "missing: answers will be unavailable (the app shows the retrieved passages instead)", fatal=False)
     res.selfcheck.add("Langfuse keys present", res.langfuse_keys_present, "present (value never shown)" if res.langfuse_keys_present
                       else "missing: no tracing; the Observability tab shows sample data only", fatal=False)
@@ -373,7 +373,7 @@ def build_client_resources(cfg, env: Mapping | None = None, *, client: Any = Non
     res.daily = RemoteBudget(api)
     res.record_feedback = make_record_feedback(api)
     res.version_info = dict(meta.version_info)
-    res.gemini_key_present, res.langfuse_keys_present = meta.flags.gemini_key_present, meta.flags.langfuse_keys_present
+    res.llm_key_present, res.langfuse_keys_present = meta.flags.llm_key_present, meta.flags.langfuse_keys_present
     res.tracing_on, res.prices_configured, res.reranker_available = meta.flags.tracing_on, meta.flags.prices_configured, meta.flags.reranker_available
     res.warmup_ms = meta.warmup_ms
     return res

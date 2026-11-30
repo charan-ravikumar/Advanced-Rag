@@ -35,7 +35,6 @@ flatbuffers==25.12.19
 frozenlist==1.8.0
 fsspec==2026.9.0
 google-auth==2.63.0
-google-genai==3.6.1
 googleapis-common-protos==1.76.0
 grpcio==1.85.3
 h11==0.16.0

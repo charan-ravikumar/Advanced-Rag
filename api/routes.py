@@ -262,7 +262,7 @@ async def meta(state: ApiState = Depends(ready_state)):
     return MetaResponse(
         version_info=version_info, limits=Limits(top_k=res.service.cfg.top_k, max_question_chars=res.service.cfg.max_question_chars),
         budget=Budget(cap=daily.cap, used=daily.used, remaining=daily.remaining),
-        flags=Flags(gemini_key_present=res.gemini_key_present, langfuse_keys_present=res.langfuse_keys_present, tracing_on=res.tracing_on,
+        flags=Flags(llm_key_present=res.llm_key_present, langfuse_keys_present=res.langfuse_keys_present, tracing_on=res.tracing_on,
                     prices_configured=res.prices_configured, reranker_available=res.reranker_available),
         warmup_ms=res.warmup_ms)
 

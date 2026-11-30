@@ -20,7 +20,7 @@ _TOKEN = re.compile(r"\w+", re.UNICODE)
 class Embedder(Protocol):
     """What the chunkers, ingestion and retrieval need from an embedder.
 
-    ``encode_documents`` / ``encode_query`` are the asymmetric entry points: some models (Gemini) use different task
+    ``encode_documents`` / ``encode_query`` are the asymmetric entry points: some models use different task
     types for stored passages and for questions. Symmetric models (MiniLM, the hash embedder) implement both as the
     same call as ``encode``.
     """

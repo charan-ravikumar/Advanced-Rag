@@ -1,0 +1,10 @@
+{
+  "created_utc": "2026-11-30T05:41:01.796743+00:00",
+  "label": "DEV/EXPLORATORY: baseline generation evaluation (B0, B1, B4) with an uncalibrated LLM judge; not a published result",
+  "split": "dev",
+  "runs": [
+    "20261130T050457Z_12c7c06b_dev_baseline",
+    "20261130T052431Z_12c7c06b_dev_baseline"
+  ],
+  "code_fingerprint": "12c7c06b384584ece555aa6de44676a2848edaeaac98f9eb0aba8990b378d54a"
+}

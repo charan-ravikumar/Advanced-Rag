@@ -69,7 +69,7 @@ def test_the_generation_carries_model_provider_usage_first_token_time_the_prompt
     attrs = gen["attrs"]
     assert attrs["provider"] == "groq" and attrs["prompt_name"] == PROMPT_NAMES["long"] and attrs["prompt_version"] == PROMPT_VERSION and attrs["prompt_source"] == "local"
     assert len(attrs["prompt_sha256"]) == 64 and attrs["model_parameters"] == {"temperature": RagConfig().temperature, "max_tokens": RagConfig().max_output_tokens, "reasoning_effort": None,
-                                                                     "response_format": "claims-1"}  # the fake gateway has no effort
+                                                                     "response_format": "claims-2"}  # the fake gateway has no effort
     assert attrs["usage"] == {"prompt_tokens": 11, "completion_tokens": 7} and attrs["finish_reason"] == "stop" and isinstance(attrs["completion_start_time"], datetime)
     assert attrs["attempts"] == [{"provider": "groq", "attempt": 1, "outcome": "ok", "error_kind": None, "latency_ms": attrs["attempts"][0]["latency_ms"]}]
     assert attrs["prompt"] is None  # a local prompt has no Langfuse object to link

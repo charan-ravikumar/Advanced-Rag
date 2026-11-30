@@ -93,7 +93,7 @@ class Arm:
     lexical: str = "fts"  # fts | fts_stopword (stopword-filtered OR query, arm B2/D2)
     rerank: bool = False  # cross-encoder over the first ``rerank_k`` fused candidates, then keep top_k
     rerank_k: int | None = None
-    backend: str = "minilm"  # minilm | gemini: which embedder produced the vectors of the store (same recursive chunks)
+    backend: str = "minilm"  # which embedder produced the vectors of the store (same recursive chunks)
     route_m: int | None = None  # two-stage: route to the top-m papers with a paper-level index, then retrieve inside them
 
 
@@ -114,19 +114,16 @@ ARMS: dict[str, Arm] = {
     "B2": Arm("B2", "recursive", "lexical", lexical="fts_stopword"),
     "D2": Arm("D2", "recursive", "hybrid", "rrf", 60, 1.0, 0.7, lexical="fts_stopword"),
     # ---- Stage 2b (eval/PREREGISTRATION_2b.md) ----
-    "GA": Arm("GA", "recursive", "vector", backend="gemini"),
-    "GD": Arm("GD", "recursive", "hybrid", "rrf", 60, 1.0, 0.7, backend="gemini"),
     "RT1": Arm("RT1", "recursive", "hybrid", "rrf", 60, 1.0, 0.7, route_m=1),
     "RT3": Arm("RT3", "recursive", "hybrid", "rrf", 60, 1.0, 0.7, route_m=3),
     "RT5": Arm("RT5", "recursive", "hybrid", "rrf", 60, 1.0, 0.7, route_m=5),
-    "GRT3": Arm("GRT3", "recursive", "hybrid", "rrf", 60, 1.0, 0.7, backend="gemini", route_m=3),
 }
 ARM_ALIASES = {"all": list(ARMS)[:15], "core": ["A", "B", "C", "D", "E", "F"],
-               "2b_paper": ["A", "D", "GA", "GD"], "2b_corpus": ["D", "RT1", "RT3", "RT5", "GRT3"]}
+               "2b_corpus": ["D", "RT1", "RT3", "RT5"]}
 
 
 def component_key(arm: Arm) -> str:
-    """Which (strategy, vector backend) store/retriever the arm reads: ``recursive`` or ``recursive@gemini``."""
+    """Which (strategy, vector backend) store/retriever the arm reads: (the strategy name)."""
     return arm.strategy if arm.backend == "minilm" else f"{arm.strategy}@{arm.backend}"
 
 
@@ -391,12 +388,10 @@ def library_versions() -> dict:
 def build_real_components(keys: set[str]):
     """Real local stores + real embedders. Imported lazily so tests stay light.
 
-    A key is a strategy (``recursive``: MiniLM vectors from the local HuggingFace cache only) or ``recursive@gemini`` (the same
-    chunks with Gemini vectors, in the separate store of ``embedding_gemini.chroma_dir`` / ``ADVRAG_GEMINI_CHROMA``; the
-    query embeddings come from the Gemini API through its disk cache and need ``GEMINI_API_KEY`` unless fully cached).
+    A key is a strategy (MiniLM vectors from the local HuggingFace cache only).
     """
     from config import cfg
-    from db.store import build_store, resolve_store_path
+    from db.store import build_store
     from rag.embedders import SentenceTransformerEmbedder
     from rag.lexical import SqliteFtsIndex, lexical_index_path
     from rag.retriever import Retriever
@@ -405,13 +400,8 @@ def build_real_components(keys: set[str]):
     comps = {}
     for key in sorted(keys):
         strategy, _, backend = key.partition("@")
-        if backend == "gemini":
-            from rag.gemini_embedder import GeminiEmbedder
-
-            path = resolve_store_path(os.environ.get("ADVRAG_GEMINI_CHROMA") or cfg.embedding_gemini.chroma_dir)
-            vec_embedder = GeminiEmbedder.from_config(cfg, min_interval_s=float(getattr(cfg.embedding_gemini, "min_interval_s", 0.0)))
-            store = build_store(cfg, strategy, path=path)
-            lex = SqliteFtsIndex(lexical_index_path(cfg, strategy, chroma_path=path))
+        if backend:
+            raise SystemExit(f"REFUSED: unknown vector backend {backend!r}")
         else:
             vec_embedder = embedder
             store = build_store(cfg, strategy)
@@ -437,9 +427,6 @@ def main(argv=None, *, components=None, embedder=None, reranker=None) -> int:
     ap.add_argument("--candidate-k", type=int, default=CANDIDATE_K, help="candidates taken from each leg before fusion (default 20; use >= top-k, e.g. 100, for a 50-deep hybrid list)")
     ap.add_argument("--prereg", default=str(PREREG_FILE), help="pre-registration file whose sha256 is recorded in config.json")
     ap.add_argument("--prereg-hash-file", default=str(PREREG_HASH_FILE))
-    ap.add_argument("--prefetch-queries", action="store_true",
-                    help="before the timed arms, embed every question once through the Gemini embedder (cold cache = real network "
-                         "latency, recorded separately in config.json) so the arms' own latency has no network in it")
     ap.add_argument("--out", default=str(ROOT / "runs" / "eval"))
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--warmup", type=int, default=5)
@@ -517,17 +504,6 @@ def main(argv=None, *, components=None, embedder=None, reranker=None) -> int:
                 router_info[a.backend] = {"papers_indexed": len(routers[a.backend]), "text": "title + abstract of each paper only",
                                           "legs": "exact cosine over paper vectors + SQLite FTS5 (porter, OR)", "fusion": "RRF k=60, 1.0 / 0.7",
                                           "candidates_per_leg": routers[a.backend].candidate_k}
-    gemini_embedders = {k: c["retriever"].embedder for k, c in components.items() if k.endswith("@gemini")}
-    prefetch_stats = None
-    if args.prefetch_queries and gemini_embedders:
-        emb = next(iter(gemini_embedders.values()))
-        build_stats = emb.stats()  # paper-index embedding (if routed arms exist) happened above
-        emb.reset_stats()
-        for text in dict.fromkeys(query_for(q, args.mode, titles) for q in questions):
-            emb.encode_query(text)
-        prefetch_stats = {"router_and_setup": build_stats, "queries": emb.stats()}
-        emb.reset_stats()
-
     rows: list[dict] = []
     for arm in arms:
         comp = components[component_key(arm)]
@@ -569,12 +545,6 @@ def main(argv=None, *, components=None, embedder=None, reranker=None) -> int:
         "split_file": {"path": str(split_path), "sha256": _sha256(split_path)},
         "stores": {k: comp["info"] for k, comp in components.items() if any(component_key(a) == k for a in arms)},
         "routers": router_info or None,
-        "gemini": None if not gemini_embedders else {
-            "embedder": next(iter(gemini_embedders.values())).describe(),
-            "query_prefetch_network_latency": prefetch_stats,
-            "stats_during_timed_arms": next(iter(gemini_embedders.values())).stats(),
-            "note": "latency of the timed arms excludes the network when --prefetch-queries was used (embeddings come from the disk cache); "
-                    "the network latency of a query embedding is in query_prefetch_network_latency.queries.network_latency_ms"},
         "hardware": hardware_info(),
         "libraries": library_versions(),
     }
