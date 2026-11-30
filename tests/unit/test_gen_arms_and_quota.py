@@ -13,7 +13,6 @@ from eval.gen_arms import (
     title_abstract_context,
     usable_references,
 )
-from eval.quota_plan import Limits, Pacer, plan_wall_time, scale_to_budget
 from rag.eval_metrics import Paragraph
 
 
@@ -147,83 +146,3 @@ def test_answer_long_returns_the_final_result_untraced_by_default_and_never_rais
     assert down.answer_long("What does the attention mechanism compute?").degraded
     with pytest.raises(InvalidQuestion):
         svc.answer_long("")
-
-
-# ---- quota arithmetic -------------------------------------------------------------------------------------------------------------
-
-LIM = Limits(rpm=30, rpd=1000, tpm=8000, tpd=200000)
-
-
-def test_each_limit_gives_its_own_lower_bound_and_the_largest_binds():
-    p = plan_wall_time({"a": (100, 2000.0)}, LIM)  # 100 calls, 200,000 tokens
-    assert p["calls"] == 100 and p["tokens"] == 200000.0
-    assert p["hours_by_limit"]["tpd"] == pytest.approx(24.0) and p["hours_by_limit"]["rpd"] == pytest.approx(2.4)
-    assert p["hours_by_limit"]["tpm"] == pytest.approx(200000 / 8000 / 60) and p["hours_by_limit"]["rpm"] == pytest.approx(100 / 30 / 60)
-    assert p["binding_limit"] == "tpd" and p["wall_hours"] == pytest.approx(24.0) and p["days_with_resets"] == 1
-
-
-def test_requests_can_be_the_binding_limit_and_days_with_resets_counts_daily_allowances():
-    p = plan_wall_time({"a": (2500, 10.0)}, LIM)
-    assert p["binding_limit"] == "rpd" and p["days_with_resets"] == 3
-    q = plan_wall_time({"a": (500, 1000.0)}, LIM)  # 500,000 tokens
-    assert q["binding_limit"] == "tpd" and q["days_with_resets"] == 3 and q["wall_hours"] == pytest.approx(60.0)
-
-
-def test_unknown_limits_are_left_out_and_an_empty_plan_is_zero():
-    p = plan_wall_time({"a": (10, 100.0)}, Limits(rpm=5))
-    assert list(p["hours_by_limit"]) == ["rpm"] and p["binding_limit"] == "rpm"
-    e = plan_wall_time({}, LIM)
-    assert e["calls"] == 0 and e["wall_hours"] == 0.0 and e["days_with_resets"] == 1
-    assert plan_wall_time({"a": (1, 1.0)}, Limits()) ["binding_limit"] is None
-    with pytest.raises(ValueError):
-        plan_wall_time({"a": (-1, 1.0)}, LIM)
-
-
-def test_scale_to_budget_gives_the_fraction_of_the_plan_that_fits_and_never_more_than_all_of_it():
-    items = {"a": (100, 4000.0)}  # 400,000 tokens = 48 h by the daily limit
-    assert scale_to_budget(items, LIM, 24.0) == pytest.approx(0.5)
-    assert scale_to_budget({"a": (10, 100.0)}, LIM, 24.0) == 1.0 and scale_to_budget({}, LIM, 24.0) == 0.0
-
-
-# ---- pacing -----------------------------------------------------------------------------------------------------------------------
-
-class Clock:
-    def __init__(self):
-        self.t, self.slept = 0.0, []
-
-    def __call__(self):
-        return self.t
-
-    def sleep(self, s):
-        self.slept.append(s)
-        self.t += s
-
-
-def test_the_pacer_does_not_wait_while_the_window_has_room_and_waits_for_the_oldest_event_to_expire_when_it_does_not():
-    c = Clock()
-    p = Pacer(rpm=None, tpm=8000, clock=c, sleep=c.sleep)
-    assert p.wait(2000) == 0.0
-    p.record(3500)
-    assert p.wait(3000) == 0.0  # 3500 + 3000 <= 7200 (0.9 of 8000)
-    p.record(3000)
-    waited = p.wait(2000)  # 6500 + 2000 > 7200: must wait for the first event (at t=0) to leave the 60 s window
-    assert waited == pytest.approx(60.05, abs=0.2) and c.t == pytest.approx(60.05, abs=0.2)
-
-
-def test_the_pacer_limits_requests_per_minute_and_forgets_events_older_than_a_minute():
-    c = Clock()
-    p = Pacer(rpm=5, tpm=None, safety=1.0, clock=c, sleep=c.sleep)
-    for _ in range(5):
-        assert p.wait() == 0.0
-        p.record(1)
-    assert p.wait() > 0  # the sixth request in the same minute waits
-    for _ in range(5):
-        p.record(1)
-    c.t += 61
-    assert p.wait() == 0.0  # everything has left the window
-
-
-def test_a_single_call_larger_than_the_limit_is_not_deadlocked():
-    c = Clock()
-    p = Pacer(rpm=None, tpm=1000, clock=c, sleep=c.sleep)
-    assert p.wait(5000) == 0.0 and c.slept == []

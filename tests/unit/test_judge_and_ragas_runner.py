@@ -1,7 +1,11 @@
-"""eval/judge_core.py and eval/run_ragas.py with a FAKE judge: cache key, cached/resumable calls, quota handling, usage, run folder. No ragas, no google-genai, no network."""
+"""eval/judge_core.py and eval/run_ragas.py with a FAKE judge and scorer: cache key, cached calls, retries, usage, what is scored and how it is
+summarised. No ragas, no network."""
 
+import ast
 import asyncio
 import json
+import sys
+from pathlib import Path
 
 import pytest
 from pydantic import BaseModel
@@ -16,15 +20,11 @@ from eval.judge_core import (
     JudgeSettings,
     JudgeStats,
     RawJudgeResult,
-    classify_http_error,
     judge_cache_key,
     parse_reply,
 )
-from tests.unit.rag_core_fakes import ABSTAIN_JSON, answer_json
-from tests.unit.test_run_generation_eval import ModeProvider
-from tests.unit.test_run_generation_eval import run as run_generation
 
-SETTINGS = JudgeSettings(model="gemini-2.5-flash", temperature=0.0, thinking_budget=1024, max_output_tokens=4096)
+SETTINGS = JudgeSettings(model="judge-model", temperature=0.0, max_output_tokens=4096)
 
 
 class Verdict(BaseModel):
@@ -64,9 +64,8 @@ def judge(raw, tmp_path, metric="faithfulness", version="0.4.4", settings=SETTIN
 
 # ---- the cache key ----------------------------------------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("change", [dict(settings=JudgeSettings("other-model")), dict(settings=JudgeSettings("gemini-2.5-flash", temperature=0.2)),
-                                    dict(settings=JudgeSettings("gemini-2.5-flash", thinking_budget=0)), dict(settings=JudgeSettings("gemini-2.5-flash", max_output_tokens=2048)),
-                                    dict(settings=JudgeSettings("gemini-2.5-flash", api_version="v1")), dict(metric="answer_relevancy"), dict(ragas_version="0.4.5"),
+@pytest.mark.parametrize("change", [dict(settings=JudgeSettings("other-model")), dict(settings=JudgeSettings("judge-model", temperature=0.2)),
+                                    dict(settings=JudgeSettings("judge-model", max_output_tokens=2048)), dict(metric="answer_relevancy"), dict(ragas_version="0.4.5"),
                                     dict(prompt="another prompt"), dict(response_model=Other)])
 def test_every_ingredient_changes_the_judge_cache_key(change):
     base = dict(settings=SETTINGS, metric="faithfulness", ragas_version="0.4.4", prompt="p", response_model=Verdict)
@@ -178,191 +177,54 @@ def test_usage_is_accumulated_per_metric_from_the_replies(tmp_path):
     assert d["answer_relevancy"]["calls"] == 1 and d["_total_network_calls"] == 3
 
 
-@pytest.mark.parametrize("code,message,expected,delay", [
-    (429, "Quota exceeded ... requests per minute limit exceeded on Free Tier. Please retry in 33.5s.", JudgeRateLimited, 33.5),
-    (429, "RESOURCE_EXHAUSTED {'retryDelay': '12s'}", JudgeRateLimited, 12.0),
-    (429, "no delay named here", JudgeRateLimited, None),
-    (429, "Quota exceeded: Generate content requests per day limit exceeded", JudgeQuotaExhausted, None),
-    (429, "GenerateRequestsPerDayPerProjectPerModel-FreeTier", JudgeQuotaExhausted, None),
-    (503, "overloaded", JudgeRateLimited, 10.0), (400, "bad request", JudgeError, None), (None, "weird", JudgeError, None)])
-def test_http_errors_are_classified(code, message, expected, delay):
-    exc = classify_http_error(code, message)
-    assert isinstance(exc, expected) and (delay is None or exc.retry_after_s == delay)
+# ---- the RAGAS runner (pure parts) ----------------------------------------------------------------------------------------------------
+
+def row(qid, baseline, mode="long", *, abstained=False, answerable=True, errors=(), paper="p"):
+    return {"question_id": qid, "paper_id": paper, "baseline": baseline, "arm": f"{baseline}_{mode}", "mode": mode, "answerable": answerable,
+            "abstained": abstained, "errors": list(errors), "answer": "Red and green. [S1]", "question": "Which?",
+            "used_sources": [{"label": "S1", "text": "passage"}]}
 
 
-# ---- the scoring runner ---------------------------------------------------------------------------------------------------------------
-
-class AbstainingProvider(ModeProvider):
-    """Abstains in long mode for questions whose text contains a marker."""
-
-    def __init__(self, marker, **kw):
-        super().__init__(**kw)
-        self.marker = marker
-
-    def stream(self, messages, *, timeout_s, max_output_tokens, temperature, response_schema=None):
-        from rag_core.gateway import Delta, Final
-
-        self.calls.append({"messages": messages, "max_output_tokens": max_output_tokens})
-        from rag_core.prompts import SYSTEM_SHORT
-
-        text = messages[1]["content"]
-        question = text.split("<question>\n")[1].split("\n")[0]
-        short = messages[0]["content"] == SYSTEM_SHORT
-        if not short and self.marker in question:
-            yield Delta(ABSTAIN_JSON)
-        else:
-            yield Delta("red green" if short else answer_json((f"Because of it. About: {question}", ["S1"])))
-        yield Final("stop", 1000, 100, 30)
+GOLD = {q: {"references": [{"type": "yes_no", "answer": "Yes", "evidence": ["e"]}, {"type": "extractive", "answer": "red green", "evidence": ["e"]}]} for q in "abc"}
 
 
-def generation_run(tmp_path, provider=None):
-    code, _ = run_generation(tmp_path, provider or ModeProvider())
-    assert code == 0
-    (run_dir,) = sorted((tmp_path / "gen").glob("*_dev_gen_R*"))
-    return run_dir
+def test_answer_metrics_cover_given_answers_and_context_metrics_cover_answerable_questions():
+    rows = [row("a", "B1"), row("b", "B1", abstained=True), row("c", "B1", answerable=False), row("a", "B1", "short"), row("a", "B0"),
+            row("b", "B4", errors=["invalid_output"])]
+    items = {(i["baseline"], i["question_id"]): i for i in rr.build_items(rows, GOLD)}
+    assert set(items) == {("B1", "a"), ("B1", "b"), ("B1", "c"), ("B4", "b")}
+    assert items[("B1", "a")]["metrics"] == ["Faithfulness", "AnswerRelevancy", "ContextPrecision", "ContextRecall"]
+    assert items[("B1", "b")]["metrics"] == ["ContextPrecision", "ContextRecall"] == items[("B4", "b")]["metrics"]
+    assert items[("B1", "c")]["metrics"] == ["Faithfulness", "AnswerRelevancy"]
+    assert items[("B1", "a")]["answer"] == "Red and green." and items[("B1", "a")]["reference"] == "red green"
 
 
-class FakeScorer:
-    """Three judge calls per answer (two faithfulness, one relevancy), each through a real CachingJudge: the runner's caching and resume logic is the real one."""
+def test_the_summary_gives_each_arm_its_means_and_paired_differences_on_shared_questions():
+    class Scorer:
+        def score_all(self, items, *, log):
+            return [{m: (1.0 if i["baseline"] == "B1k10" else 0.5) for m in i["metrics"]} for i in items], [{"item": 0, "metric": "Faithfulness", "error": "x"}]
 
-    version = "fake-ragas-1"
-
-    def __init__(self, settings, cache, stats, pacer, sleep, raw):
-        kw = dict(pacer=pacer, sleep=sleep or (lambda s: None))
-        self.f = CachingJudge(raw, cache, settings, "faithfulness", self.version, stats, **kw)
-        self.r = CachingJudge(raw, cache, settings, "answer_relevancy", self.version, stats, **kw)
-
-    def score(self, question, answer, contexts):
-        a = self.f.generate(f"statements of: {answer}", Verdict)
-        b = self.f.generate(f"verdicts of: {answer} against {contexts}", Verdict)
-        c = self.r.generate(f"question for: {answer}", Verdict)
-        return {"Faithfulness": (a.verdict + b.verdict) / 2, "AnswerRelevancy": float(c.verdict)}
+    rows = [row(q, b, paper=q) for q in "abc" for b in ("B1", "B1k10")]
+    scored, errors = rr.run(rr.build_items(rows, GOLD), Scorer(), log=lambda m: None)
+    assert errors == [{"question_id": "a", "baseline": "B1", "metric": "Faithfulness", "error": "x"}]
+    summary = rr.summarize(scored)
+    assert summary["arms"]["B1"]["Faithfulness"]["value"] == 0.5 and summary["arms"]["B4"]["Faithfulness"]["value"] is None
+    diff = summary["paired_differences"]["B1k10 - B1 | ContextRecall"]
+    assert diff["value"] == 0.5 and diff["n"] == 3
 
 
-def score(tmp_path, gen_run, raw, *extra, judge_cfg=None, log=None):
-    from tests.unit.test_run_generation_eval import DateClock
+def test_ragas_claims_rows_name_the_run_the_arm_and_the_judge_and_parse():
+    from eval.app_results import parse_claims_log
 
-    lines = [] if log is None else log
-    clock = DateClock()  # the pacer reads it and the injected sleep advances it, so pacing costs no real time
-    code = rr.main(["--run", str(gen_run), "--out", str(tmp_path / "gen"), *extra], scorer_factory=lambda s, c, st, p, sl: FakeScorer(s, c, st, p, sl, raw),
-                   judge=judge_cfg or {"provider": "gemini", "model": "gemini-2.5-flash", "temperature": 0.0, "thinking_budget": 1024, "max_output_tokens": 4096},
-                   log=lines.append, sleep=lambda secs: clock.advance(secs / 3600.0), clock=clock)
-    return code, lines
-
-
-def scoring_dirs(tmp_path):
-    return sorted((tmp_path / "gen").glob("*_gen_ragas*"))
-
-
-def test_a_full_scoring_run_labels_everything_exploratory_and_records_the_judge(tmp_path):
-    gen = generation_run(tmp_path)
-    raw = FakeRaw()
-    code, lines = score(tmp_path, gen, raw)
-    assert code == 0 and len(raw.calls) == 18  # 6 answers x 3 judge calls
-    (run_dir,) = scoring_dirs(tmp_path)
-    assert sorted(p.name for p in run_dir.iterdir()) == ["SHA256SUMS", "config.json", "per_question.jsonl", "summary.json"]
-    config = json.loads((run_dir / "config.json").read_text(encoding="utf-8"))
-    assert config["label"].startswith("EXPLORATORY") and "UNCALIBRATED" in config["label"] and config["complete"] is True
-    assert config["judge"]["model"] == "gemini-2.5-flash" and config["judge"]["thinking_budget"] == 1024 and config["judge"]["temperature"] == 0.0
-    assert config["judge"]["max_output_tokens"] == 4096 and config["judge"]["strictness"] == 1 and config["ragas_version"] == "fake-ragas-1"
-    assert config["preregistration"]["recorded_sha256"] == config["preregistration"]["sha256_original_text"] and len(config["code_fingerprint"]) == 64
-    assert config["generation_run"]["per_question_sha256"] and len(config["generation_run"]["sample"]["question_ids"]) == 6 and "citation markers" in config["judge_input_preprocessing"]
-    summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
-    assert summary["label"].startswith("EXPLORATORY") and summary["n_scored_rows"] == 6
-    assert summary["metrics"]["Faithfulness"]["mean"] == 1.0 and summary["metrics"]["AnswerRelevancy"]["n"] == 6 and summary["metrics"]["Faithfulness"]["n_papers"] >= 2
-    assert summary["judge_usage"]["faithfulness"]["calls"] == 12 and summary["judge_usage"]["answer_relevancy"]["calls"] == 6 and summary["judge_usage"]["_total_network_calls"] == 18
-    rows = [json.loads(line) for line in (run_dir / "per_question.jsonl").read_text(encoding="utf-8").splitlines()]
-    assert len(rows) == 6 and all(r["arm"] == "R_long" and set(r["metrics"]) == {"Faithfulness", "AnswerRelevancy"} for r in rows)
-    assert any("SESSION REPORT" in line for line in lines)
-    from eval.run_retrieval_eval import verify_checksums
-
-    assert verify_checksums(run_dir)
-
-
-def test_the_judge_sees_the_answer_without_citation_markers_and_the_contexts_that_were_sent(tmp_path):
-    gen = generation_run(tmp_path, ModeProvider())
-    raw = FakeRaw()
-    score(tmp_path, gen, raw, "--limit", "1")
-    statements_prompt = next(p for p in raw.calls if p.startswith("statements of:"))
-    assert "[S1]" not in statements_prompt and "Because" in statements_prompt
-    verdicts_prompt = next(p for p in raw.calls if p.startswith("verdicts of:"))
-    assert "Passage number 1 says" in verdicts_prompt and "Passage number 5 says" in verdicts_prompt
-
-
-def test_abstained_answers_are_not_scored_and_are_counted(tmp_path):
-    gen = generation_run(tmp_path, AbstainingProvider("Question number 0"))
-    raw = FakeRaw()
-    code, _ = score(tmp_path, gen, raw)
-    summary = json.loads((scoring_dirs(tmp_path)[0] / "summary.json").read_text(encoding="utf-8"))
-    assert code == 0 and summary["selection"]["skipped_abstained"] >= 1 and summary["n_scored_rows"] == summary["selection"]["scored_candidates"]
-    assert len(raw.calls) == 3 * summary["n_scored_rows"]
-
-
-def test_a_quota_stop_exits_cleanly_and_the_resume_makes_no_duplicate_judge_calls(tmp_path):
-    gen = generation_run(tmp_path)
-    shared = []
-
-    class Counting(FakeRaw):
-        def __init__(self, fail_on=None):
-            super().__init__(fail_on=fail_on)
-            self.calls = shared
-
-    code, lines = score(tmp_path, gen, Counting({8: JudgeQuotaExhausted("per-day limit reached")}))
-    assert code == 3 and len(shared) == 8 and any("STOPPED" in line and "resume later" in line for line in lines)
-    first = json.loads((scoring_dirs(tmp_path)[0] / "config.json").read_text(encoding="utf-8"))
-    assert first["complete"] is False
-    code, _ = score(tmp_path, gen, Counting())
-    assert code == 0 and len(shared) == 18 + 1  # the 18 needed calls plus the one attempt that was refused (never cached)
-    assert len(set(shared)) == 18 and len(DiskCache(tmp_path / "gen" / "judge_cache")) == 18  # every distinct judge call was paid for exactly once
-
-
-def test_the_session_call_budget_ends_the_session_and_the_next_one_continues(tmp_path):
-    gen = generation_run(tmp_path)
-    raw = FakeRaw()
-    code, lines = score(tmp_path, gen, raw, "--max-judge-calls", "5")
-    assert code == 3 and len(raw.calls) == 5 and any("budget" in line for line in lines)
-    code, _ = score(tmp_path, gen, raw, "--max-judge-calls", "100")
-    assert code == 0 and len(raw.calls) == 18 and len(set(raw.calls)) == 18
-
-
-def test_a_judge_error_on_one_answer_leaves_its_metrics_empty_and_scoring_goes_on(tmp_path):
-    gen = generation_run(tmp_path)
-    raw = FakeRaw(["not json"] * 4)  # the first answer's first call fails four times
-    code, lines = score(tmp_path, gen, raw)
-    summary = json.loads((scoring_dirs(tmp_path)[0] / "summary.json").read_text(encoding="utf-8"))
-    assert len(summary["errors"]) == 1 and summary["n_scored_rows"] == 6 and summary["metrics"]["Faithfulness"]["n"] == 5 and any("JUDGE ERRORS" in line for line in lines)
-
-
-def test_a_modified_generation_run_a_foreign_folder_and_a_non_gemini_judge_are_refused(tmp_path):
-    gen = generation_run(tmp_path)
-    with pytest.raises(SystemExit, match="not a generation run folder"):
-        score(tmp_path, tmp_path, FakeRaw())
-    judge_cfg = {"provider": "openai", "model": "x", "thinking_budget": 0, "max_output_tokens": 10}
-    with pytest.raises(SystemExit, match="only the Gemini judge"):
-        score(tmp_path, gen, FakeRaw(), judge_cfg=judge_cfg)
-    (gen / "per_question.jsonl").write_text((gen / "per_question.jsonl").read_text(encoding="utf-8") + "\n", encoding="utf-8")
-    with pytest.raises(SystemExit, match="checksums"):
-        score(tmp_path, gen, FakeRaw())
-
-
-def test_a_changed_preregistration_refuses_the_scoring_run(tmp_path):
-    gen = generation_run(tmp_path)
-    prereg = tmp_path / "P.md"
-    prereg.write_bytes(b"# original\r\n")
-    import hashlib
-
-    (tmp_path / "P.sha256").write_text(hashlib.sha256(b"# original\r\n").hexdigest() + "  P.md\n", encoding="utf-8")
-    prereg.write_bytes(b"# changed\r\n")
-    with pytest.raises(SystemExit, match="REFUSED"):
-        score(tmp_path, gen, FakeRaw(), "--prereg", str(prereg), "--prereg-hash-file", str(tmp_path / "P.sha256"))
+    config = {"ragas_version": "0.4.4", "code_fingerprint": "f" * 64, "judge": {"model": "j"}, "source_run": {"folder": "src", "generator": {"model": "g"}}}
+    summary = {"arms": {"B1": {"Faithfulness": {"value": 0.5, "ci_low": 0.4, "ci_high": 0.6, "n": 3, "n_papers": 2}, "ContextRecall": {"value": None}}}}
+    (line,) = rr.claims_rows("folder", config, summary)
+    (parsed,) = parse_claims_log(line)
+    assert "B1 RAGAS Faithfulness" in parsed["metric"] and parsed["run_folders"] == ["runs/gen/folder"] and "UNCALIBRATED" in parsed["scope_note"]
 
 
 def test_every_ragas_entry_point_disables_ragas_analytics_before_any_non_standard_library_import():
-    import ast
-    import sys
-    from pathlib import Path
-
-    for name in ("run_ragas.py", "ragas_adapter.py", "run_generation_eval.py"):
+    for name in ("run_ragas.py", "ragas_adapter.py"):
         tree = ast.parse((Path(__file__).resolve().parents[2] / "eval" / name).read_text(encoding="utf-8"))
 
         def third_party(node):
@@ -374,43 +236,9 @@ def test_every_ragas_entry_point_disables_ragas_analytics_before_any_non_standar
         assert setdefaults and setdefaults[0] < first, name
 
 
-@pytest.mark.slow
-def test_importing_the_evaluation_modules_pulls_in_no_ragas_no_provider_sdk_and_no_http_client():
-    import os
-    import subprocess
-    import sys
-    import textwrap
-    from pathlib import Path
-
-    root = Path(__file__).resolve().parents[2]
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("LANGFUSE_", "GROQ_", "GEMINI_"))}
-    env["PYTHONPATH"] = str(root)
-    code = textwrap.dedent("""
-        import sys
-        import eval.answer_metrics, eval.gen_arms, eval.quota_plan, eval.disk_cache, eval.judge_core, eval.ragas_adapter, eval.run_generation_eval, eval.run_ragas
-        print(sorted(m for m in ("ragas", "google", "openai", "groq", "instructor", "langfuse", "httpx", "datasets", "torch", "chromadb") if m in sys.modules))
-    """)
-    proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=root, env=env, timeout=180)
-    assert proc.returncode == 0, proc.stderr[-600:]
-    assert proc.stdout.strip() == "[]"
-
-
-# ---- the judge's relation to the generator (recorded in config.json) ------------------------------------------------------------
-
-@pytest.mark.parametrize("judge, generator, expected", [
-    ("gemini-3.8-flash", "gemini-3.8-flash", "SAME model"),
-    ("gemini-3.8-flash", "gemini-3.5-flash-lite", "SAME family"),
-    ("gemini-3.8-flash", "openai/gpt-oss-120b", "different model families"),
-    ("gemini-3.8-flash", None, "unknown"),
-])
-def test_the_family_note_says_how_the_judge_relates_to_the_generator(judge, generator, expected):
-    note = rr.family_note(judge, generator)
-    assert expected in note and "NOT calibrated" in note
-
-
-def test_the_configured_judge_is_not_the_generator_model():
+def test_the_configured_judge_is_a_different_family_from_the_generator():
     from config import cfg
     from rag_core.config import RagConfig
 
     rc = RagConfig.from_config(cfg)
-    assert rc.judge["model"] == "gemini-3.8-flash" and rc.judge["model"] != rc.gemini_model
+    assert rc.judge["model"] == "gemini-4-argon" and rc.primary_model == "claude-sonnet-5-5"

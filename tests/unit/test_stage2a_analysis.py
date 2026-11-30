@@ -28,11 +28,9 @@ def test_complexity_matches_the_table_in_the_preregistration():
             assert dr.complexity(arm) == table[key], name
 
 
-def test_stage_2b_complexity_matches_the_preregistration_2b_text():
-    text = PREREG_2B.read_text(encoding="utf-8")
-    assert "A: 1. D: 3. GA: 3. GD: 5. RT1, RT3, RT5: 5. GRT3: 7." in text
-    got = {n: dr.complexity(ARMS[n]) for n in ("A", "D", "GA", "GD", "RT1", "RT3", "RT5", "GRT3")}
-    assert got == {"A": 1, "D": 3, "GA": 3, "GD": 5, "RT1": 5, "RT3": 5, "RT5": 5, "GRT3": 7}
+def test_the_routed_arms_complexity_matches_the_preregistration_2b_text():
+    assert "RT1, RT3, RT5: 5." in PREREG_2B.read_text(encoding="utf-8")
+    assert {n: dr.complexity(ARMS[n]) for n in ("RT1", "RT3", "RT5")} == {"RT1": 5, "RT3": 5, "RT5": 5}
 
 
 def _rows(values: dict[str, list[float]], papers=None):

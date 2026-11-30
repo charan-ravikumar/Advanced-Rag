@@ -25,6 +25,7 @@ class Usage(BaseModel):
     prompt_tokens: int | None = None
     completion_tokens: int | None = None  # as the API reports it (includes the reasoning tokens)
     reasoning_tokens: int | None = None  # the share of completion_tokens spent on reasoning, when reported separately
+    cached_tokens: int | None = None  # the share of prompt_tokens the provider reports as prompt-cached
 
 
 class Latency(BaseModel):

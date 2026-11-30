@@ -1,0 +1,211 @@
+{
+  "only_in_first": 0,
+  "only_in_second": 0,
+  "cells": {
+    "B0_short": {
+      "n": 222,
+      "identical_answer_text": 201,
+      "same_abstention": 219,
+      "same_context": 222,
+      "metrics": {
+        "AnswerF1": {
+          "n": 174,
+          "rows_that_differ": 13,
+          "mean_first": 0.02311200562738352,
+          "mean_second": 0.016235683478851154
+        },
+        "YesNoAccuracy": {
+          "n": 15,
+          "rows_that_differ": 0,
+          "mean_first": 0.0,
+          "mean_second": 0.0
+        },
+        "JudgeCorrect": {
+          "n": 15,
+          "rows_that_differ": 1,
+          "mean_first": 0.4666666666666667,
+          "mean_second": 0.4
+        },
+        "JudgeCorrectOrPartial": {
+          "n": 15,
+          "rows_that_differ": 0,
+          "mean_first": 0.6,
+          "mean_second": 0.6
+        },
+        "AnswerF1_when_answered": {
+          "n": 15,
+          "rows_that_differ": 11,
+          "mean_first": 0.19508339226177582,
+          "mean_second": 0.18833392835467339
+        }
+      }
+    },
+    "B1_long": {
+      "n": 222,
+      "identical_answer_text": 68,
+      "same_abstention": 215,
+      "same_context": 222,
+      "metrics": {
+        "CitationValidity": {
+          "n": 160,
+          "rows_that_differ": 0,
+          "mean_first": 1.0,
+          "mean_second": 1.0
+        },
+        "HasCitation": {
+          "n": 160,
+          "rows_that_differ": 0,
+          "mean_first": 1.0,
+          "mean_second": 1.0
+        },
+        "QuoteVerified": {
+          "n": 160,
+          "rows_that_differ": 15,
+          "mean_first": 0.95625,
+          "mean_second": 0.9375
+        },
+        "ClaimSupported": {
+          "n": 160,
+          "rows_that_differ": 30,
+          "mean_first": 0.8992708333333332,
+          "mean_second": 0.8880208333333334
+        },
+        "ClaimSupportedByCited": {
+          "n": 160,
+          "rows_that_differ": 49,
+          "mean_first": 0.8453125,
+          "mean_second": 0.8419791666666667
+        },
+        "AnswerFullySupported": {
+          "n": 160,
+          "rows_that_differ": 26,
+          "mean_first": 0.825,
+          "mean_second": 0.825
+        }
+      }
+    },
+    "B1_short": {
+      "n": 222,
+      "identical_answer_text": 128,
+      "same_abstention": 220,
+      "same_context": 222,
+      "metrics": {
+        "AnswerF1": {
+          "n": 174,
+          "rows_that_differ": 71,
+          "mean_first": 0.37021255029737016,
+          "mean_second": 0.36196504352527814
+        },
+        "YesNoAccuracy": {
+          "n": 15,
+          "rows_that_differ": 0,
+          "mean_first": 0.6,
+          "mean_second": 0.6
+        },
+        "JudgeCorrect": {
+          "n": 140,
+          "rows_that_differ": 9,
+          "mean_first": 0.6142857142857143,
+          "mean_second": 0.6214285714285714
+        },
+        "JudgeCorrectOrPartial": {
+          "n": 140,
+          "rows_that_differ": 4,
+          "mean_first": 0.9214285714285714,
+          "mean_second": 0.9071428571428571
+        },
+        "AnswerF1_when_answered": {
+          "n": 140,
+          "rows_that_differ": 69,
+          "mean_first": 0.45592194045593093,
+          "mean_second": 0.4498708398099886
+        }
+      }
+    },
+    "B4_long": {
+      "n": 174,
+      "identical_answer_text": 33,
+      "same_abstention": 170,
+      "same_context": 174,
+      "metrics": {
+        "CitationValidity": {
+          "n": 155,
+          "rows_that_differ": 0,
+          "mean_first": 1.0,
+          "mean_second": 1.0
+        },
+        "HasCitation": {
+          "n": 155,
+          "rows_that_differ": 0,
+          "mean_first": 1.0,
+          "mean_second": 1.0
+        },
+        "QuoteVerified": {
+          "n": 155,
+          "rows_that_differ": 14,
+          "mean_first": 0.9290322580645162,
+          "mean_second": 0.9548387096774194
+        },
+        "ClaimSupported": {
+          "n": 155,
+          "rows_that_differ": 30,
+          "mean_first": 0.8807526881720429,
+          "mean_second": 0.8721505376344086
+        },
+        "ClaimSupportedByCited": {
+          "n": 155,
+          "rows_that_differ": 35,
+          "mean_first": 0.8418279569892474,
+          "mean_second": 0.8398924731182796
+        },
+        "AnswerFullySupported": {
+          "n": 155,
+          "rows_that_differ": 25,
+          "mean_first": 0.8258064516129032,
+          "mean_second": 0.7935483870967742
+        }
+      }
+    },
+    "B4_short": {
+      "n": 174,
+      "identical_answer_text": 86,
+      "same_abstention": 172,
+      "same_context": 174,
+      "metrics": {
+        "AnswerF1": {
+          "n": 174,
+          "rows_that_differ": 73,
+          "mean_first": 0.5221069256577188,
+          "mean_second": 0.5177100116480208
+        },
+        "YesNoAccuracy": {
+          "n": 15,
+          "rows_that_differ": 2,
+          "mean_first": 0.6666666666666666,
+          "mean_second": 0.6666666666666666
+        },
+        "JudgeCorrect": {
+          "n": 154,
+          "rows_that_differ": 11,
+          "mean_first": 0.7792207792207793,
+          "mean_second": 0.7727272727272727
+        },
+        "JudgeCorrectOrPartial": {
+          "n": 154,
+          "rows_that_differ": 10,
+          "mean_first": 0.9155844155844156,
+          "mean_second": 0.9285714285714286
+        },
+        "AnswerF1_when_answered": {
+          "n": 154,
+          "rows_that_differ": 71,
+          "mean_first": 0.5865889630034955,
+          "mean_second": 0.5849450780958156
+        }
+      }
+    }
+  },
+  "deterministic": false,
+  "same_code_fingerprint": true,
+  "separate_caches": true
+}

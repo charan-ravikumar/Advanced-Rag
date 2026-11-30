@@ -131,7 +131,7 @@ class Budget(BaseModel):
 
 
 class Flags(BaseModel):
-    gemini_key_present: bool
+    llm_key_present: bool
     langfuse_keys_present: bool
     tracing_on: bool
     prices_configured: bool

@@ -480,7 +480,7 @@ def test_the_access_code_can_come_from_st_secrets(monkeypatch):
 # ---- self-check screen ----------------------------------------------------------------------------------------------------------------
 
 def failing_resources() -> Resources:
-    check = SelfCheck([Check("Index directory", False, "not set: set ADVRAG_INDEX_DIR to the folder of the chroma store"), Check("Gemini API key present", False, "missing", fatal=False)])
+    check = SelfCheck([Check("Index directory", False, "not set: set ADVRAG_INDEX_DIR to the folder of the chroma store"), Check("Snowflake credentials present", False, "missing", fatal=False)])
     return Resources(settings=make_resources().settings, selfcheck=check, service=None, artifacts=Artifacts())
 
 
@@ -489,7 +489,7 @@ def test_a_failed_self_check_shows_an_error_screen_with_the_failed_checks_and_no
     assert not at.exception and len(at.tabs) == 0
     assert any("cannot start" in e for e in texts(at.error))
     md = texts(at.markdown)
-    assert any(m.startswith("❌ **Index directory**") and "ADVRAG_INDEX_DIR" in m for m in md) and any(m.startswith("⚠️ **Gemini API key present**") for m in md)
+    assert any(m.startswith("❌ **Index directory**") and "ADVRAG_INDEX_DIR" in m for m in md) and any(m.startswith("⚠️ **Snowflake credentials present**") for m in md)
     assert not any("Traceback" in m for m in md) and any(b.label == "Check again" for b in at.button)
 
 
@@ -543,11 +543,11 @@ def test_the_evaluation_tab_renders_exactly_the_numbers_of_the_artifact():
         assert row["Comparison"] == c["pair"] and row["Difference (first − second)"] == f"{c['diff']:+.3f}" and row["95% CI (paper-clustered)"] == f"[{c['ci_low']:+.3f}, {c['ci_high']:+.3f}]"
         assert row["Holm-significant"] == ("yes" if c["holm_significant"] else "no") and row["Wins / losses / ties"] == f"{c['wins']} / {c['losses']} / {c['ties']}"
     gen = results["generation"]
-    gframe = _frame(at, "Metric", "Value", "Questions")
-    f1 = gframe[gframe["Metric"] == "Answer-F1 (short answers)"].iloc[0]
-    assert f1["Value"] == _ci(gen["short_mode"]["AnswerF1"]) and f1["Questions"] == gen["short_mode"]["AnswerF1"]["n"]
-    pooled = gen["long_mode"]["CitationValidity_pooled"]
-    assert f"{pooled['valid']} of {pooled['cited']}" in set(gframe["Value"])
+    gframe = _frame(at, "Metric", *gen["arms"])
+    for row in gen["rows"]:
+        shown = gframe[gframe["Metric"] == row["metric"]].iloc[0]
+        for arm in gen["arms"]:
+            assert shown[arm] == (_ci(row["arms"][arm]) if arm in row["arms"] else "—"), (row["metric"], arm)
 
 
 def test_every_table_has_a_scope_caption_with_its_label_run_folder_and_fingerprint():
@@ -562,20 +562,20 @@ def test_every_table_has_a_scope_caption_with_its_label_run_folder_and_fingerpri
     assert labels == {"TEST", "DEV", "EXPLORATORY"} and any(":blue-background[EXPLORATORY]" in c for c in captions)
 
 
-def test_the_incomplete_ragas_run_is_reported_as_incomplete_and_shows_no_ragas_number():
+def test_ragas_scores_are_shown_only_from_a_complete_run_and_labelled_uncalibrated():
     arts = real_artifacts()
     at = clean(run_app(make_resources(artifacts=arts)))
-    r = arts.results["ragas"]
-    assert r["complete"] is False
-    note = next(i for i in texts(at.info) if i.startswith("The RAGAS scoring is incomplete"))
-    assert f"{r['n_scored']} of {r['n_scorable']} answers were scored" in note and "uncalibrated" in note
-    assert not any("Faithfulness" in df.value.to_csv() for df in at.dataframe)
+    if arts.results["ragas"] is None:
+        assert any(m.startswith("No complete RAGAS scoring run") for m in texts(at.info))
+        assert not any("Faithfulness" in df.value.to_csv() for df in at.dataframe)
+    else:
+        assert any("Faithfulness" in df.value.to_csv() for df in at.dataframe) and any("UNCALIBRATED judge" in c for c in texts(at.caption))
 
 
 def test_the_what_the_data_does_not_show_section_is_always_present_and_states_the_limits_plainly():
     at = clean(run_app(make_resources(artifacts=real_artifacts())))
     text = " ".join(texts(at.markdown))
-    for phrase in ("No generation result on the TEST split", "No baseline and no noise floor", "uncalibrated", "Answer-F1 is word overlap", "One dataset", "No comparison with other systems"):
+    for phrase in ("No generation result on the TEST split", "not exactly repeatable", "uncalibrated", "Answer-F1 is word overlap", "One dataset", "No comparison with other systems"):
         assert phrase in text
 
 
@@ -600,7 +600,7 @@ def test_the_about_tab_has_the_diagram_decisions_limitations_privacy_attribution
     text = "\n".join(texts(at.markdown))
     assert len(at.get("graphviz_chart")) == 1
     dot = at.get("graphviz_chart")[0].proto.spec
-    for node in ("Ingest", "Chunk", "Chroma", "SQLite FTS5", "Retrieve", "Fuse", "Context", "Gemini", "Validated answer", "Langfuse", "Evaluation runs"):
+    for node in ("Ingest", "Chunk", "Chroma", "SQLite FTS5", "Retrieve", "Fuse", "Context", "Snowflake", "Validated answer", "Langfuse", "Evaluation runs"):
         assert node in dot
     for heading in ("#### Key decisions", "#### Limitations", "#### Privacy", "#### Data attribution", "#### What is running", "#### System check"):
         assert heading in text
@@ -624,7 +624,7 @@ def test_the_system_check_panel_lists_every_check_with_a_status_icon_and_no_key_
     res = make_resources(keys=False)
     at = clean(run_app(res))
     md = texts(at.markdown)
-    assert any(m.startswith("✅ **Index directory**") for m in md) and any(m.startswith("⚠️ **Gemini API key present**") for m in md)
+    assert any(m.startswith("✅ **Index directory**") for m in md) and any(m.startswith("⚠️ **Snowflake credentials present**") for m in md)
     assert any("Keys are checked for presence only" in c for c in texts(at.caption))
 
 

@@ -497,11 +497,12 @@ class RagService:
                 result.abstained = abstained
                 result.answer = ABSTAIN_MESSAGE if abstained else text.strip()
                 result.short_answer = None if abstained else clean_short_answer(text)
-            result.usage = Usage(prompt_tokens=done.prompt_tokens, completion_tokens=done.completion_tokens, reasoning_tokens=done.reasoning_tokens)
+            result.usage = Usage(prompt_tokens=done.prompt_tokens, completion_tokens=done.completion_tokens, reasoning_tokens=done.reasoning_tokens,
+                                 cached_tokens=done.cached_tokens)
             result.attempts = done.attempts
             result.latency_ms = Latency(retrieve=retrieve_ms, first_token=first_token_ms, total=elapsed())
             update: dict[str, Any] = {"output": self.capture.answer(result.answer), "provider": done.provider, "model": done.model, "finish_reason": done.finish_reason,
-                      "reasoning_tokens": done.reasoning_tokens,
+                      "reasoning_tokens": done.reasoning_tokens, "cached_tokens": done.cached_tokens,
                       "completion_start_time": first_token_wall, "attempts": attempts_meta(done.attempts), "abstained": result.abstained,
                       "citations": len(result.citations), "invalid_citations": len(result.invalid_citations)}
             if parsed is not None:
@@ -512,7 +513,7 @@ class RagService:
                 update.update(level="WARNING" if result.partial else "ERROR", status_message=result.errors[-1].code)
             if done.prompt_tokens is not None or done.completion_tokens is not None:
                 update["usage"] = {"prompt_tokens": done.prompt_tokens, "completion_tokens": done.completion_tokens}
-            cost = cost_details(self.cfg.prices, done.model, done.prompt_tokens, done.completion_tokens)
+            cost = cost_details(self.cfg.prices, done.model, done.prompt_tokens, done.completion_tokens, done.cached_tokens)
             if cost is not None:
                 update["cost_details"] = cost
             gen.update(**update)

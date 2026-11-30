@@ -18,13 +18,16 @@ gateway also stops starting new attempts after ``deadline_s`` in total. Import-s
 
 from __future__ import annotations
 
+import json
 import os
 import random
+import string
 import threading
 import time
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol
+from urllib.parse import urlsplit
 
 from rag_core.errors import (
     BREAKER_KINDS,
@@ -34,11 +37,12 @@ from rag_core.errors import (
     ProviderError,
 )
 from rag_core.schemas import AttemptRecord
+from rag_core.snowflake_sql import SqlApi, ai_complete_body
 
 # A reply that stops with finish_reason "length" and no visible text spent its whole output budget on reasoning. It is retried ONCE on the same
 # provider with the cap multiplied (no backoff: nothing is wrong with the provider), up to the ceiling; a second one is "answer too long".
 LENGTH_RETRY_FACTOR = 2
-LENGTH_RETRY_MAX_OUTPUT_TOKENS = 4096
+LENGTH_RETRY_MAX_OUTPUT_TOKENS = 4096  # twice the long-answer cap
 
 
 @dataclass(frozen=True)
@@ -54,6 +58,7 @@ class Final:
     prompt_tokens: int | None = None
     completion_tokens: int | None = None  # visible answer tokens PLUS reasoning ("thought") tokens
     reasoning_tokens: int | None = None  # the part of completion_tokens spent on reasoning, when the API reports it separately
+    cached_tokens: int | None = None  # the part of prompt_tokens the provider reports as served by (for Claude on Snowflake: also written to) its prompt cache
 
 
 @dataclass(frozen=True)
@@ -67,6 +72,7 @@ class StreamDone:
     completion_tokens: int | None
     attempts: list = field(default_factory=list)
     reasoning_tokens: int | None = None
+    cached_tokens: int | None = None
 
 
 class Provider(Protocol):
@@ -235,7 +241,7 @@ class LLMGateway:
                 breaker.record_success()
                 final = final or Final()
                 yield StreamDone(provider.name, provider.model, final.finish_reason, final.prompt_tokens, final.completion_tokens, attempts,
-                                 reasoning_tokens=final.reasoning_tokens)
+                                 reasoning_tokens=final.reasoning_tokens, cached_tokens=final.cached_tokens)
                 return
             if last_error is not None:
                 self._count_failure(breaker, last_error)
@@ -291,98 +297,278 @@ def _kind_for_status(status: int) -> str:
     return "other"
 
 
-class GeminiProvider:
-    """Gemini through ``google-genai``. The timeout goes into the SDK's HTTP options (``HttpOptions.timeout`` is in
-    MILLISECONDS), per request, together with ``HttpRetryOptions(attempts=1)`` so the SDK does not retry behind the gateway's back.
+# ---- Snowflake Cortex ---------------------------------------------------------------------------------------------------
 
-    The old code passed ``config={"timeout": 30}``: ``GenerateContentConfig`` has no such field and pydantic rejects it with a
-    ValidationError on every call. ``GEMINI_API_KEY`` is read when the first request is made."""
+SNOWFLAKE_URL_ENV, SNOWFLAKE_TOKEN_ENV = "SNOWFLAKE_ACCOUNT_URL", "SNOWFLAKE_PAT"
+SNOWFLAKE_HOST_SUFFIXES = (".snowflakecomputing.com", ".snowflakecomputing.cn")
+SNOWFLAKE_API_PATH = "/api/v2/cortex/v1"
+# JSON Schema keywords that Claude's structured output rejects with a 400 (platform.claude.com, structured outputs, "JSON Schema limitations").
+_UNSUPPORTED_SCHEMA_KEYS = frozenset({"maxItems", "uniqueItems", "minLength", "maxLength", "pattern", "minimum", "maximum", "exclusiveMinimum",
+                                      "exclusiveMaximum", "multipleOf", "minProperties", "maxProperties"})
 
-    name = "gemini"
 
-    def __init__(self, model: str, *, api_key_env: str = "GEMINI_API_KEY", thinking_budget: int | None = None,
-                 client_factory: Callable[[str], object] | None = None):
-        self.model, self.api_key_env, self.thinking_budget = model, api_key_env, thinking_budget
+def strict_json_schema(schema: Any) -> Any:
+    """A copy of ``schema`` in the strict subset: every object gets ``additionalProperties: false`` and lists all its properties as required, and
+    the keywords the model rejects are removed (a removed ``maxItems`` is kept as words in ``description``). ``enum``, ``type``, ``required`` and
+    ``minItems`` 0 or 1 stay. The input is not changed; the reply is still checked in code (rag_core/claims.py)."""
+    if isinstance(schema, list):
+        return [strict_json_schema(item) for item in schema]
+    if not isinstance(schema, dict):
+        return schema
+    out: dict[str, Any] = {}
+    for key, value in schema.items():
+        if key in _UNSUPPORTED_SCHEMA_KEYS or (key == "minItems" and value not in (0, 1)):
+            continue
+        if key in ("properties", "$defs", "definitions"):  # the keys of these maps are NAMES, never keywords
+            out[key] = {name: strict_json_schema(sub) for name, sub in value.items()}
+        elif key in ("enum", "required", "const"):
+            out[key] = value
+        else:
+            out[key] = strict_json_schema(value)
+    if "maxItems" in schema:
+        out["description"] = " ".join(p for p in (schema.get("description"), f"At most {schema['maxItems']} items.") if p)
+    if out.get("type") == "object":
+        out["additionalProperties"] = False
+        out["required"] = list(out.get("properties", {}))
+    return out
+
+
+def snowflake_base_url(account_url: str) -> str:
+    """The OpenAI-compatible base URL of an account. Only an https Snowflake host is accepted, so the token can never be sent anywhere else."""
+    text = account_url.strip()
+    parts = urlsplit(text if "://" in text else f"https://{text}")
+    host = (parts.hostname or "").lower()
+    if parts.scheme != "https" or not host.endswith(SNOWFLAKE_HOST_SUFFIXES) or parts.username or parts.password or parts.port not in (None, 443):
+        raise ProviderError("auth", f"{SNOWFLAKE_URL_ENV} must be https://<account>.snowflakecomputing.com", error_class="BadAccountUrl")
+    return f"https://{host}{SNOWFLAKE_API_PATH}"
+
+
+class SnowflakeProvider:
+    """Claude (and other models) through Snowflake Cortex's OpenAI-compatible Chat Completions endpoint, with the ``openai`` SDK.
+
+    Facts of that API that shape this class (docs.snowflake.com, Cortex REST API, read 2026-11-30):
+    * ``response_format`` accepts only ``json_schema`` for Claude and is IGNORED by non-OpenAI, non-Claude models;
+    * Claude replies carry NO ``finish_reason``, so it is inferred: ``length`` when the reported completion tokens reached the cap, ``stop``
+      when the stream ended normally below it, ``None`` when no usage was reported;
+    * Claude reports NO reasoning-token count (``reasoning_tokens`` stays None), and its ``cached_tokens`` counts cache reads AND writes;
+    * there is no ``retry-after`` header; a throttled request can come back as HTTP 400; 402 means the budget is exceeded;
+    * ``max_tokens`` is rejected: the cap is ``max_completion_tokens``.
+
+    ``temperature`` is sent only with ``send_temperature=True``: Anthropic's own API rejects a non-default value on Claude 5.5, and whether
+    Cortex accepts it is unverified. The SDK does not retry (``max_retries=0``): retries belong to the gateway. The account URL and the token
+    are read from the environment at the first request and removed from error messages."""
+
+    name = "snowflake"
+
+    def __init__(self, model: str, *, send_temperature: bool = False, reasoning_effort: str | None = None,
+                 client_factory: Callable[[str, str], object] | None = None):
+        self.model, self.send_temperature, self.reasoning_effort = model, send_temperature, reasoning_effort
         self._client_factory, self._client = client_factory, None
 
     def _get_client(self):
         if self._client is None:
-            key = _read_key(self.api_key_env)
+            base_url, token = snowflake_base_url(_read_key(SNOWFLAKE_URL_ENV)), _read_key(SNOWFLAKE_TOKEN_ENV)
             if self._client_factory is not None:
-                self._client = self._client_factory(key)
+                self._client = self._client_factory(base_url, token)
             else:
-                from google import genai
+                import openai
 
-                self._client = genai.Client(api_key=key)
+                self._client = openai.OpenAI(api_key=token, base_url=base_url, max_retries=0)
         return self._client
 
-    def build_config(self, system: str | None, timeout_s: float, max_output_tokens: int, temperature: float, response_schema: dict | None = None):
-        from google.genai import types
-
-        extra: dict[str, Any] = {} if self.thinking_budget is None else {"thinking_config": types.ThinkingConfig(thinking_budget=self.thinking_budget)}
-        if response_schema is not None:  # structured output: the reply is JSON constrained by the schema (constrained decoding on Gemini's side)
-            extra.update(response_mime_type="application/json", response_json_schema=response_schema)
-        return types.GenerateContentConfig(
-            system_instruction=system, temperature=temperature, max_output_tokens=max_output_tokens,
-            http_options=types.HttpOptions(timeout=int(timeout_s * 1000), retry_options=types.HttpRetryOptions(attempts=1)), **extra)
+    def build_request(self, messages: list[dict], timeout_s: float, max_output_tokens: int, temperature: float, response_schema: dict | None = None) -> dict:
+        request: dict[str, Any] = {"model": self.model, "messages": [{"role": m["role"], "content": m["content"]} for m in messages],
+                                   "max_completion_tokens": max_output_tokens, "stream": True, "stream_options": {"include_usage": True},
+                                   "timeout": timeout_s}
+        if self.send_temperature:
+            request["temperature"] = temperature
+        if response_schema is not None:
+            request["response_format"] = {"type": "json_schema",
+                                          "json_schema": {"name": "answer", "strict": True, "schema": strict_json_schema(response_schema)}}
+        if self.reasoning_effort is not None:
+            request["extra_body"] = {"reasoning": {"effort": self.reasoning_effort}}
+        return request
 
     def stream(self, messages, *, timeout_s, max_output_tokens, temperature, response_schema=None):
-        key = os.environ.get(self.api_key_env)
+        secrets = (os.environ.get(SNOWFLAKE_TOKEN_ENV), os.environ.get(SNOWFLAKE_URL_ENV))
+        stream = None
         try:
-            from google.genai import types
-
-            system = "\n\n".join(m["content"] for m in messages if m["role"] == "system") or None
-            contents = [types.Content(role="model" if m["role"] == "assistant" else "user", parts=[types.Part(text=m["content"])])
-                        for m in messages if m["role"] != "system"]
-            client = self._get_client()
-            config = self.build_config(system, timeout_s, max_output_tokens, temperature, response_schema)
+            stream = self._get_client().chat.completions.create(
+                **self.build_request(messages, timeout_s, max_output_tokens, temperature, response_schema))
             finish, usage = None, None
-            for chunk in client.models.generate_content_stream(model=self.model, contents=contents, config=config):
-                if getattr(chunk, "usage_metadata", None) is not None:
-                    usage = chunk.usage_metadata
-                candidates = getattr(chunk, "candidates", None) or []
-                if candidates and getattr(candidates[0], "finish_reason", None):
-                    finish = candidates[0].finish_reason
-                text = chunk.text if candidates else None
+            for chunk in stream:
+                usage = getattr(chunk, "usage", None) or usage
+                choices = getattr(chunk, "choices", None) or []
+                if not choices:
+                    continue
+                finish = getattr(choices[0], "finish_reason", None) or finish
+                text = getattr(getattr(choices[0], "delta", None), "content", None)
                 if text:
                     yield Delta(text)
-            thoughts = getattr(usage, "thoughts_token_count", None)
-            answer_tokens = getattr(usage, "candidates_token_count", None)
-            # Gemini reports thought tokens separately from the answer tokens; both count toward max_output_tokens
-            total = answer_tokens if thoughts is None or answer_tokens is None else answer_tokens + thoughts
-            yield Final(_normalise_finish(finish), getattr(usage, "prompt_token_count", None), total, thoughts)
+            completion = getattr(usage, "completion_tokens", None)
+            reason = _normalise_finish(finish)
+            if reason is None and completion is not None:
+                reason = "length" if completion >= max_output_tokens else "stop"
+            yield Final(reason, getattr(usage, "prompt_tokens", None), completion,
+                        getattr(getattr(usage, "completion_tokens_details", None), "reasoning_tokens", None),
+                        getattr(getattr(usage, "prompt_tokens_details", None), "cached_tokens", None))
         except ProviderError:
             raise
         except Exception as exc:  # noqa: BLE001
-            raise self._convert(exc, key) from None
+            raise self._convert(exc, *secrets) from None
+        finally:
+            close = getattr(stream, "close", None)
+            if close is not None:
+                close()
 
     @staticmethod
-    def _convert(exc: BaseException, key: str | None) -> ProviderError:
+    def _convert(exc: BaseException, token: str | None, url: str | None) -> ProviderError:
         name = type(exc).__name__
-        code = getattr(exc, "code", None)
-        if isinstance(code, int) and not isinstance(exc, (TimeoutError, OSError)):
-            message = getattr(exc, "message", None) or exc
-            return ProviderError(_kind_for_status(code), _scrub(message, key), status=code, error_class=name)
+        message = _scrub(_scrub(exc, token), url)
+        host = urlsplit(url if url and "://" in url else f"https://{url or ''}").hostname
+        message = _scrub(message, host)
+        status = getattr(exc, "status_code", None)
+        if isinstance(status, int):
+            kind = _kind_for_status(status)
+            if status == 400 and "throttled" in message.lower():  # Cortex reports some throttling as a 400
+                kind = "rate_limit"
+            if status == 402:
+                kind = "quota"
+            response = getattr(exc, "response", None)
+            return ProviderError(kind, message, status=status, retry_after_s=_retry_after(getattr(response, "headers", None)), error_class=name)
         lowered = name.lower()
         if "timeout" in lowered or isinstance(exc, TimeoutError):
-            return ProviderError("timeout", _scrub(exc, key), error_class=name)
+            return ProviderError("timeout", message, error_class=name)
         if any(w in lowered for w in ("connect", "network", "protocol", "remoteclose", "readerror")) or isinstance(exc, OSError):
-            return ProviderError("connection", _scrub(exc, key), error_class=name)
+            return ProviderError("connection", message, error_class=name)
         return ProviderError("other", name, error_class=name)
 
 
+class SnowflakeSqlProvider:
+    """Snowflake's AI_COMPLETE function over the SQL API: the route for accounts whose Cortex REST endpoint is closed (HTTP 403), and for
+    models that are SQL-only.
+
+    Facts that shape this class (docs.snowflake.com and live probes on 2026-11-30):
+    * NOT streamed: the whole reply arrives as one ``Delta``, so the first token comes when the answer is complete;
+    * AI_COMPLETE takes ONE prompt string, so the system message and the user message are joined. The model therefore gets no separate system
+      role; the escaping of untrusted text (rag_core/prompts.py) is unchanged;
+    * a structured reply that hits the output limit comes back as NULL with no usage: reported as ``length``, so the gateway retries once with
+      a larger cap;
+    * no finish reason (inferred: ``length`` when completion tokens reached the cap, else ``stop``) and no reasoning-token count;
+    * structured output is constrained by ``response_format`` built from ``strict_json_schema``;
+    * Snowflake SORTS the keys of the schema, so the model would write ``claims`` before it has decided ``status`` and ``citations`` before the
+      claim's text. That produced placeholder replies (a claim "x" quoting "x"). ``wire_schema`` therefore prefixes the keys on the wire so that
+      sorted order IS the declared order, and the reply's keys are mapped back;
+
+    A warehouse comes from the user's default unless ``SNOWFLAKE_WAREHOUSE`` is set."""
+
+    name = "snowflake_sql"
+
+    def __init__(self, model: str, *, api_factory: Callable[[str, str], Any] | None = None):
+        self.model, self.reasoning_effort = model, None
+        self._api_factory, self._api = api_factory, None
+        self.batcher = None  # a ``MicroBatcher`` (offline evaluation only): requests are then answered in batch statements
+
+    def _get_api(self):
+        if self._api is None:
+            base_url, token = snowflake_base_url(_read_key(SNOWFLAKE_URL_ENV)), _read_key(SNOWFLAKE_TOKEN_ENV)
+            if self._api_factory is not None:
+                self._api = self._api_factory(base_url, token)
+            else:
+                self._api = SqlApi(base_url, token)
+        return self._api
+
+    def stream(self, messages, *, timeout_s, max_output_tokens, temperature, response_schema=None):
+        schema = None if response_schema is None else wire_schema(strict_json_schema(response_schema))
+        prompt = "\n\n".join(m["content"] for m in messages)
+        parameters = {"temperature": temperature, "max_tokens": max_output_tokens}
+        if self.batcher is not None:
+            cell = self.batcher.complete(self.model, prompt, parameters, schema)
+        else:
+            body = ai_complete_body(self.model, prompt, parameters, schema, timeout_s=timeout_s, warehouse=os.environ.get("SNOWFLAKE_WAREHOUSE"))
+            cell = self._get_api().first_cell(body, timeout_s=timeout_s)
+        if cell is None:
+            if schema is not None:
+                raise ProviderError("length", "no structured reply: the output limit was probably reached", error_class="NullStructuredReply")
+            raise ProviderError("other", "AI_COMPLETE returned NULL", error_class="NullReply")
+        try:
+            text, usage = parse_ai_complete(cell, response_schema)
+        except (ValueError, TypeError, KeyError, IndexError, AttributeError) as exc:
+            raise ProviderError("other", "AI_COMPLETE returned an unexpected shape", error_class=type(exc).__name__) from None
+        if text:
+            yield Delta(text)
+        completion = usage.get("completion_tokens")
+        finish = None if completion is None else ("length" if completion >= max_output_tokens else "stop")
+        yield Final(finish, usage.get("prompt_tokens"), completion, None, usage.get("prompt_cache_tokens"))
+
+
+def _wire_names(properties: dict) -> dict[str, str]:
+    """``{declared name: name on the wire}``: unchanged when the declared order is already sorted, else prefixed "a_", "b_", ... ."""
+    names = list(properties)
+    if names == sorted(names):
+        return {n: n for n in names}
+    return {n: f"{string.ascii_lowercase[i]}_{n}" for i, n in enumerate(names)}
+
+
+def wire_schema(schema: Any) -> Any:
+    """A copy of a (strict) schema whose object keys sort in their declared order (see ``SnowflakeSqlProvider``)."""
+    if isinstance(schema, list):
+        return [wire_schema(item) for item in schema]
+    if not isinstance(schema, dict):
+        return schema
+    out = {k: v if k in ("enum", "const", "required", "properties") else wire_schema(v) for k, v in schema.items()}
+    if "properties" in schema:
+        names = _wire_names(schema["properties"])
+        out["properties"] = {names[n]: wire_schema(sub) for n, sub in schema["properties"].items()}
+        if "required" in schema:
+            out["required"] = [names.get(n, n) for n in schema["required"]]
+    return out
+
+
+def from_wire(value: Any, schema: Any) -> Any:
+    """``value`` (a reply that followed ``wire_schema(schema)``) with the declared key names, in the declared order. A reply that already
+    uses the declared names is only re-ordered; unknown keys are kept."""
+    if isinstance(value, dict) and isinstance(schema, dict):
+        properties = schema.get("properties", {})
+        out, used = {}, set()
+        for name, wire in _wire_names(properties).items():
+            key = wire if wire in value else name
+            if key in value:
+                out[name] = from_wire(value[key], properties[name])
+                used.add(key)
+        return out | {k: v for k, v in value.items() if k not in used}
+    if isinstance(value, list) and isinstance(schema, dict):
+        return [from_wire(v, schema.get("items")) for v in value]
+    return value
+
+
+def parse_ai_complete(cell: str, response_schema: dict | None) -> tuple[str, dict]:
+    """``(reply text, usage)`` from the result of ``AI_COMPLETE(..., show_details => TRUE)``."""
+    data = json.loads(cell)
+    usage = data.get("usage") or {}
+    if response_schema is not None:
+        output = data["structured_output"][0]["raw_message"]
+        if isinstance(output, str):
+            return output, usage
+        return json.dumps(from_wire(output, response_schema), ensure_ascii=False), usage
+    return data["choices"][0]["messages"], usage
+
+
 def _normalise_finish(reason) -> str | None:
-    """'stop' | 'length' | other lower-case string | None, from OpenAI-style strings and Gemini enums alike."""
+    """'stop' | 'length' | other lower-case string | None."""
     if reason is None:
         return None
     text = str(getattr(reason, "name", reason)).lower()
-    return {"max_tokens": "length", "finish_reason_unspecified": None}.get(text, text)
+    return {"max_tokens": "length"}.get(text, text)
 
 
 def build_gateway(cfg) -> LLMGateway:
     """The production gateway from a ``RagConfig``: providers in the configured order (first = primary), created lazily, keys from
     the environment at the first request. Nothing is contacted here."""
-    makers = {"gemini": lambda: GeminiProvider(cfg.gemini_model, thinking_budget=getattr(cfg, "gemini_thinking_budget", None))}
+    makers: dict[str, Callable[[], Provider]] = {
+              "snowflake": lambda: SnowflakeProvider(cfg.snowflake_model, send_temperature=cfg.snowflake_send_temperature,
+                                                     reasoning_effort=cfg.snowflake_reasoning_effort),
+              "snowflake_sql": lambda: SnowflakeSqlProvider(cfg.snowflake_model)}
     unknown = [n for n in cfg.providers if n not in makers]
     if unknown:
         raise ValueError(f"unknown provider(s) {unknown}; choose from {sorted(makers)}")

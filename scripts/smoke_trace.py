@@ -1,4 +1,4 @@
-"""LIVE tracing smoke test (optional; for eyeballing: prints no numbers meant for docs). Needs GEMINI_API_KEY and both Langfuse keys.
+"""LIVE tracing smoke test (optional; for eyeballing: prints no numbers meant for docs). Needs the Snowflake credentials and both Langfuse keys.
 
     $env:CHROMA_LOCAL_PATH = "$env:LOCALAPPDATA\\advrag\\chroma_v2"
     python scripts/smoke_trace.py
@@ -6,11 +6,11 @@
 Three requests, three traces (session id "smoke-trace"):
   1. a normal answerable question                 -> rag.request > route, cache.miss, retrieve, context, generation (linked to the Langfuse prompt)
   2. the SAME question again                      -> a cache hit: rag.request > route, cache.hit (no retrieve, no generation)
-  3. a question with Gemini forced to fail        -> degraded: ..., generation at level ERROR, root at level ERROR
+  3. a question with the model forced to fail        -> degraded: ..., generation at level ERROR, root at level ERROR
 
 Then it flushes, reads each trace back through the SDK's observations API (this can take a few seconds to appear), runs the dashboard reader
 once and prints each panel's STATUS (to verify the Metrics API field names), and prints the trace URLs. Only public Qasper questions and
-passages go to Gemini and Langfuse (capture mode is the config default: masked, so passage text is not sent to Langfuse at all).
+passages go to Snowflake and Langfuse (capture mode is the config default: masked, so passage text is not sent to Langfuse at all).
 Keys come from the environment or .env (allowlisted names; values never printed).
 """
 
@@ -62,7 +62,7 @@ def main() -> int:
     from rag_core.env import load_env, present
 
     load_env()
-    have = present("GEMINI_API_KEY", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY")
+    have = present("SNOWFLAKE_ACCOUNT_URL", "SNOWFLAKE_PAT", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY")
     if not all(have.values()):
         print(f"SKIPPED: missing {[k for k, v in have.items() if not v]} (environment or .env); nothing was sent anywhere.")
         return 0
@@ -95,10 +95,10 @@ def main() -> int:
     cache = InMemoryTTLCache()
     good = service(rag_cfg, cache)
     broken_cfg = RagConfig.from_config(cfg)
-    broken_cfg.gemini_model, broken_cfg.max_attempts = "this-model-id-does-not-exist", 1
+    broken_cfg.snowflake_model, broken_cfg.max_attempts = "this-model-id-does-not-exist", 1
     broken = service(broken_cfg, None)
 
-    runs = [("1 normal", _consume(good, QUESTION)), ("2 cache hit (same question)", _consume(good, QUESTION)), ("3 Gemini forced to fail", _consume(broken, FAILING_QUESTION))]
+    runs = [("1 normal", _consume(good, QUESTION)), ("2 cache hit (same question)", _consume(good, QUESTION)), ("3 model forced to fail", _consume(broken, FAILING_QUESTION))]
     good.flush_traces(30)
     broken.flush_traces(30)
 

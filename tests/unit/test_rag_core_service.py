@@ -47,7 +47,7 @@ def make(primary=None, secondary=None, *, hits=None, cache=True, cfg=None, retri
          max_attempts=2, prompts=None, tracer=None, tracing=None):
     clock = FakeClock()
     a = ScriptedProvider("groq", "model-a", primary or [ok(answer_json(("Attention weighs the tokens.", ["S1"])))])
-    b = ScriptedProvider("gemini", "model-b", secondary or [ok(answer_json(("Fallback answer.", ["S1"])))])
+    b = ScriptedProvider("secondary", "model-b", secondary or [ok(answer_json(("Fallback answer.", ["S1"])))])
     gw = LLMGateway([a, b], sleep=clock.sleep, clock=clock, rng=lambda: 1.0, max_attempts=max_attempts, breaker_threshold=breaker_threshold)
     retriever = retriever or FakeRetriever(hits)
     cache_obj = InMemoryTTLCache(clock=clock) if cache is True else cache
@@ -344,7 +344,7 @@ def test_a_reply_that_spent_its_whole_budget_before_any_text_is_answer_too_long_
     assert [e["error"].code for e in evs if e["type"] == "error"] == ["answer_too_long"]
     assert r.degraded and r.answer == TOO_LONG_MESSAGE and r.errors[0].code == "answer_too_long" and r.errors[0].recoverable
     assert [s.chunk_id for s in r.retrieved_sources] == [f"c{i}" for i in range(1, 6)]  # the passages are still shown
-    assert gw.breakers["groq"].state == "closed" and gw.breakers["gemini"].state == "closed" and len(cache) == 0
+    assert gw.breakers["groq"].state == "closed" and gw.breakers["secondary"].state == "closed" and len(cache) == 0
 
 
 def test_MIDSTREAM_failure_yields_an_error_event_a_partial_result_no_failover_and_no_caching():
@@ -363,11 +363,11 @@ def test_MIDSTREAM_failure_yields_an_error_event_a_partial_result_no_failover_an
 
 
 def test_failover_before_the_first_token_answers_from_the_second_provider_and_is_not_cached():
-    svc, retriever, a, b, cache, _ = make([[fail("auth", 401)]], [ok(answer_json(("Gemini answer.", ["S1"])))])
+    svc, retriever, a, b, cache, _ = make([[fail("auth", 401)]], [ok(answer_json(("Backup answer.", ["S1"])))])
     evs = events(svc)
     r = done_of(evs)
-    assert r.provider == "gemini" and r.model == "model-b" and r.answer == "Gemini answer. [S1]" and not r.degraded and r.errors == []
-    assert [(x.provider, x.outcome) for x in r.attempts] == [("groq", "error"), ("gemini", "ok")]
+    assert r.provider == "secondary" and r.model == "model-b" and r.answer == "Backup answer. [S1]" and not r.degraded and r.errors == []
+    assert [(x.provider, x.outcome) for x in r.attempts] == [("groq", "error"), ("secondary", "ok")]
     assert len(cache) == 0  # produced by the fallback model, not the one named in the key
     done_of(events(svc))
     assert len(b.calls) == 2  # asked again, not served from the cache

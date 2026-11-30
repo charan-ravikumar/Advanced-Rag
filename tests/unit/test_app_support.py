@@ -253,7 +253,7 @@ def index_root(tmp_path):
 def build(index_root, *, env=None, fac=None):
     from config import cfg
 
-    environment = {"CHROMA_LOCAL_PATH": str(index_root / "chroma_v2"), "GEMINI_API_KEY": "g", "LANGFUSE_PUBLIC_KEY": "p", "LANGFUSE_SECRET_KEY": "s"} if env is None else env
+    environment = {"CHROMA_LOCAL_PATH": str(index_root / "chroma_v2"), "SNOWFLAKE_ACCOUNT_URL": "u", "SNOWFLAKE_PAT": "t", "GEMINI_API_KEY": "g", "LANGFUSE_PUBLIC_KEY": "p", "LANGFUSE_SECRET_KEY": "s"} if env is None else env
     return bs.build_resources(cfg, environment, factories=fac or factories(), root=index_root)
 
 
@@ -266,11 +266,11 @@ def test_a_healthy_index_builds_a_ready_service_with_every_check_passing_and_ver
     assert res.ready and res.selfcheck.ok and failed(res) == [] and res.service is not None and res.daily.cap == 80 and res.reader is not None
     names = [c.name for c in res.selfcheck.checks]
     assert {"Index directory", "FTS5 (SQLite full-text search)", "Vector store and lexical index open", "Chunk count equals the lexical index", "Chunk count equals the ingest manifest",
-            "Embedding model in the local cache", "Embedder warm-up (one dummy query)", "Gemini API key present", "Langfuse keys present"} <= set(names)
+            "Embedding model in the local cache", "Embedder warm-up (one dummy query)", "Snowflake credentials present", "Langfuse keys present"} <= set(names)
     v = res.version_info
     assert v["chunk_count"] == 8 and v["manifest"] == "recursive_20261121T114640" and len(v["manifest_sha256"]) == 64 and v["embedder"]["revision"] == "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
-    assert v["prompt_version"] and v["generator"]["model"] == "gemini-3.5-flash-lite" and v["retrieval"]["top_k"] == 5 and res.warmup_ms is not None and res.reranker_available
-    assert res.gemini_key_present and res.langfuse_keys_present and res.tracing_on  # keys present and tracing enabled in config.yaml: the (lazy) Langfuse tracer is wired
+    assert v["prompt_version"] and v["generator"]["model"] == "claude-sonnet-5-5" and v["retrieval"]["top_k"] == 5 and res.warmup_ms is not None and res.reranker_available
+    assert res.llm_key_present and res.langfuse_keys_present and res.tracing_on  # keys present and tracing enabled in config.yaml: the (lazy) Langfuse tracer is wired
     assert res.version_info["index_version"].startswith("8:")
 
 
@@ -320,10 +320,10 @@ def test_a_chunk_count_that_differs_from_the_lexical_index_or_the_manifest_is_a_
 
 def test_missing_keys_are_warnings_not_failures_and_values_never_appear_in_any_check(index_root):
     secret = "gsk_SUPERSECRETVALUE0123456789"
-    healthy = build(index_root, env={"CHROMA_LOCAL_PATH": str(index_root / "chroma_v2"), "GEMINI_API_KEY": secret, "LANGFUSE_SECRET_KEY": secret + "x", "LANGFUSE_PUBLIC_KEY": "pk-" + secret})
-    assert secret not in json.dumps([c.__dict__ for c in healthy.selfcheck.checks]) and healthy.gemini_key_present
+    healthy = build(index_root, env={"CHROMA_LOCAL_PATH": str(index_root / "chroma_v2"), "SNOWFLAKE_ACCOUNT_URL": secret + "u", "SNOWFLAKE_PAT": secret, "LANGFUSE_SECRET_KEY": secret + "x", "LANGFUSE_PUBLIC_KEY": "pk-" + secret})
+    assert secret not in json.dumps([c.__dict__ for c in healthy.selfcheck.checks]) and healthy.llm_key_present
     res = build(index_root, env={"CHROMA_LOCAL_PATH": str(index_root / "chroma_v2")})
-    assert res.ready and not res.gemini_key_present and not res.langfuse_keys_present and {c.name for c in res.selfcheck.warnings} == {"Gemini API key present", "Langfuse keys present"}
+    assert res.ready and not res.llm_key_present and not res.langfuse_keys_present and {c.name for c in res.selfcheck.warnings} == {"Snowflake credentials present", "Langfuse keys present"}
     assert res.tracing_on is False
 
 
