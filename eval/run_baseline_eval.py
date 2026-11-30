@@ -272,7 +272,7 @@ def build_row(q: dict, baseline: str, mode: str, hits: Sequence, result: AnswerR
             "context_hash": context_hash(hits), "table_evidence": table_evidence(q),
             "gold_evidence_in_context": gold_in_context(q, hits) if baseline in ("B1", "B1k10") and q["answerable"] else None,
             "trace_id": result.trace_id, "reasoning_tokens": usage.reasoning_tokens, "cached_tokens": usage.cached_tokens,
-            "provider": result.provider, "model": result.model, "finish_reason": result.finish_reason, "errors": [e.code for e in result.errors],
+            "provider": result.provider, "model": result.model, "finish_reason": result.finish_reason, "attempts": len(result.attempts), "errors": [e.code for e in result.errors],
             "prompt_tokens": usage.prompt_tokens, "completion_tokens": usage.completion_tokens, "latency_ms": result.latency_ms.total,
             "cost_usd": None if cost is None else cost["input"] + cost["output"], "from_cache": from_cache, "best_reference_type": best_type,
             "metrics": metrics, "counts": counts, "judge": None}
@@ -353,14 +353,15 @@ def parallel(items: Sequence, work: Callable, workers: int, label: str, log: Cal
 
 
 def evaluate(questions: Sequence[dict], retrieve: Callable[[dict], Sequence], oracle: Callable[[dict], Sequence], generator: Generator,
-             judges: dict[str, CachingJudge] | None, prices: dict, *, workers: int = 6, passes: int = 3, log: Callable[[str], None] = print) -> dict:
+             judges: dict[str, CachingJudge] | None, prices: dict, *, workers: int = 6, passes: int = 3, log: Callable[[str], None] = print,
+             baselines: dict[str, tuple[str, ...]] = BASELINES) -> dict:
     """Generate and judge every (question, baseline, mode). Provider failures are retried up to ``passes`` times. ``retrieve`` returns at least
     ``WIDE_TOP_K`` passages when it can: B1 uses the first ``top_k`` of them, B1k10 the first ten."""
     jobs = []
     for q in questions:
         hits = list(retrieve(q))  # sequential: the retriever and the embedder run once per question, both modes get the same passages
         gold = list(oracle(q)) if q["answerable"] else []
-        for baseline, modes in BASELINES.items():
+        for baseline, modes in baselines.items():
             context = {"B0": [], "B1": hits[: generator.cfg.top_k], "B1k10": hits[:WIDE_TOP_K], "B4": gold}[baseline]
             if baseline != "B0" and not context:
                 continue  # B4 without gold evidence (every unanswerable question), or an empty retrieval
@@ -403,9 +404,9 @@ def evaluate(questions: Sequence[dict], retrieve: Callable[[dict], Sequence], or
             "judge_failures": sorted(judge_failures, key=lambda f: (f["arm"], f["question_id"]))}
 
 
-def summarize(session: dict) -> dict:
+def summarize(session: dict, baselines: dict[str, tuple[str, ...]] = BASELINES) -> dict:
     rows = session["rows"]
-    cells = {f"{b}_{m}": summarize_cell([r for r in rows if r["baseline"] == b and r["mode"] == m], m) for b, modes in BASELINES.items() for m in modes}
+    cells = {f"{b}_{m}": summarize_cell([r for r in rows if r["baseline"] == b and r["mode"] == m], m) for b, modes in baselines.items() for m in modes}
     generator_cost = sum(r["cost_usd"] or 0 for r in rows)
     judge_cost = sum((r["judge"] or {}).get("cost_usd") or 0 for r in rows)
     return {"label": LABEL, "primary_answer_metric": "JudgeCorrect_all (judged correct over all answerable questions; an abstention counts as wrong)",
