@@ -26,6 +26,9 @@ dependencies = [
     "openai>=1.109.1",                  # rag_core/gateway.py (SnowflakeProvider: the OpenAI-compatible Cortex endpoint)
     "langfuse>=3.0",                    # rag_core/tracing.py, rag_core/langfuse_client.py
     "httpx>=0.27",                      # rag_core/observability_reader.py
+    "psycopg[binary]>=3.2",             # db/postgres.py
+    "pgvector>=0.4",                    # db/postgres.py (the vector type adapter)
+    "google-genai>=3.0",                # rag/gemini_embedder.py (Gemini Embedding 2; not on the answer path)
 ]
 
 [project.optional-dependencies]

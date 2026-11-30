@@ -25,14 +25,21 @@ _CONFIG_PATH = _ROOT / "config.yaml"
 _ALLOWED_KEYS: dict[str, set[str] | None] = {
     "pipeline": {"retrieval", "fusion", "reranker_enabled", "reranker_model", "reranker_revision", "top_k", "candidate_k", "rerank_k", "rrf_k",
                  "vector_weight", "bm25_weight"},
-    "embedding": {"model", "revision", "max_seq_length"},
-    "store": {"chroma_dir", "collection_prefix", "upsert_batch_size"},
+    "embedding": {"model", "revision", "max_seq_length", "gemini"},
+    "store": {"chroma_dir", "collection_prefix", "upsert_batch_size", "postgres"},
     "chunking": {"max_chunk_chars", "max_tokens", "recursive_chunk_size", "recursive_chunk_overlap", "semantic_similarity_threshold", "min_chunk_chars",
                  "semantic_window_size"},  # feeds the ingest signature: the values are never reshaped
     "generation": None,
     "prompts": None,
     "tracing": None,
     "app": None,
+}
+# Nested mappings inside a strict section, checked the same way.
+_ALLOWED_NESTED_KEYS: dict[tuple[str, str], set[str]] = {
+    ("embedding", "gemini"): {"model", "output_dimensionality", "requests_per_minute", "tokens_per_minute", "requests_per_day", "working_fraction",
+                              "count_each_input_as_request", "target_tokens_per_request", "max_inputs_per_request", "max_retries", "cache_dir"},
+    ("store", "postgres"): {"dsn", "schema", "pool_size", "hnsw_m", "hnsw_ef_construction", "hnsw_ef_search", "force_hnsw", "lexical_ranking",
+                            "ts_rank_normalization"},
 }
 
 
@@ -56,6 +63,12 @@ def _validate(raw: dict, source: Path) -> None:
         allowed = _ALLOWED_KEYS[section]
         if allowed is not None and set(body) - allowed:
             raise ValueError(f"{source.name}: unknown key(s) {sorted(set(body) - allowed)} in section {section!r}; allowed keys are {sorted(allowed)}")
+    for (section, key), allowed in _ALLOWED_NESTED_KEYS.items():
+        nested = raw.get(section, {}).get(key)
+        if nested is None:
+            continue
+        if not isinstance(nested, dict) or set(nested) - allowed:
+            raise ValueError(f"{source.name}: {section}.{key} must be a mapping with only the keys {sorted(allowed)}")
 
 
 def load_config(path: Path | None = None) -> SimpleNamespace:

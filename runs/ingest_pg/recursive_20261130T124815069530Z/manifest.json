@@ -1,0 +1,141 @@
+{
+  "strategy": "recursive",
+  "started_utc": "2026-11-30T12:48:15.069530+00:00",
+  "dataset": {
+    "path": "eval/datasets/qasper_dev/corpus.json",
+    "sha256": "e6c4f1f94a58460bc4b7116ba1d182e5deeda01fc944de69c3a84387d0905422",
+    "docs_in_corpus": 21,
+    "docs_processed": 21,
+    "limit_docs": null
+  },
+  "code_fingerprint": "61d0abce87e69518b24c50151d4b29025197eb7b868f14ed28fc298d4255b51f",
+  "ingest_signature": "6b2a172be437a48880564a7ba3b16f0861bbbb61dfa7e57d1050090683432382",
+  "embedder": {
+    "class": "SentenceTransformerEmbedder",
+    "name": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "max_seq_length": 256,
+    "token_counter": "wordpiece-real"
+  },
+  "vector_embedder": {
+    "class": "GeminiEmbedder",
+    "name": "gemini-embedding-2",
+    "revision": "dims=768;title-none;task-search-result",
+    "dims": 768,
+    "stats": {
+      "calls": 20,
+      "inputs_embedded": 800,
+      "tokens_estimated": 206113,
+      "cache_hits": 789,
+      "retries": 0,
+      "http_429": 0,
+      "backoff_wait_s": 0.0,
+      "quota_wait_s": 499.9,
+      "count_each_input_as_request": true
+    }
+  },
+  "chunking_config": {
+    "max_chunk_chars": 2000,
+    "max_tokens": 256,
+    "recursive_chunk_size": 1000,
+    "recursive_chunk_overlap": 200,
+    "semantic_similarity_threshold": 0.78,
+    "min_chunk_chars": 300,
+    "semantic_window_size": 3
+  },
+  "store": {
+    "location": "127.0.0.1:5433/advrag",
+    "collection": "rag_recursive_gemini768",
+    "count_after": 789
+  },
+  "lexical": {
+    "path": "postgres:advrag.rag_recursive_gemini768_lex (bm25)",
+    "docs_backfilled_from_store": 0,
+    "count_after": 789
+  },
+  "docs": {
+    "ingested": 21,
+    "skipped_unchanged": 0,
+    "replaced_old_version": 0,
+    "lexical_backfilled": 0
+  },
+  "chunks": {
+    "written_this_run": 789,
+    "total_in_store_for_processed_docs": 789,
+    "per_doc": {
+      "min": 15,
+      "median": 36,
+      "max": 134
+    }
+  },
+  "offset_confidence_ingested_docs_only": {
+    "exact": 789,
+    "normalised": 0,
+    "ambiguous": 0,
+    "not_found": 0
+  },
+  "offsets_located_by_search_ingested_docs_only": 0,
+  "verification": {
+    "store_count": 789,
+    "sum_of_chunk_counts": 789,
+    "orphan_doc_ids": 0,
+    "duplicate_chunk_ids": 0,
+    "docs_without_chunks": 0,
+    "docs_with_missing_chunks": 0,
+    "round_trip": {
+      "sampled": 20,
+      "unlocated_skipped": 0,
+      "mismatches": 0
+    },
+    "token_check": {
+      "counter": "wordpiece-real",
+      "max_seq_length": 256,
+      "chunks_checked": 789,
+      "chunks_over_max_seq_length": 0
+    },
+    "lexical": {
+      "count": 789,
+      "store_count": 789,
+      "count_parity": true,
+      "id_set_parity": true,
+      "missing_in_lexical": 0,
+      "extra_in_lexical": 0,
+      "fts_rows": null
+    },
+    "ok": true,
+    "problems": []
+  },
+  "duration_s": 3.14,
+  "reindex": {
+    "complete": false,
+    "sessions": [
+      {
+        "started_utc": "2026-11-30T12:38:59.976218+00:00",
+        "finished_utc": "2026-11-30T12:48:18.572253+00:00",
+        "embedding_s": 549.9,
+        "total_s": 558.6,
+        "stopped": "the daily request quota is used up (800 of 800 working requests); it resets at 2026-12-01T00:00:00-08:00",
+        "texts_still_missing": 6454,
+        "papers_in_postgres": 21,
+        "papers_total": 200,
+        "api": {
+          "calls": 20,
+          "inputs_embedded": 800,
+          "tokens_estimated": 206113,
+          "cache_hits": 789,
+          "retries": 0,
+          "http_429": 0,
+          "backoff_wait_s": 0.0,
+          "quota_wait_s": 499.9,
+          "count_each_input_as_request": true
+        }
+      }
+    ],
+    "sending_s_all_sessions": 549.9,
+    "working_limits": {
+      "requests_per_minute": 80,
+      "tokens_per_minute": 24000,
+      "requests_per_day": 800
+    }
+  }
+}

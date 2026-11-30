@@ -163,6 +163,18 @@ class ChromaStore:
         res = self._col.get(ids=list(ids), include=["documents", "metadatas"])
         return [Chunk.from_metadata_and_text(m, d) for m, d in zip(res["metadatas"], res["documents"])]
 
+    def get_vectors(self, ids: Sequence[str]) -> dict[str, Any]:
+        """chunk_id -> stored vector (numpy float32), for copying a store and checking the copy."""
+        import numpy as np
+
+        out: dict[str, Any] = {}
+        ids = list(ids)
+        for i in range(0, len(ids), self._batch):
+            res = self._col.get(ids=ids[i : i + self._batch], include=["embeddings"])
+            for chunk_id, vector in zip(res["ids"], res["embeddings"]):
+                out[chunk_id] = np.asarray(vector, dtype=np.float32)
+        return out
+
     def iter_chunks(self, batch_size: int = 1000) -> Iterator[Chunk]:
         offset = 0
         while True:

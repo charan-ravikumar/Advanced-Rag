@@ -45,6 +45,17 @@ class LexicalIndex(Protocol):
     def doc_chunk_ids(self, doc_id: str) -> set[str]: ...
 
 
+def query_words(query: str) -> list[str]:
+    """The distinct words of free text, lower-cased, in order, at most ``MAX_QUERY_TERMS``: what every lexical backend searches for.
+    A word holds letters and digits only, so it can never carry query syntax."""
+    seen: dict[str, None] = {}
+    for word in _WORD.findall(query):
+        seen.setdefault(word.lower(), None)
+        if len(seen) >= MAX_QUERY_TERMS:
+            break
+    return list(seen)
+
+
 def escape_query(query: str) -> str | None:
     """Turn free text into a safe FTS5 MATCH expression, or ``None`` when it has no searchable word.
 
@@ -53,14 +64,10 @@ def escape_query(query: str) -> str | None:
     AND / OR / NOT / NEAR can neither raise a syntax error nor act as operators. OR (not AND) because
     natural-language questions rarely have all their words in one chunk; BM25 ranks the partial matches.
     """
-    seen: dict[str, None] = {}
-    for word in _WORD.findall(query):
-        seen.setdefault(word.lower(), None)
-        if len(seen) >= MAX_QUERY_TERMS:
-            break
-    if not seen:
+    words = query_words(query)
+    if not words:
         return None
-    return " OR ".join('"' + w.replace('"', '""') + '"' for w in seen)
+    return " OR ".join('"' + w.replace('"', '""') + '"' for w in words)
 
 
 def lexical_index_path(cfg, strategy: str, chroma_path: str | Path | None = None) -> Path:
