@@ -104,6 +104,7 @@ class AnswerResult(BaseModel):
     latency_ms: Latency = Field(default_factory=Latency)
     degraded: bool = False  # no provider could answer: ``answer`` is a notice and ``retrieved_sources`` are the passages
     partial: bool = False  # the stream broke mid-way: ``answer`` is what was received
+    lexical_only: bool = False  # the passages come from keyword search alone: the question could not be embedded
     cached: bool = False
     errors: list[ErrorInfo] = Field(default_factory=list)
     attempts: list[AttemptRecord] = Field(default_factory=list)

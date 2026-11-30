@@ -557,7 +557,9 @@ def main(argv: list[str] | None = None) -> int:
     load_env()
     if not all(present("SNOWFLAKE_ACCOUNT_URL", "SNOWFLAKE_PAT").values()):
         raise SystemExit("REFUSED: SNOWFLAKE_ACCOUNT_URL and SNOWFLAKE_PAT are needed; nothing was sent anywhere.")
-    if not os.environ.get("CHROMA_LOCAL_PATH"):
+    from db import serving
+
+    if serving.backend(project_cfg) == "chroma" and not os.environ.get("CHROMA_LOCAL_PATH"):
         raise SystemExit("REFUSED: set CHROMA_LOCAL_PATH to the chroma_v2 store.")
 
     components, embedder = build_real_components({"recursive"})
