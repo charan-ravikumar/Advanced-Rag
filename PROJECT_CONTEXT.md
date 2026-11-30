@@ -1506,3 +1506,14 @@ after each task, using the template below. (The older free-form diary lives in
   - *"Why are faithfulness high and correctness moderate?"* - "Faithfulness asks whether claims follow from the passages sent. An answer can be faithful to passages that do not contain the right evidence."
   - *"What does RAGAS add to your own judge?"* - "Standard definitions of context precision and recall. It shows 10 passages raise recall and lower precision."
 - **Honest limitations:** Dev, exploratory, one uncalibrated judge; the label sheet is not filled in yet. Answer relevancy barely differs between arms, so it does not discriminate here. Descriptive intervals, no multiplicity correction. 29 unanswerable questions come from the old test split. Table and figure evidence is not in the text index. No comparison with the earlier baseline is made: more than one thing changed.
+
+---
+
+### Removed the `technical_audit/` reports (2026-11-30)
+- **What we did:** Deleted the 14 files under `technical_audit/` (both audit sets) at the owner's request.
+- **Why (the problem it solves):** The owner does not need them.
+- **Alternatives considered and why rejected:** Keeping or archiving them: not wanted; git history still holds them.
+- **Trade-offs / what it costs:** Earlier entries here, `PROJECT_CONTEXT.txt` and `docs/STALE_CLAIMS_INDEX.md` still name these paths; they are history and were not edited.
+- **Evidence it works (test or measurement, with file path):** A search found no code or test that reads the folder; CI on the pull request.
+- **Likely interview questions and strong answers:** None.
+- **Honest limitations:** The files remain readable in git history.
