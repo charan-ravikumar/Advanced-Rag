@@ -43,3 +43,24 @@ last entry of `PROJECT_CONTEXT.md`. A Gemini baseline was NOT run. Open: the pla
 The placeholder "x" answers were fixed on 2026-11-30 (`runs/measurements/placeholder_claims_20261130T065100Z`); the baseline has NOT been re-run since.
 
 Re-run on 2026-11-30 after the fix, with B1k10 and RAGAS: `runs/gen/20261130T104752Z_d8f7c24a_dev_baseline`, `runs/gen/20261130T105619Z_d8f7c24a_dev_ragas`. Open: judge calibration (the owner fills in `eval/labels/20261130T104752Z_d8f7c24a_dev_baseline/sheet.csv`, then `eval/label_sheet.py score`), Langfuse keys for `--trace`, a least-privilege Snowflake role.
+
+## Remaining paid tasks: estimated Snowflake credits (from measured cost, 2026-11-30)
+
+Source: `runs/measurements/cost_reconciliation_20261130T135708Z` (billed credits). AI credits are 2.00 USD, warehouse credits 3.60 USD (the account's rate sheet). Warehouse = compute
+attributed to the queries; idle time is extra. Per question: four-arm baseline 0.02868 AI + 0.00309 warehouse; RAGAS 0.04535 AI +
+0.01386 warehouse.
+
+| Task | Basis | Est. Snowflake credit (AI + warehouse) | Est. USD |
+|---|---|---|---|
+| Judge calibration (`eval/label_sheet.py score`) | no model call | 0 | 0 |
+| Pilot after a model or prompt change (`--limit 10`, with RAGAS) | measured, `pilot-20261130b` tags | 0.67 + 0.09 = 0.76 | 1.68 |
+| 50-question repeat | measured | 1.42 + 0.10 = 1.52 | 3.20 |
+| Full baseline, 222 questions (re-run or full repeat) | measured | 6.37 + 0.69 = 7.05 | 15.21 |
+| RAGAS on a full baseline | measured | 10.07 + 3.08 = 13.15 | 31.21 |
+| Baseline plus RAGAS | sum of the two rows above | 16.44 + 3.76 = 20.20 | 46.42 |
+| Final held-out evaluation, per 100 questions, baseline | per-question rate x 100 | 2.87 + 0.31 = 3.18 | 6.85 |
+| Final held-out evaluation, per 100 questions, RAGAS | per-question rate x 100 | 4.54 + 1.39 = 5.92 | 14.06 |
+
+The held-out rows assume the dev mix of answerable and unanswerable questions and the same prompts, arms and passage counts. Its question
+count is not read here (rule 28). Arms cost differently: see `unit_costs` in the run folder. A task that has never run on Snowflake (the
+arctic embedder comparison) has no measured cost and no estimate.
