@@ -8,8 +8,13 @@ GitHub Actions secrets. Never print or commit them.
 | Collection | Papers | Vectors | Built by |
 |---|---|---|---|
 | `rag_dev200_recursive_minilm` | the 200 evaluation papers | MiniLM, 384 | `--target dev200_minilm` |
+| `rag_dev200_recursive_qwen3` | the 200 evaluation papers | Qwen3 on Cloudflare, 1024 | `--target dev200_qwen3` |
 | `rag_traindev_recursive_minilm` | Qasper train + dev (1,169) | MiniLM, 384 | `--target full_minilm` |
 | `rag_traindev_recursive_qwen3` | Qasper train + dev (1,169) | Qwen3 on Cloudflare, 1024 | `--target full_qwen3` |
+
+The app, ingestion and evaluation use `store.qdrant.serving` (`dev200_minilm`) when `store.backend` is `qdrant`; `ADVRAG_STORE=chroma` goes
+back to the local store. Every point carries `embed_model`, and the app refuses a collection whose model is not its own. `--stamp-only` records
+the model and the size on a collection built without them.
 
 Names and settings: `store.qdrant` in `config.yaml`. The official Qasper test papers are never uploaded (CLAUDE.md rule 28).
 

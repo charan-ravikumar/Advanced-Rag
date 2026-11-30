@@ -1,0 +1,156 @@
+{
+  "created_utc": "2026-11-30T19:37:07.037323+00:00",
+  "experiment": "H13",
+  "split": "dev",
+  "code_fingerprint": "16aa3d1ef7ce60911ec6f23b73860172d582b908221f3b97ffa6d86cf359e3e2",
+  "preregistration_sha256": "fb53e0418bde44c64fc15998df7b8e96d56dae8875e1f7c6358e2563ffe00237",
+  "source_run": {
+    "paper": "runs/eval/20261130T190035Z_16aa3d1e_dev_paper",
+    "corpus": "runs/eval/20261130T191418Z_16aa3d1e_dev_corpus",
+    "latency": "runs/measurements/20261130T193041Z_16aa3d1e_dev_h13_latency"
+  },
+  "slo_ms": 1500.0,
+  "resamples": 5000,
+  "seed": 0,
+  "primary": [
+    {
+      "x": "qwen3",
+      "y": "minilm",
+      "metric": "nDCG@10",
+      "n_questions": 174,
+      "n_papers": 71,
+      "mean_x": 0.4695024103688163,
+      "mean_y": 0.48591842657192924,
+      "mean_diff": -0.016416016203112883,
+      "ci_low": -0.048922565339699,
+      "ci_high": 0.01719256716387394,
+      "confidence": 0.95,
+      "p_value": 0.3167366526694661,
+      "holm_significant": false,
+      "passes": false
+    },
+    {
+      "x": "qwen3",
+      "y": "minilm",
+      "metric": "Recall@50",
+      "n_questions": 174,
+      "n_papers": 71,
+      "mean_x": 0.39455391351943075,
+      "mean_y": 0.3761631089217296,
+      "mean_diff": 0.01839080459770115,
+      "ci_low": -0.017305307896334648,
+      "ci_high": 0.05604396642354949,
+      "confidence": 0.95,
+      "p_value": 0.3199360127974405,
+      "holm_significant": false,
+      "passes": false
+    }
+  ],
+  "latency": {
+    "probe": {
+      "minilm": {
+        "requests": 174,
+        "fell_back_to_keywords": 0,
+        "embed_ms": {
+          "p50": 31.952812103554606,
+          "p95": 63.065710105001926
+        },
+        "total_ms": {
+          "p50": 614.7773338016123,
+          "p95": 765.647135511972
+        }
+      },
+      "qwen3": {
+        "requests": 174,
+        "fell_back_to_keywords": 0,
+        "embed_ms": {
+          "p50": 410.69395840168,
+          "p95": 931.1650810763238
+        },
+        "total_ms": {
+          "p50": 1013.9836664311588,
+          "p95": 1552.4817251600323
+        }
+      }
+    },
+    "qwen3_total_p95_ms": 1552.4817251600323,
+    "within_slo": false
+  },
+  "adopt_qwen3": false,
+  "decision": "keep MiniLM",
+  "cloudflare": {
+    "query_attempts": 525,
+    "query_failures": 0,
+    "error_rate": 0.0,
+    "estimated_tokens_per_query": 55.38095238095238,
+    "neurons_per_1000_queries": 59.53452380952381,
+    "usd_per_1000_queries": 0.000654879761904762
+  },
+  "secondary_descriptive": [
+    {
+      "x": "qwen3",
+      "y": "minilm",
+      "metric": "MRR",
+      "n_questions": 174,
+      "n_papers": 71,
+      "mean_x": 0.43343139937967523,
+      "mean_y": 0.45628534938879767,
+      "mean_diff": -0.022853950009122426,
+      "ci_low": -0.06831866527478576,
+      "ci_high": 0.02156031811078559,
+      "confidence": 0.95
+    },
+    {
+      "x": "qwen3",
+      "y": "minilm",
+      "metric": "HitRate@5",
+      "n_questions": 174,
+      "n_papers": 71,
+      "mean_x": 0.6436781609195402,
+      "mean_y": 0.6494252873563219,
+      "mean_diff": -0.005747126436781609,
+      "ci_low": -0.06667597765363129,
+      "ci_high": 0.053478323147440755,
+      "confidence": 0.95
+    },
+    {
+      "x": "qwen3",
+      "y": "minilm",
+      "metric": "EvidenceRecall@10",
+      "n_questions": 174,
+      "n_papers": 71,
+      "mean_x": 0.7671455938697317,
+      "mean_y": 0.7581896551724139,
+      "mean_diff": 0.008955938697318009,
+      "ci_low": -0.030621875860170657,
+      "ci_high": 0.04882475490196077,
+      "confidence": 0.95
+    },
+    {
+      "x": "qwen3",
+      "y": "minilm",
+      "metric": "nDCG@10",
+      "n_questions": 174,
+      "n_papers": 71,
+      "mean_x": 0.13660964567162104,
+      "mean_y": 0.13114634891531848,
+      "mean_diff": 0.005463296756302575,
+      "ci_low": -0.02421102644990267,
+      "ci_high": 0.033215307368894414,
+      "confidence": 0.95
+    },
+    {
+      "x": "qwen3",
+      "y": "minilm",
+      "metric": "DocHit@10",
+      "n_questions": 174,
+      "n_papers": 71,
+      "mean_x": 0.5632183908045977,
+      "mean_y": 0.5402298850574713,
+      "mean_diff": 0.022988505747126436,
+      "ci_low": -0.023529411764705882,
+      "ci_high": 0.07103825136612021,
+      "confidence": 0.95
+    }
+  ]
+}

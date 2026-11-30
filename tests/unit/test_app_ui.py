@@ -600,7 +600,7 @@ def test_the_about_tab_has_the_diagram_decisions_limitations_privacy_attribution
     text = "\n".join(texts(at.markdown))
     assert len(at.get("graphviz_chart")) == 1
     dot = at.get("graphviz_chart")[0].proto.spec
-    for node in ("Ingest", "Chunk", "Chroma", "SQLite FTS5", "Retrieve", "Fuse", "Context", "Snowflake", "Validated answer", "Langfuse", "Evaluation runs"):
+    for node in ("Ingest", "Chunk", "Qdrant Cloud", "lexical BM25", "Retrieve", "Fuse", "Context", "Snowflake", "Validated answer", "Langfuse", "Evaluation runs"):
         assert node in dot
     for heading in ("#### Key decisions", "#### Limitations", "#### Privacy", "#### Data attribution", "#### What is running", "#### System check"):
         assert heading in text

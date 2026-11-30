@@ -4,7 +4,7 @@
 
 Question answering over scientific papers ([Qasper](https://allenai.org/data/qasper)), served as a FastAPI service with cited answers and a Streamlit client.
 
-- **Retrieval**: vector search (Chroma) plus SQLite FTS5 keyword search, weighted RRF fusion, optional cross-encoder rerank. It is evaluated with a protocol written **before** the test run.
+- **Retrieval**: vector search plus BM25 keyword search, weighted RRF fusion in this project's code, optional cross-encoder rerank. It is evaluated with a protocol written **before** the test run. The app serves both searches from **Qdrant Cloud**; the results below were measured on the earlier local store (Chroma plus SQLite FTS5), which is still available (`ADVRAG_STORE=chroma`). On the development split Qdrant was **not** shown non-inferior to it; it was adopted anyway so that no index has to be stored locally.
 - **Answers**: a gateway to Claude (`claude-sonnet-5-5`) on Snowflake Cortex with timeouts, bounded retries, a circuit breaker and typed errors. Long answers are schema-constrained structured output: claims, each citing the passages it relies on with a word-for-word quote. The code checks every citation against the passages that were sent and looks every quote up in its passage. The model may abstain.
 - **Service**: async endpoints, Pydantic schemas, answers as server-sent events, per-key rate limits, strict input validation, auto-generated OpenAPI docs.
 
@@ -59,8 +59,8 @@ flowchart LR
     G --> C{Answer cache}
     C -- hit --> A
     C -- miss --> E[Embed query: MiniLM]
-    E --> V[Chroma vector search]
-    G --> L[SQLite FTS5 keyword search]
+    E --> V[Qdrant vector search]
+    G --> L[Qdrant BM25 keyword search]
     V --> F[Weighted RRF fusion]
     L --> F
     F --> R[Cross-encoder rerank, optional]
@@ -125,8 +125,8 @@ python -m venv "$env:LOCALAPPDATA\advrag\venv"
 & "$env:LOCALAPPDATA\advrag\venv\Scripts\python.exe" -m pip install -r requirements.lock
 & "$env:LOCALAPPDATA\advrag\venv\Scripts\python.exe" -m pip install -e . --no-deps
 
-# one-time: build the index for the recursive strategy (incremental; never clears a collection)
-$env:CHROMA_LOCAL_PATH = "$env:LOCALAPPDATA\advrag\chroma_v2"
+# one-time: build the served Qdrant collection (needs QDRANT_CLUSTER_ENDPOINT and QDRANT_API_KEY; incremental; never clears a collection).
+# For the local store instead, set $env:ADVRAG_STORE = "chroma" and $env:CHROMA_LOCAL_PATH to its folder.
 & "$env:LOCALAPPDATA\advrag\venv\Scripts\python.exe" scripts\ingest.py --strategy recursive
 
 # 1) start the API (opens the index and loads the models; set SNOWFLAKE_ACCOUNT_URL and SNOWFLAKE_PAT in the environment or in .env to enable answers)
@@ -145,7 +145,10 @@ Settings live in [config.yaml](config.yaml). Environment variables (values are n
 
 | Variable | Read by | Purpose |
 |---|---|---|
-| `ADVRAG_INDEX_DIR` or `CHROMA_LOCAL_PATH` | API | folder of the Chroma store (no default: nothing opens a store you did not name) |
+| `QDRANT_CLUSTER_ENDPOINT`, `QDRANT_API_KEY` | API | the served index ([runbook](docs/runbook_qdrant.md)) |
+| `ADVRAG_STORE` | API | optional: `qdrant` (default, from `config.yaml`) or `chroma` |
+| `ADVRAG_INDEX_DIR` or `CHROMA_LOCAL_PATH` | API | `chroma` only: folder of the store (no default: nothing opens a store you did not name) |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_WORKERS_AI_TOKEN` | API | only if the served collection uses Qwen3 embeddings (it does not) |
 | `SNOWFLAKE_ACCOUNT_URL`, `SNOWFLAKE_PAT` | API | answers (every LLM call goes to Snowflake `AI_COMPLETE`; answers arrive at once, not streamed) |
 | `SNOWFLAKE_WAREHOUSE` | API | optional; otherwise the user's default warehouse |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | API | optional tracing and metrics |

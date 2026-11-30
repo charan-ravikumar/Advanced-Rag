@@ -6,8 +6,8 @@
    `chromadb.PersistentClient` under `%LOCALAPPDATA%\advrag\chroma` (outside
    OneDrive; opened by `db.store.build_store(cfg, strategy)`, one collection per
    chunking strategy). The store has no "clear collection" method on purpose.
-   Exception (owner, 2026-11-30): Qdrant Cloud, through `db/qdrant.py` only (rule 32). It is not the evaluation or
-   serving store (H7-Qdrant did not pass).
+   Exception (owner, 2026-11-30): Qdrant Cloud, through `db/qdrant.py` only (rule 32), is the CONFIGURED store of the app,
+   ingestion and evaluation (`store.backend`; `ADVRAG_STORE=chroma` selects the local one, which is kept).
 2. **Packages.** Public PyPI is allowed. Install into a virtualenv, never the
    system Python, and use the pinned versions in the lock files. Do not change
    global pip configuration. Ask the owner before adding or upgrading a
@@ -15,7 +15,8 @@
 3. **No data leaves the machine** (exceptions: public Qasper questions and paper
    text may go to Snowflake Cortex and Langfuse; approved for Snowflake on
    2026-11-30; public Qasper train and dev paper text, chunks and questions may go to Qdrant Cloud and to
-   Cloudflare Workers AI, approved 2026-11-30; never the official test set). Do not send repo code or any non-public data
+   Cloudflare Workers AI, approved 2026-11-30; never the official test set. Questions typed into the app may also go to
+   Qdrant Cloud, and to Cloudflare if the served embedder is Qwen3, approved 2026-11-30). Do not send repo code or any other non-public data
    to external services. Public dataset downloads are fine.
 4. **Small steps, verified.** Work in small steps. After each step run the
    tests and show the output. Never claim something works without running it.
@@ -370,12 +371,17 @@
     CI (a step of the `ruff` job) runs `--check`, which also fails if README.md or `docs/CLAIMS_LOG.md` name a run
     folder that does not exist. Being in the index does not make a number publishable: rules 5, 16 and 26 still apply
     (it holds dev and EXPLORATORY numbers).
-32. **Qdrant Cloud (`db/qdrant.py`, `docs/runbook_qdrant.md`).** One free cluster; URL and key only from
+32. **Qdrant Cloud (`db/qdrant.py`, `db/serving.py`, `docs/runbook_qdrant.md`).** One free cluster; URL and key only from
     `QDRANT_CLUSTER_ENDPOINT` / `QDRANT_API_KEY` (never printed); only `*.cloud.qdrant.io` over https or a local server is
     accepted. One collection per corpus and embedder (`store.qdrant.collections`); point = dense vector + `bm25` sparse
-    vector (IDF modifier, weights from `rag/sparse.py`) + payload; fusion stays in `rag/retriever.py`. Never delete or
-    replace a cloud collection (no code does). Build or rebuild with `scripts/build_qdrant.py` (idempotent, resumable).
-    Qwen3 comes from Cloudflare (`rag/cloudflare_embedder.py`, 10,000 free neurons a day).
-    `.github/workflows/qdrant-ping.yml` searches every collection every 2 days. **H7-Qdrant** (`eval/PREREGISTRATION_h7_qdrant.md`,
-    never edit) did not pass on dev: Chroma + FTS5 stays the evaluation and serving store; switching needs the owner's
-    decision. Tests: in-memory Qdrant everywhere; a server only in CI (`ADVRAG_TEST_QDRANT_URL`).
+    vector (IDF modifier, weights from `rag/sparse.py`) + payload with `embed_model`; fusion stays in `rag/retriever.py`.
+    The cloud needs a payload index before a filter on a field (a local server does not). Never delete or replace a cloud
+    collection (no code does). Build or rebuild with `scripts/build_qdrant.py` (idempotent, resumable).
+    **Serving:** `store.backend: qdrant`, `store.qdrant.serving: dev200_minilm` (the owner's choice of 2026-11-30 although
+    **H7-Qdrant did not pass**). CI's Docker smoke test and `run_h11.py` use `chroma`. `ADVRAG_STORE` overrides. Published
+    test numbers were measured on Chroma: never present them as measured on Qdrant.
+    **Qwen3** (`rag/cloudflare_embedder.py`, 10,000 free neurons a day) was NOT adopted (**H13**); it is not on the answer
+    path. If a remote embedder fails, hybrid retrieval returns keyword results flagged `lexical_only` (never cached).
+    Query vectors are cached in memory. `.github/workflows/qdrant-ping.yml` searches every collection every 2 days.
+    Pre-registrations `eval/PREREGISTRATION_h7_qdrant.md` and `eval/PREREGISTRATION_h13.md`: never edit. Tests: in-memory
+    Qdrant everywhere; a server only in CI (`ADVRAG_TEST_QDRANT_URL`).
