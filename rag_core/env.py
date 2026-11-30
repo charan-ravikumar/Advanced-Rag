@@ -26,6 +26,10 @@ APP_VARIABLES = (
     "SNOWFLAKE_ACCOUNT_URL",
     "SNOWFLAKE_PAT",
     "SNOWFLAKE_WAREHOUSE",  # optional: otherwise the user's default warehouse is used
+    "QDRANT_CLUSTER_ENDPOINT",  # db/qdrant.py
+    "QDRANT_API_KEY",
+    "CLOUDFLARE_ACCOUNT_ID",  # rag/cloudflare_embedder.py (Qwen3 embeddings)
+    "CLOUDFLARE_WORKERS_AI_TOKEN",
 )
 
 

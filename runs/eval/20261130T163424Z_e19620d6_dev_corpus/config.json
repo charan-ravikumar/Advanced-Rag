@@ -1,0 +1,138 @@
+{
+  "created_utc": "2026-11-30T16:34:24.897856+00:00",
+  "experiment": "H7-qdrant",
+  "split": "dev",
+  "eval_mode": "corpus",
+  "setting": "EXTENSION: corpus-wide retrieval (not Qasper's canonical task; questions were written about one paper)",
+  "preregistration": {
+    "path": "eval/PREREGISTRATION_h7_qdrant.md",
+    "sha256_original_text": "2f85e94a8ce852e56c12b017b44684ba36ea0f5d72a01c632dba5a58b0f3f6aa",
+    "sha256_file": "33a2f85837e884b025dafbfe06ee5f35ffa9719f1acddd05699bd56d8342e972",
+    "has_deviations_section": false,
+    "recorded_sha256": "2f85e94a8ce852e56c12b017b44684ba36ea0f5d72a01c632dba5a58b0f3f6aa"
+  },
+  "arms": {
+    "chroma": {
+      "name": "chroma",
+      "strategy": "recursive",
+      "mode": "hybrid",
+      "fusion": "rrf",
+      "rrf_k": 60,
+      "vector_weight": 1.0,
+      "lexical_weight": 0.7,
+      "lexical": "fts",
+      "rerank": false,
+      "rerank_k": null,
+      "backend": "minilm",
+      "route_m": null
+    },
+    "qdrant": {
+      "name": "qdrant",
+      "strategy": "recursive",
+      "mode": "hybrid",
+      "fusion": "rrf",
+      "rrf_k": 60,
+      "vector_weight": 1.0,
+      "lexical_weight": 0.7,
+      "lexical": "fts",
+      "rerank": false,
+      "rerank_k": null,
+      "backend": "minilm",
+      "route_m": null
+    }
+  },
+  "top_k": 50,
+  "candidate_k": 100,
+  "seed": 0,
+  "warmup_requests_discarded_per_arm": 5,
+  "scored_questions": 174,
+  "scored_papers": 71,
+  "relevance_rule": "same doc_id and section, character overlap >= 0.5 * min(len(span), len(chunk))",
+  "latency_label": "retrieval_latency_ms: time spent inside Retriever.retrieve only (embed, vector, lexical, fuse, hydrate, rerank, total). Excludes metric computation, any LLM or generation, and is NOT end-to-end latency.; query embedding is precomputed; the qdrant arm is a cloud service reached over the internet",
+  "embedder": {
+    "name": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "max_seq_length": 256,
+    "query_vectors_sha256": "7057364b770a6c57d5123c74e05afbd9af12c4724faf3d1b6d7fb5765831db9c"
+  },
+  "stores": {
+    "chroma": {
+      "vector_collection": "rag_recursive",
+      "vector_count": 7255,
+      "lexical": "~/.local/share/advrag/lexical_chroma_v2_recursive.sqlite3",
+      "ingest_signature": "4eef450f0b2c74fcc9b2c0c47333351ed93e6a01af3586592c148ffd3bafd473",
+      "store_digest": "72ea742b07e90351b3de71356cb6cd8e86bee1f6503b08645bccdfc7afa58dd7"
+    },
+    "qdrant": {
+      "vector_collection": "rag_dev200_recursive_minilm",
+      "vector_count": 7255,
+      "lexical": "qdrant:rag_dev200_recursive_minilm",
+      "ingest_signature": "4eef450f0b2c74fcc9b2c0c47333351ed93e6a01af3586592c148ffd3bafd473",
+      "copy_check": {
+        "chunks": 7255,
+        "docs": 200,
+        "text_and_metadata_sha256": "e7b4e92a843babfa7e8f5a3e023683fa88c63ae75b29ce9d1f02c4e36a51bd34",
+        "largest_vector_difference": 0.0,
+        "vector_tolerance": 1e-06
+      }
+    }
+  },
+  "qdrant": {
+    "version": "1.20.2",
+    "collection": {
+      "points": 7255,
+      "indexed_vectors": 7255,
+      "segments": 2,
+      "status": "green"
+    },
+    "memory_bytes": {
+      "memory_active_bytes": 83230720.0,
+      "memory_allocated_bytes": 38798776.0,
+      "memory_metadata_bytes": 3790928.0,
+      "memory_resident_bytes": 99549184.0,
+      "memory_retained_bytes": 89784320.0
+    },
+    "hnsw": {
+      "m": 16,
+      "ef_construct": 100,
+      "ef_search": 100,
+      "full_scan_threshold_kb": 10000
+    },
+    "indexing_threshold_kb": 10000,
+    "quantization": null,
+    "bm25_avglen": 106.30144727773948
+  },
+  "code_fingerprint": "e19620d6abd59e093775d60a4040228a35acacda88a2a8776514d00275503e9b",
+  "golden_set": {
+    "path": "eval/datasets/qasper_dev/golden_set_v2.json",
+    "sha256": "31ff6c7a656378042364fea140ee8f4012f2c71cf510cd9878680855d14bd715"
+  },
+  "split_file": {
+    "path": "eval/datasets/qasper_dev/split.json",
+    "sha256": "7915be07d474583e60607d451042e5f407bafb45caeee701d971530b09202918"
+  },
+  "corpus": {
+    "path": "eval/datasets/qasper_dev/corpus.json",
+    "sha256": "e6c4f1f94a58460bc4b7116ba1d182e5deeda01fc944de69c3a84387d0905422"
+  },
+  "hardware": {
+    "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count_logical": 8,
+    "ram_gb": null,
+    "python": "3.13.5",
+    "sqlite": "3.49.1"
+  },
+  "libraries": {
+    "numpy": "2.5.5",
+    "torch": "2.15.0",
+    "sentence-transformers": "6.3.0",
+    "transformers": "5.23.0",
+    "chromadb": "1.5.9",
+    "scikit-learn": "1.9.1",
+    "langchain-text-splitters": "1.1.3",
+    "hypothesis": "6.170.17",
+    "qdrant-client": "1.20.0"
+  }
+}
