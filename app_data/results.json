@@ -1,9 +1,9 @@
 {
  "schema": 1,
- "built_utc": "2026-11-30T14:13:52+00:00",
+ "built_utc": "2026-11-30T16:02:41+00:00",
  "sources": {
-  "claims_log_sha256": "fd3a53525cc66d431ff3027fff02e7621859fe69e78f5a014115b7ec1ef8005c",
-  "claims_log_rows": 90
+  "claims_log_sha256": "fa9e28900ae8ea5e149de48331b97dcf5616043c6c507b8f2e9440eb14c961a8",
+  "claims_log_rows": 100
  },
  "retrieval_test": {
   "scope": {
@@ -2114,6 +2114,96 @@
    ],
    "code_fingerprint": "3c60bb560ced5c4bcf2a1502c1c979df2306f880b4034c4d8751e54593286afd",
    "scope_note": "Query tag `advrag-eval/v2-20261130-run1-ragas`."
+  },
+  {
+   "metric": "DEV/EXPLORATORY H11-lite: Answer-F1 (primary; non-inferiority at 0.03 FAILED, decision: keep Sonnet), claude-haiku-5-5 vs claude-sonnet-5-5",
+   "value": "H 0.345, S 0.368, H-S -0.022 [95% CI -0.056, +0.008], n=174, 71 papers",
+   "run_folders": [
+    "runs/analysis/20261130T155350Z_bd78caf6_h11_decision"
+   ],
+   "code_fingerprint": "bd78caf6b40203f9ff9f7d56ed777b8d93510a8fa5c0c8a1296f912805c245c3",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable and 19 unanswerable dev questions; H = mean/pool of two Haiku repeats, S = the saved single Sonnet run; 95% paper-clustered bootstrap; uncalibrated judge; pre-registered in eval/PREREGISTRATION_h11.md."
+  },
+  {
+   "metric": "DEV/EXPLORATORY H11-lite: unsupported-claim rate (primary; passed), claude-haiku-5-5 vs claude-sonnet-5-5",
+   "value": "H 0.0574, S 0.0568, H-S +0.0006 [95% CI -0.0254, +0.0256], n=165, 72 papers",
+   "run_folders": [
+    "runs/analysis/20261130T155350Z_bd78caf6_h11_decision"
+   ],
+   "code_fingerprint": "bd78caf6b40203f9ff9f7d56ed777b8d93510a8fa5c0c8a1296f912805c245c3",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable and 19 unanswerable dev questions; H = mean/pool of two Haiku repeats, S = the saved single Sonnet run; 95% paper-clustered bootstrap; uncalibrated judge; pre-registered in eval/PREREGISTRATION_h11.md."
+  },
+  {
+   "metric": "DEV/EXPLORATORY H11-lite: generator list cost per judge-verified correct short answer, USD (primary; passed), claude-haiku-5-5 vs claude-sonnet-5-5",
+   "value": "H 0.00085, S 0.01086, H-S -0.01001 [95% CI -0.01192, -0.00858], n=193, 72 papers",
+   "run_folders": [
+    "runs/analysis/20261130T155350Z_bd78caf6_h11_decision"
+   ],
+   "code_fingerprint": "bd78caf6b40203f9ff9f7d56ed777b8d93510a8fa5c0c8a1296f912805c245c3",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable and 19 unanswerable dev questions; H = mean/pool of two Haiku repeats, S = the saved single Sonnet run; 95% paper-clustered bootstrap; uncalibrated judge; pre-registered in eval/PREREGISTRATION_h11.md."
+  },
+  {
+   "metric": "DEV/EXPLORATORY H11-lite: judged correct, all answerable questions (secondary, Holm significant), claude-haiku-5-5 vs claude-sonnet-5-5",
+   "value": "H 0.422, S 0.500, H-S -0.078 [95% CI -0.127, -0.031], n=174, 71 papers",
+   "run_folders": [
+    "runs/analysis/20261130T155350Z_bd78caf6_h11_decision"
+   ],
+   "code_fingerprint": "bd78caf6b40203f9ff9f7d56ed777b8d93510a8fa5c0c8a1296f912805c245c3",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable and 19 unanswerable dev questions; H = mean/pool of two Haiku repeats, S = the saved single Sonnet run; 95% paper-clustered bootstrap; uncalibrated judge; pre-registered in eval/PREREGISTRATION_h11.md."
+  },
+  {
+   "metric": "DEV/EXPLORATORY H11-lite: abstention recall, short (secondary), claude-haiku-5-5 vs claude-sonnet-5-5",
+   "value": "H 0.632, S 0.737, H-S -0.105 [95% CI -0.265, +0.000], n=19, 15 papers",
+   "run_folders": [
+    "runs/analysis/20261130T155350Z_bd78caf6_h11_decision"
+   ],
+   "code_fingerprint": "bd78caf6b40203f9ff9f7d56ed777b8d93510a8fa5c0c8a1296f912805c245c3",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable and 19 unanswerable dev questions; H = mean/pool of two Haiku repeats, S = the saved single Sonnet run; 95% paper-clustered bootstrap; uncalibrated judge; pre-registered in eval/PREREGISTRATION_h11.md."
+  },
+  {
+   "metric": "DEV/EXPLORATORY H11-lite: abstention recall, long (secondary), claude-haiku-5-5 vs claude-sonnet-5-5",
+   "value": "H 0.579, S 0.684, H-S -0.105 [95% CI -0.233, +0.000], n=19, 15 papers",
+   "run_folders": [
+    "runs/analysis/20261130T155350Z_bd78caf6_h11_decision"
+   ],
+   "code_fingerprint": "bd78caf6b40203f9ff9f7d56ed777b8d93510a8fa5c0c8a1296f912805c245c3",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable and 19 unanswerable dev questions; H = mean/pool of two Haiku repeats, S = the saved single Sonnet run; 95% paper-clustered bootstrap; uncalibrated judge; pre-registered in eval/PREREGISTRATION_h11.md."
+  },
+  {
+   "metric": "DEV/EXPLORATORY H11-lite: false-abstention rate, short (secondary), claude-haiku-5-5 vs claude-sonnet-5-5",
+   "value": "H 0.201, S 0.190, H-S +0.011 [95% CI -0.043, +0.066], n=174, 71 papers",
+   "run_folders": [
+    "runs/analysis/20261130T155350Z_bd78caf6_h11_decision"
+   ],
+   "code_fingerprint": "bd78caf6b40203f9ff9f7d56ed777b8d93510a8fa5c0c8a1296f912805c245c3",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable and 19 unanswerable dev questions; H = mean/pool of two Haiku repeats, S = the saved single Sonnet run; 95% paper-clustered bootstrap; uncalibrated judge; pre-registered in eval/PREREGISTRATION_h11.md."
+  },
+  {
+   "metric": "DEV/EXPLORATORY H11-lite: long-mode JSON validity (secondary), claude-haiku-5-5 vs claude-sonnet-5-5",
+   "value": "H 1.000, S 1.000, H-S +0.000 [95% CI +0.000, +0.000], n=193, 72 papers",
+   "run_folders": [
+    "runs/analysis/20261130T155350Z_bd78caf6_h11_decision"
+   ],
+   "code_fingerprint": "bd78caf6b40203f9ff9f7d56ed777b8d93510a8fa5c0c8a1296f912805c245c3",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable and 19 unanswerable dev questions; H = mean/pool of two Haiku repeats, S = the saved single Sonnet run; 95% paper-clustered bootstrap; uncalibrated judge; pre-registered in eval/PREREGISTRATION_h11.md."
+  },
+  {
+   "metric": "DEV/EXPLORATORY H11-lite: p95 latency ms, short, unbatched probe (secondary), claude-haiku-5-5 vs claude-sonnet-5-5",
+   "value": "H 3233, S 3502, H-S -269 [95% CI -922, +914], n=50, 44 papers",
+   "run_folders": [
+    "runs/analysis/20261130T155350Z_bd78caf6_h11_decision"
+   ],
+   "code_fingerprint": "bd78caf6b40203f9ff9f7d56ed777b8d93510a8fa5c0c8a1296f912805c245c3",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable and 19 unanswerable dev questions; H = mean/pool of two Haiku repeats, S = the saved single Sonnet run; 95% paper-clustered bootstrap; uncalibrated judge; pre-registered in eval/PREREGISTRATION_h11.md."
+  },
+  {
+   "metric": "DEV/EXPLORATORY H11-lite: p95 latency ms, long, unbatched probe (secondary), claude-haiku-5-5 vs claude-sonnet-5-5",
+   "value": "H 7531, S 7210, H-S +321 [95% CI -2323, +2032], n=50, 44 papers",
+   "run_folders": [
+    "runs/analysis/20261130T155350Z_bd78caf6_h11_decision"
+   ],
+   "code_fingerprint": "bd78caf6b40203f9ff9f7d56ed777b8d93510a8fa5c0c8a1296f912805c245c3",
+   "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable and 19 unanswerable dev questions; H = mean/pool of two Haiku repeats, S = the saved single Sonnet run; 95% paper-clustered bootstrap; uncalibrated judge; pre-registered in eval/PREREGISTRATION_h11.md."
   }
  ]
 }
