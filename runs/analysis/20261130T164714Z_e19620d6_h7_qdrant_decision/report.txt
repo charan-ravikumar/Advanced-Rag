@@ -1,0 +1,13 @@
+H7-Qdrant (DEV, pre-registered). Adopt if the lower CI bound of qdrant - chroma > -0.02 on nDCG@10 (paper) AND Recall@50 (corpus). Paper-clustered paired bootstrap.
+
+qdrant - chroma    nDCG@10           n=174 papers= 71  0.4859 vs 0.5001  diff -0.0142  95.0% CI [-0.0251, -0.0052]  -> FAIL (shown worse)
+qdrant - chroma    Recall@50         n=174 papers= 71  0.3762 vs 0.3827  diff -0.0066  95.0% CI [-0.0246, +0.0110]  -> FAIL
+
+DECISION: keep Chroma + FTS5.
+
+[secondary, descriptive only]
+qdrant - chroma    MRR               n=174 papers= 71  0.4563 vs 0.4804  diff -0.0241  95.0% CI [-0.0421, -0.0084]
+qdrant - chroma    HitRate@5         n=174 papers= 71  0.6494 vs 0.6552  diff -0.0057  95.0% CI [-0.0301, +0.0194]
+qdrant - chroma    EvidenceRecall@10 n=174 papers= 71  0.7582 vs 0.7721  diff -0.0139  95.0% CI [-0.0385, +0.0063]
+qdrant - chroma    nDCG@10           n=174 papers= 71  0.1311 vs 0.1225  diff +0.0087  95.0% CI [-0.0049, +0.0274]
+qdrant - chroma    DocHit@10         n=174 papers= 71  0.5402 vs 0.5000  diff +0.0402  95.0% CI [+0.0165, +0.0714]
