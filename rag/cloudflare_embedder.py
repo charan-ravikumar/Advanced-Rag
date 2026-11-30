@@ -19,6 +19,7 @@ import time
 from collections.abc import Callable, Sequence
 from typing import Any
 
+from rag.embedders import EmbeddingUnavailable
 from rag.rate_limit import QuotaExhausted
 from rag.tokens import estimate_token_count
 
@@ -30,8 +31,9 @@ FREE_NEURONS_PER_DAY = 10_000
 _ACCOUNT = re.compile(r"[0-9a-f]{32}")
 
 
-class CloudflareError(QuotaExhausted):
-    """The API refused or kept failing. (A ``QuotaExhausted``: ingestion stops the same way and a rerun resumes.)"""
+class CloudflareError(QuotaExhausted, EmbeddingUnavailable):
+    """The API refused or kept failing. (A ``QuotaExhausted``: ingestion stops the same way and a rerun resumes. An
+    ``EmbeddingUnavailable``: a search falls back to keywords.)"""
 
 
 class CloudflareQuotaExhausted(CloudflareError):
@@ -42,25 +44,29 @@ class CloudflareEmbedder:
     max_seq_length = 8192
 
     def __init__(self, *, model: str, dims: int, instruction: str, batch_size: int = MAX_BATCH, client: Any = None, max_attempts: int = 5,
-                 sleep: Callable[[float], None] = time.sleep):
+                 query_attempts: int = 2, query_timeout_s: float = 5.0, sleep: Callable[[float], None] = time.sleep):
         if not 1 <= batch_size <= MAX_BATCH:
             raise ValueError(f"batch_size must be between 1 and {MAX_BATCH}")
         self.name, self.dims, self.instruction, self.batch_size = model, int(dims), instruction, batch_size
         self.revision = f"workers-ai;dims={dims};documents-without-instruction"  # part of the ingest signature
         self._client, self._max_attempts, self._sleep = client, max_attempts, sleep
+        self._query_attempts, self._query_timeout_s = query_attempts, query_timeout_s
         self._requests = self._tokens = 0
+        self.query_attempts = self.query_failures = self.query_tokens = 0  # HTTP attempts for questions, those that failed, their tokens
 
     @classmethod
     def from_config(cls, cfg, **kwargs) -> CloudflareEmbedder:
         q = cfg.embedding.qwen3
-        return cls(model=q.model, dims=q.dims, instruction=q.query_instruction, batch_size=q.batch_size, **kwargs)
+        return cls(model=q.model, dims=q.dims, instruction=q.query_instruction, batch_size=q.batch_size, query_attempts=q.query_attempts,
+                   query_timeout_s=q.query_timeout_s, **kwargs)
 
     @property
     def dim(self) -> int:
         return self.dims
 
     def stats(self) -> dict:
-        return {"requests": self._requests, "estimated_tokens": self._tokens,
+        return {"requests": self._requests, "estimated_tokens": self._tokens, "query_attempts": self.query_attempts,
+                "query_failures": self.query_failures, "query_estimated_tokens": self.query_tokens,
                 "estimated_neurons": round(self._tokens * NEURONS_PER_MILLION_TOKENS / 1e6, 1)}
 
     def _path_and_headers(self) -> tuple[str, dict]:
@@ -71,7 +77,7 @@ class CloudflareEmbedder:
             raise CloudflareError(f"{ACCOUNT_VARIABLE} is not a 32-character account id")
         return f"/client/v4/accounts/{account}/ai/run/{self.name}", {"Authorization": f"Bearer {token}"}
 
-    def _post(self, body: dict, expected: int) -> Any:
+    def _post(self, body: dict, expected: int, *, query: bool = False) -> Any:
         import numpy as np
 
         path, headers = self._path_and_headers()
@@ -82,9 +88,12 @@ class CloudflareEmbedder:
 
             logging.getLogger("httpx").setLevel(logging.WARNING)  # the URL names the account
             self._client = httpx.Client(base_url=BASE_URL, timeout=120)
-        for attempt in range(1, self._max_attempts + 1):
+        attempts = self._query_attempts if query else self._max_attempts
+        extra = {"timeout": self._query_timeout_s} if query else {}  # a search must not wait as long as an indexing batch
+        for attempt in range(1, attempts + 1):
+            self.query_attempts += query
             try:
-                reply = self._client.post(path, headers=headers, json=body)
+                reply = self._client.post(path, headers=headers, json=body, **extra)
                 status = reply.status_code
             except Exception as exc:  # noqa: BLE001: a transport failure; the message may hold the account id
                 status, reason = 0, type(exc).__name__
@@ -97,15 +106,19 @@ class CloudflareEmbedder:
                     vectors = np.asarray((payload.get("result") or {}).get("data") or [], dtype=np.float32)
                     norms = np.linalg.norm(vectors, axis=1, keepdims=True) if vectors.ndim == 2 else None
                     if vectors.shape != (expected, self.dims) or not np.isfinite(vectors).all() or not (norms > 0).all():
+                        self.query_failures += query
                         raise CloudflareError(f"expected {expected} finite vectors of {self.dims} numbers, got shape {vectors.shape}")
                     self._requests += 1
                     return vectors / norms
                 reason = "; ".join(str(e.get("message", ""))[:200] for e in payload.get("errors") or []) or f"HTTP {status}"
+                self.query_failures += query
                 if "daily free allocation" in reason.lower() or "4006" in reason:
                     raise CloudflareQuotaExhausted(reason)
                 if status not in (408, 429, 500, 502, 503, 504):
                     raise CloudflareError(f"HTTP {status}: {reason}")
-            if attempt == self._max_attempts:
+            if status == 0:
+                self.query_failures += query
+            if attempt == attempts:
                 raise (CloudflareQuotaExhausted if status == 429 else CloudflareError)(f"gave up after {attempt} attempts: {reason}")
             self._sleep(min(60.0, 2.0**attempt))
         raise AssertionError("unreachable")
@@ -122,8 +135,10 @@ class CloudflareEmbedder:
         return np.concatenate(out) if out else np.zeros((0, self.dims), dtype=np.float32)
 
     def encode_query(self, text: str):
-        vector = self._post({"queries": [text], "instruction": self.instruction}, 1)[0]
-        self._tokens += estimate_token_count(f"{self.instruction} {text}")
+        vector = self._post({"queries": [text], "instruction": self.instruction}, 1, query=True)[0]
+        tokens = estimate_token_count(f"{self.instruction} {text}")
+        self._tokens += tokens
+        self.query_tokens += tokens
         return vector
 
     def encode(self, texts, show_progress_bar: bool = False, **_kwargs):

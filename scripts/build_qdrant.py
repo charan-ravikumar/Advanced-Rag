@@ -3,7 +3,9 @@ missing, and an existing collection with another layout or ingest signature is r
 
     python scripts/build_qdrant.py --target dev200_minilm   # the 200 evaluation papers; vectors COPIED from the local Chroma store (H7)
     python scripts/build_qdrant.py --target dev200_minilm --from-source   # the same collection rebuilt from the corpus (after a cluster loss)
+    python scripts/build_qdrant.py --target dev200_qwen3    # the 200 papers, Qwen3 (embedded by Cloudflare; H13 and, if adopted, serving)
     python scripts/build_qdrant.py --target full_minilm     # Qasper train + dev, MiniLM (embedded locally)
+    python scripts/build_qdrant.py --target full_minilm --stamp-only       # only record embed_model and the verified size; writes no vector
     python scripts/build_qdrant.py --target full_qwen3      # Qasper train + dev, Qwen3 (embedded by Cloudflare)
     python scripts/build_qdrant.py --target full_qwen3 --dry-run   # chunks, tokens and Cloudflare neurons; sends nothing
 
@@ -39,7 +41,7 @@ ARCHIVE_URL = "https://qasper-dataset.s3.us-west-2.amazonaws.com/qasper-train-de
 ARCHIVE_SHA256: str | None = "a28fdf966db827bcee3d873107d6b6669864fb7ca8fbf73a192f5e39191bdb5a"  # fetched 2026-11-30; 888 train + 281 dev papers
 MEMBERS = ("qasper-train-v0.3.json", "qasper-dev-v0.3.json")
 PAPER_FIELDS = ("title", "abstract", "full_text")
-TARGETS = ("dev200_minilm", "full_minilm", "full_qwen3")
+TARGETS = ("dev200_minilm", "dev200_qwen3", "full_minilm", "full_qwen3")
 VECTOR_TOLERANCE = 1e-6
 
 
@@ -174,6 +176,7 @@ def main(argv=None) -> int:
         build_qdrant_client,
         call,
         ensure_collection,
+        model_id,
     )
     from rag import sparse
     from rag.embedders import SentenceTransformerEmbedder
@@ -186,6 +189,7 @@ def main(argv=None) -> int:
     ap.add_argument("--target", required=True, choices=TARGETS)
     ap.add_argument("--from-source", action="store_true", help="dev200_minilm: chunk and embed the corpus instead of copying the Chroma store")
     ap.add_argument("--dry-run", action="store_true", help="count chunks and tokens; send nothing")
+    ap.add_argument("--stamp-only", action="store_true", help="record embed_model and the size on an existing, completely built collection")
     args = ap.parse_args(argv)
     q = cfg.store.qdrant
     name = getattr(q.collections, args.target)
@@ -193,14 +197,30 @@ def main(argv=None) -> int:
     embedder = SentenceTransformerEmbedder.from_config(cfg)  # decides the chunks (local model, no download)
     vector_embedder = None
     dims = embedder.dim
-    if args.target == "full_qwen3":
+    if args.target.endswith("qwen3"):
         from rag.cloudflare_embedder import CloudflareEmbedder
 
         vector_embedder = CloudflareEmbedder.from_config(cfg)
         dims = vector_embedder.dims
 
+    if args.stamp_only:
+        load_env()
+        client = build_qdrant_client(timeout=q.timeout_s)
+        if not call(lambda: client.collection_exists(name)):
+            print(f"collection {name} does not exist", file=sys.stderr)
+            return 1
+        store = QdrantStore(client, name, batch_size=q.upsert_batch_size)
+        store.stamp_embed_model(model_id(vector_embedder or embedder))
+        count, lexical_count = store.count(), QdrantLexicalIndex(store).count()
+        if count != lexical_count:
+            print(f"{count} points but {lexical_count} with a sparse vector: not marked", file=sys.stderr)
+            return 1
+        store.mark_verified(count)
+        print(f"{name}: embed_model={store.get_embed_model()} on {count} points")
+        return 0
+
     source_info: dict
-    if args.target == "dev200_minilm":
+    if args.target.startswith("dev200"):
         corpus = json.loads(DEV200_CORPUS.read_text(encoding="utf-8"))
         source_info = {"path": DEV200_CORPUS.relative_to(ROOT).as_posix(), "sha256": file_sha256(DEV200_CORPUS)}
     else:
@@ -226,7 +246,7 @@ def main(argv=None) -> int:
     client = build_qdrant_client(timeout=q.timeout_s)
     created = ensure_collection(client, name, dims=dims, avglen=avglen, hnsw_m=q.hnsw_m, hnsw_ef_construct=q.hnsw_ef_construction,
                                 int8=q.int8_quantization)
-    store = QdrantStore(client, name, batch_size=q.upsert_batch_size, ef_search=q.hnsw_ef_search)
+    store = QdrantStore(client, name, batch_size=q.upsert_batch_size, ef_search=q.hnsw_ef_search, embed_model=model_id(vector_embedder or embedder))
     lexical = QdrantLexicalIndex(store)
     copy = args.target == "dev200_minilm" and not args.from_source
     report: dict = {"mode": "copy from the local Chroma store" if copy else "chunk and embed the source"}
@@ -249,6 +269,8 @@ def main(argv=None) -> int:
                                      store_location="qdrant", corpus_path=source_info.get("path") or source_info.get("url"),
                                      dataset_sha256=source_info["sha256"], code_fingerprint=code_fingerprint())
             report |= {k: manifest[k] for k in ("ingest_signature", "docs", "chunks", "verification")}
+        store.stamp_embed_model(store.embed_model)
+        store.mark_verified(store.count())
         complete = True
     except QuotaExhausted as exc:
         report["stopped"] = f"{type(exc).__name__}: {str(exc)[:300]}"

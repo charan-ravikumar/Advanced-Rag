@@ -11,8 +11,8 @@ digraph G {
   subgraph cluster_offline { label="offline (run by scripts)"; style=dashed; color="#999999"; fontsize=10;
     ingest [label="Ingest\\n(Qasper papers)"]; chunk [label="Chunk\\n(offsets kept)"]; evalrun [label="Evaluation runs\\n(retrieval, generation, RAGAS)", fillcolor="#f6f0e4"];
     ingest -> chunk; }
-  subgraph cluster_index { label="local index"; style=dashed; color="#999999"; fontsize=10;
-    vec [label="Chroma\\n(vectors, MiniLM)"]; fts [label="SQLite FTS5\\n(lexical BM25)"]; }
+  subgraph cluster_index { label="served index (Qdrant Cloud)"; style=dashed; color="#999999"; fontsize=10;
+    vec [label="Qdrant vectors\\n(MiniLM)"]; fts [label="Qdrant sparse vectors\\n(lexical BM25)"]; }
   chunk -> vec; chunk -> fts;
   q [label="Question\\n(validated, guarded)", fillcolor="#e6f4ea"];
   retrieve [label="Retrieve\\n(vector + lexical)"]; fuse [label="Fuse\\n(RRF)"]; rerank [label="Rerank\\n(optional)", style="rounded,dashed,filled"]; ctx [label="Context\\n(top passages, labelled S1..)"];
@@ -26,6 +26,8 @@ digraph G {
 
 LIMITATIONS = (
     "Text evidence only: tables and figures are not indexed, so questions whose answer is in a table are not served well.",
+    "The published retrieval numbers were measured on a local Chroma and SQLite FTS5 index, not on the Qdrant index that is served; the served index was not evaluated on the test split.",
+    "Search needs the Qdrant Cloud cluster: when it cannot be reached, nothing can be retrieved or answered.",
     "English NLP papers from one dataset (Qasper). The system has not been tried on other domains or languages.",
     "Answers are not streamed: the whole answer arrives at once, and a daily budget applies (see the sidebar).",
     "Searching all papers is much weaker than searching one paper (see the Evaluation tab).",
@@ -34,6 +36,7 @@ LIMITATIONS = (
 )
 
 PRIVACY = (
+    "Your question's search terms and embedding are sent to Qdrant Cloud, which holds the public paper passages, to find the relevant ones.",
     "Your question and the retrieved public paper passages are sent to Snowflake, which runs the language model (Claude), to generate the answer.",
     "Traces are sent to Langfuse in **masked** form: a shortened question and answer with links, e-mail addresses and long numbers removed, and no passage text. "
     "Optional feedback comments are masked the same way.",
@@ -61,7 +64,11 @@ def decisions(results: dict | None) -> list[str]:
         c = cmp_["D vs G"]
         out.append(f"**The reranker helps but is off by default:** nDCG@10 {-c['diff']:+.3f} with a 95% interval of [{-c['ci_high']:+.3f}, {-c['ci_low']:+.3f}] "
                    f"({'significant' if c['holm_significant'] else 'not significant'}), at a large latency cost on this machine's CPU (see the sidebar and the Evaluation tab).")
-    out.append("**A lexical index in SQLite FTS5 instead of an in-memory index**, so the index persists, is verified against the vector store at start-up and survives restarts.")
+    out.append("**Negative result: the served index is on Qdrant Cloud although it was not shown to be as good.** In a pre-registered comparison on the development split it did not "
+               "pass against the local Chroma + SQLite FTS5 index that the published retrieval numbers were measured on; it was chosen so that nothing has to be stored locally. "
+               "Its size and embedding model are checked at start-up.")
+    out.append("**Negative result: a larger embedding model served over the network (Qwen3) was not adopted:** it did not pass the pre-registered quality and latency rule, so "
+               "questions are embedded in process with MiniLM.")
     out.append("**Answers are validated, not trusted:** the model must fill a JSON schema (claims, each with the passages it relies on and a word-for-word quote from each); "
                "the code checks every cited passage against the ones that were sent and looks every quote up in its passage; the model may abstain; if the "
                "provider fails the app shows the retrieved passages instead of an error. A quote that is found shows the words are there, not that the passage supports the claim.")

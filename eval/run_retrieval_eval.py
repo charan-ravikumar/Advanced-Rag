@@ -385,23 +385,37 @@ def library_versions() -> dict:
 
 # ---- main ----------------------------------------------------------------------------------------
 
-def build_real_components(keys: set[str]):
-    """Real local stores + real embedders. Imported lazily so tests stay light.
+def build_real_components(keys: set[str], backend: str | None = None):
+    """Real stores + real embedders. Imported lazily so tests stay light.
 
-    A key is a strategy (MiniLM vectors from the local HuggingFace cache only).
+    A key is a strategy (MiniLM vectors from the local HuggingFace cache only). ``backend``: ``chroma`` or ``qdrant``; default the configured
+    one (``db/serving.py``). Qdrant holds the recursive MiniLM chunks only (collection ``dev200_minilm``).
     """
     from config import cfg
+    from db import serving
     from db.store import build_store
     from rag.embedders import SentenceTransformerEmbedder
     from rag.lexical import SqliteFtsIndex, lexical_index_path
     from rag.retriever import Retriever
 
+    backend = backend or serving.backend(cfg)
     embedder = SentenceTransformerEmbedder.from_config(cfg)
     comps = {}
     for key in sorted(keys):
-        strategy, _, backend = key.partition("@")
-        if backend:
-            raise SystemExit(f"REFUSED: unknown vector backend {backend!r}")
+        strategy, _, suffix = key.partition("@")
+        if suffix:
+            raise SystemExit(f"REFUSED: unknown vector backend {suffix!r}")
+        elif backend == "qdrant":
+            if strategy != "recursive":
+                raise SystemExit(f"REFUSED: Qdrant holds no {strategy!r} collection; set ADVRAG_STORE=chroma for this arm")
+            from db.qdrant import QdrantLexicalIndex, QdrantStore, build_qdrant_client
+            from rag_core.env import load_env
+
+            load_env()
+            q = cfg.store.qdrant
+            vec_embedder = embedder
+            store = QdrantStore(build_qdrant_client(timeout=q.timeout_s), q.collections.dev200_minilm, ef_search=q.hnsw_ef_search)
+            lex = QdrantLexicalIndex(store)
         else:
             vec_embedder = embedder
             store = build_store(cfg, strategy)
