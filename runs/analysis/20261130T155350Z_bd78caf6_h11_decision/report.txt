@@ -1,0 +1,30 @@
+H11-lite (DEV/EXPLORATORY, pre-registered). S = claude-sonnet-5-5 (saved run), H = claude-haiku-5-5 (mean/pool of two repeats).
+Serve H only if: Answer-F1 CI lower bound > -0.03, unsupported-claim rate CI upper bound < +0.03, and H's cost per verified correct answer is lower.
+
+[primary]
+answer_f1                          S 0.36793  H 0.34544  H-S -0.02249  95% CI [-0.05632, +0.00821]  n=174 papers=71  -> FAIL
+unsupported_claim_rate             S 0.05680  H 0.05742  H-S +0.00063  95% CI [-0.02541, +0.02561]  n=165 papers=72  -> PASS
+cost_per_verified_correct_usd      S 0.01086  H 0.00085  H-S -0.01001  95% CI [-0.01192, -0.00858]  n=193 papers=72  -> PASS
+
+DECISION: keep Sonnet.
+Holm sensitivity on the two one-sided non-inferiority p-values: agrees.
+
+[secondary, descriptive; two-sided p-values, Holm over this block]
+judged_correct_short               S 0.50000  H 0.42241  H-S -0.07759  95% CI [-0.12717, -0.03072]  n=174 papers=71  Holm yes
+abstention_recall_short            S 0.73684  H 0.63158  H-S -0.10526  95% CI [-0.26471, +0.00000]  n=19 papers=15  Holm no
+abstention_recall_long             S 0.68421  H 0.57895  H-S -0.10526  95% CI [-0.23333, +0.00000]  n=19 papers=15  Holm no
+false_abstention_rate_short        S 0.18966  H 0.20115  H-S +0.01149  95% CI [-0.04255, +0.06587]  n=174 papers=71  Holm no
+false_abstention_rate_long         S 0.15517  H 0.15517  H-S +0.00000  95% CI [-0.04121, +0.04372]  n=174 papers=71  Holm no
+json_validity_long                 S 1.00000  H 1.00000  H-S +0.00000  95% CI [+0.00000, +0.00000]  n=193 papers=72  Holm no
+latency_p95_ms_short               S 3501.61536  H 3232.50215  H-S -269.11322  95% CI [-922.48988, +913.91438]  n=50 papers=44  Holm no
+latency_p95_ms_long                S 7209.91490  H 7530.50626  H-S +320.59136  95% CI [-2323.25854, +2032.29574]  n=50 papers=44  Holm no
+
+[descriptive]
+long_cost_per_answer_usd           S 0.00989  H 0.00057  H-S -0.00932  95% CI [-0.00965, -0.00897]  n=193 papers=72
+h1 answer_f1                       S 0.36793  H 0.34193  H-S -0.02600  95% CI [-0.06178, +0.00693]  n=174 papers=71
+h1 unsupported_claim_rate          S 0.05680  H 0.05240  H-S -0.00439  95% CI [-0.02905, +0.02159]  n=163 papers=72
+h1 cost_per_verified_correct_usd   S 0.01086  H 0.00089  H-S -0.00997  95% CI [-0.01187, -0.00854]  n=193 papers=72
+h2 answer_f1                       S 0.36793  H 0.34896  H-S -0.01897  95% CI [-0.05523, +0.01457]  n=174 papers=71
+h2 unsupported_claim_rate          S 0.05680  H 0.06237  H-S +0.00557  95% CI [-0.02450, +0.03440]  n=162 papers=71
+h2 cost_per_verified_correct_usd   S 0.01086  H 0.00081  H-S -0.01005  95% CI [-0.01197, -0.00861]  n=193 papers=72
+H replies that needed a retry: 0; counted as invalid because they never succeeded: 0

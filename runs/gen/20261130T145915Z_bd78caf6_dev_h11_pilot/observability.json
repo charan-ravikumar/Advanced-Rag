@@ -1,0 +1,64 @@
+{
+  "query_tag": "advrag-eval/h11-pilot",
+  "statements": 4,
+  "by_model": {
+    "claude-haiku-5-5": {
+      "statements": 2,
+      "rows": 20,
+      "null_rows": 0,
+      "failed_statements": 0,
+      "statement_seconds": 31.686,
+      "tokens": {
+        "completion_tokens": 8874,
+        "prompt_tokens": 37916,
+        "total_tokens": 46790
+      }
+    },
+    "gemini-4-argon": {
+      "statements": 2,
+      "rows": 17,
+      "null_rows": 0,
+      "failed_statements": 0,
+      "statement_seconds": 119.519,
+      "tokens": {
+        "completion_tokens": 885,
+        "prompt_tokens": 15168,
+        "total_tokens": 16053
+      }
+    }
+  },
+  "errors": {},
+  "by_arm": {
+    "B1_long": {
+      "answers": 10,
+      "prompt_tokens": 22158,
+      "completion_tokens": 6583,
+      "generator_cost_usd": 0.00660876,
+      "judge_cost_usd": 0.0391632,
+      "from_cache": 0,
+      "invalid_replies": 0,
+      "finish_reasons": {
+        "stop": 10
+      }
+    },
+    "B1_short": {
+      "answers": 10,
+      "prompt_tokens": 15758,
+      "completion_tokens": 2291,
+      "generator_cost_usd": 0.0032655600000000007,
+      "judge_cost_usd": 0.00786,
+      "from_cache": 0,
+      "invalid_replies": 0,
+      "finish_reasons": {
+        "stop": 10
+      }
+    }
+  },
+  "cost_usd": {
+    "generator": 0.009874319999999999,
+    "judge": 0.0470232,
+    "total": 0.05689752,
+    "note": "from reported token usage and generation.prices; failed attempts and warehouse compute are not included"
+  },
+  "langfuse": null
+}
