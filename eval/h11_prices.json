@@ -1,0 +1,27 @@
+{
+  "source": "https://www.snowflake.com/legal-files/CreditConsumptionTable.pdf",
+  "table_effective": "November 20, 2026",
+  "retrieved": "2026-11-30",
+  "pdf_sha256": "2cf0eb8ebf39205061410cf5e904e6ff70baaa98447aed34d148d8c999d9d3eb",
+  "extracted_with": "macOS PDFKit; parsed by scripts/fetch_prices.py (Table 6(a), AI_COMPLETE rows)",
+  "usd_per_ai_credit": 2.0,
+  "routing": "global",
+  "note": "USD per million tokens; warehouse compute not included",
+  "prices": {
+    "claude-sonnet-5-5": {
+      "input": 2.4,
+      "output": 12.0,
+      "cached_input": 0.12
+    },
+    "claude-haiku-5-5": {
+      "input": 0.12,
+      "output": 0.6,
+      "cached_input": 0.012
+    },
+    "gemini-4-argon": {
+      "input": 2.4,
+      "output": 12.0,
+      "cached_input": 0.12
+    }
+  }
+}
