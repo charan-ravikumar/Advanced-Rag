@@ -164,7 +164,7 @@ The suite is hermetic: it blocks non-loopback network access and `chromadb.Cloud
 
 ## Continuous integration
 
-Every push and pull request runs [ci.yml](.github/workflows/ci.yml): ruff, mypy on `rag_core`, the fast test subset (slow and model tests are skipped), a Docker build with a smoke test that indexes five papers and requires `GET /v1/ready` to report ready, and `pip-audit` on the runtime lock. Advisories that are ignored are listed with their reasons in [pip-audit-ignore.txt](.github/pip-audit-ignore.txt). The badge does not cover answer quality: no model is called. CI also rebuilds [runs/index.jsonl](runs/index.jsonl), one row per saved run (code fingerprint, config hash, split, metrics), and fails if the committed file is out of date; after adding a run, run `python scripts/runs_index.py`.
+Every push and pull request runs [ci.yml](.github/workflows/ci.yml): ruff, mypy on `rag_core`, the fast test subset (slow and model tests are skipped), the Postgres integration tests against service containers, a Docker build with a smoke test that indexes five papers and requires `GET /v1/ready` to report ready, and `pip-audit` on the runtime lock. Advisories that are ignored are listed with their reasons in [pip-audit-ignore.txt](.github/pip-audit-ignore.txt). The badge does not cover answer quality: no model is called. CI also rebuilds [runs/index.jsonl](runs/index.jsonl), one row per saved run (code fingerprint, config hash, split, metrics), and fails if the committed file is out of date; after adding a run, run `python scripts/runs_index.py`.
 
 ## Docker
 
@@ -185,6 +185,24 @@ docker compose down        # stop (the index stays in the volume)
 - Ports are published on `127.0.0.1` only (`API_PORT`, `UI_PORT` change them).
 - An index built on the host cannot be reused: ingest manifests record the store location, and the API checks it.
 
+## Postgres store (optional)
+
+[db/postgres.py](db/postgres.py) puts Postgres behind the same `VectorStore` and `LexicalIndex` protocols as Chroma and FTS5: pgvector with an HNSW index for dense search, and either ParadeDB's `pg_search` (BM25) or Postgres full-text search (`ts_rank_cd`) for keywords. The app still serves Chroma and FTS5. Only a server on this machine is accepted.
+
+```bash
+docker compose --env-file /dev/null -f compose.postgres.yaml up -d --wait          # 127.0.0.1:5433, data in a volume
+CHROMA_LOCAL_PATH=<store> python scripts/copy_store_to_postgres.py                 # same chunks and vectors; embeds nothing
+
+# integration tests against two throwaway containers (5434: pgvector, 5435: ParadeDB)
+docker compose --env-file /dev/null -f compose.postgres.yaml --profile test up -d --wait
+ADVRAG_TEST_PG_DSN="host=127.0.0.1 port=5434 dbname=advrag user=postgres" \
+ADVRAG_TEST_PARADEDB_DSN="host=127.0.0.1 port=5435 dbname=advrag user=postgres" pytest tests/integration -q -rs
+```
+
+The comparison of the two stores is pre-registered in [eval/PREREGISTRATION_h7.md](eval/PREREGISTRATION_h7.md) and runs on the development split only.
+
+[scripts/reindex_gemini.py](scripts/reindex_gemini.py) writes the same chunks with Gemini Embedding 2 vectors into separate Postgres tables, within the quota set in `config.yaml` (`embedding.gemini`). It sends the public corpus text to the Gemini API and needs `GEMINI_API_KEY`. Run it with `--dry-run` first; if the daily quota runs out it saves its progress and a rerun resumes.
+
 ## Repository map
 
 | Path | What it holds |
@@ -192,11 +210,11 @@ docker compose down        # stop (the index stays in the volume)
 | [rag/](rag) | chunking, embedders, lexical (FTS5) index, fusion, retriever, reranker, ingestion |
 | [rag_core/](rag_core) | answer path: service, gateway, prompts, structured claims, cache, tracing (OpenTelemetry) |
 | [api/](api) | FastAPI service (SSE streaming, schemas, rate limits) and its Python client |
-| [db/](db) | local Chroma store wrapper |
+| [db/](db) | local Chroma store wrapper and the Postgres store |
 | [app/](app) | Streamlit app (a client of the API) |
 | [eval/](eval) | pre-registration, runners, metrics, paired comparison, datasets and the split |
 | [scripts/](scripts) | ingestion, lexical index build, artifact builder, diagnostics |
-| [tests/](tests) | unit and property tests |
+| [tests/](tests) | unit and property tests, Postgres integration tests |
 | [docs/](docs) | the claims log and working notes |
 | [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) | decision log: why each choice was made and what it costs |
 

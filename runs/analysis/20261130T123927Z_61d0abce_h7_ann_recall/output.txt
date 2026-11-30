@@ -1,0 +1,4 @@
+k= 20 chroma   n=174 mean recall vs exact=0.9730 min=0.70 queries below 1.0: 66
+k= 20 pgvector n=174 mean recall vs exact=0.9845 min=0.80 queries below 1.0: 40
+k=100 chroma   n=174 mean recall vs exact=0.9195 min=0.63 queries below 1.0: 166
+k=100 pgvector n=174 mean recall vs exact=0.9541 min=0.83 queries below 1.0: 154

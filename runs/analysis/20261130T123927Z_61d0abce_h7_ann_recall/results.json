@@ -1,0 +1,39 @@
+{
+  "created_utc": "2026-11-30T12:39:46.373012+00:00",
+  "code_fingerprint": "61d0abce87e69518b24c50151d4b29025197eb7b868f14ed28fc298d4255b51f",
+  "split": "dev",
+  "label": "DESCRIPTIVE, not part of the H7 rule: unfiltered vector search of each store against exact cosine over the same vectors",
+  "source_runs": [
+    "runs/eval/20261130T123710Z_61d0abce_dev_corpus"
+  ],
+  "stores": {
+    "chroma": {
+      "recall_at_20": {
+        "n": 174,
+        "mean": 0.973,
+        "min": 0.7,
+        "queries_below_1": 66
+      },
+      "recall_at_100": {
+        "n": 174,
+        "mean": 0.9195,
+        "min": 0.63,
+        "queries_below_1": 166
+      }
+    },
+    "pgvector": {
+      "recall_at_20": {
+        "n": 174,
+        "mean": 0.9845,
+        "min": 0.8,
+        "queries_below_1": 40
+      },
+      "recall_at_100": {
+        "n": 174,
+        "mean": 0.9541,
+        "min": 0.83,
+        "queries_below_1": 154
+      }
+    }
+  }
+}

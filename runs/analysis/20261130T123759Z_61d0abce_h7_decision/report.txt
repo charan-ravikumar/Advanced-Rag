@@ -1,0 +1,36 @@
+H7 (DEV, pre-registered). Pass rule: lower CI bound > -0.02 on nDCG@10 (paper) AND Recall@50 (corpus).
+Paper-clustered paired bootstrap.
+
+[primary]
+pg_bm25 - chroma   nDCG@10           n=174 papers= 71  0.4884 vs 0.5001  diff -0.0118  95.0% CI [-0.0231, -0.0020]
+pg_bm25 - chroma   Recall@50         n=174 papers= 71  0.3914 vs 0.3827  diff +0.0086  95.0% CI [+0.0000, +0.0229]
+  -> pg_bm25: FAIL
+pg_tsv - chroma    nDCG@10           n=174 papers= 71  0.5095 vs 0.5001  diff +0.0093  95.0% CI [-0.0155, +0.0343]
+pg_tsv - chroma    Recall@50         n=174 papers= 71  0.3639 vs 0.3827  diff -0.0188  95.0% CI [-0.0545, +0.0164]
+  -> pg_tsv: FAIL
+pg_bm25 - pg_tsv   nDCG@10           n=174 papers= 71  0.4884 vs 0.5095  diff -0.0211  95.0% CI [-0.0465, +0.0048]
+pg_bm25 - pg_tsv   Recall@50         n=174 papers= 71  0.3914 vs 0.3639  diff +0.0274  95.0% CI [-0.0045, +0.0609]
+  H7 NOT SUPPORTED; chosen store: chroma
+
+[sensitivity]
+pg_bm25 - chroma   nDCG@10           n=174 papers= 71  0.4884 vs 0.5001  diff -0.0118  97.5% CI [-0.0249, -0.0005]
+pg_bm25 - chroma   Recall@50         n=174 papers= 71  0.3914 vs 0.3827  diff +0.0086  97.5% CI [+0.0000, +0.0257]
+  -> pg_bm25: FAIL
+pg_tsv - chroma    nDCG@10           n=174 papers= 71  0.5095 vs 0.5001  diff +0.0093  97.5% CI [-0.0185, +0.0377]
+pg_tsv - chroma    Recall@50         n=174 papers= 71  0.3639 vs 0.3827  diff -0.0188  97.5% CI [-0.0592, +0.0208]
+  -> pg_tsv: FAIL
+pg_bm25 - pg_tsv   nDCG@10           n=174 papers= 71  0.4884 vs 0.5095  diff -0.0211  97.5% CI [-0.0506, +0.0078]
+pg_bm25 - pg_tsv   Recall@50         n=174 papers= 71  0.3914 vs 0.3639  diff +0.0274  97.5% CI [-0.0090, +0.0652]
+  H7 NOT SUPPORTED; chosen store: chroma
+
+[secondary, descriptive only]
+pg_bm25 - chroma   MRR               n=174 papers= 71  0.4588 vs 0.4804  diff -0.0216  95.0% CI [-0.0400, -0.0059]
+pg_tsv - chroma    MRR               n=174 papers= 71  0.4941 vs 0.4804  diff +0.0137  95.0% CI [-0.0233, +0.0507]
+pg_bm25 - chroma   HitRate@5         n=174 papers= 71  0.6494 vs 0.6552  diff -0.0057  95.0% CI [-0.0301, +0.0188]
+pg_tsv - chroma    HitRate@5         n=174 papers= 71  0.7126 vs 0.6552  diff +0.0575  95.0% CI [+0.0158, +0.1017]
+pg_bm25 - chroma   EvidenceRecall@10 n=174 papers= 71  0.7649 vs 0.7721  diff -0.0072  95.0% CI [-0.0323, +0.0153]
+pg_tsv - chroma    EvidenceRecall@10 n=174 papers= 71  0.7864 vs 0.7721  diff +0.0144  95.0% CI [-0.0110, +0.0443]
+pg_bm25 - chroma   nDCG@10           n=174 papers= 71  0.1260 vs 0.1225  diff +0.0036  95.0% CI [-0.0059, +0.0150]
+pg_tsv - chroma    nDCG@10           n=174 papers= 71  0.1242 vs 0.1225  diff +0.0017  95.0% CI [-0.0166, +0.0202]
+pg_bm25 - chroma   DocHit@10         n=174 papers= 71  0.5345 vs 0.5000  diff +0.0345  95.0% CI [+0.0064, +0.0686]
+pg_tsv - chroma    DocHit@10         n=174 papers= 71  0.5000 vs 0.5000  diff +0.0000  95.0% CI [-0.0578, +0.0592]
