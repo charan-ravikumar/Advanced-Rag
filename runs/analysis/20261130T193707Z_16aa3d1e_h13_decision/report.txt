@@ -1,0 +1,17 @@
+H13 (DEV, pre-registered). Adopt Qwen3 only if qwen3 - minilm is positive and Holm-significant on nDCG@10 (paper) AND Recall@50 (corpus), and its p95 total retrieval time is at most 1500 ms.
+
+qwen3 - minilm     nDCG@10           n=174 papers= 71  0.4695 vs 0.4859  diff -0.0164  95.0% CI [-0.0489, +0.0172]  p=0.3167 Holm no  -> FAIL
+qwen3 - minilm     Recall@50         n=174 papers= 71  0.3946 vs 0.3762  diff +0.0184  95.0% CI [-0.0173, +0.0560]  p=0.3199 Holm no  -> FAIL
+minilm  embed p50 32.0 p95 63.1 ms | total p50 614.8 p95 765.6 ms | keyword fallbacks 0/174
+qwen3   embed p50 410.7 p95 931.2 ms | total p50 1014.0 p95 1552.5 ms | keyword fallbacks 0/174
+latency limit: EXCEEDED
+Cloudflare query calls: 0 of 525 attempts failed; estimated 0.000654879761904762 USD per 1,000 queries
+
+DECISION: keep MiniLM.
+
+[secondary, descriptive only]
+qwen3 - minilm     MRR               n=174 papers= 71  0.4334 vs 0.4563  diff -0.0229  95.0% CI [-0.0683, +0.0216]
+qwen3 - minilm     HitRate@5         n=174 papers= 71  0.6437 vs 0.6494  diff -0.0057  95.0% CI [-0.0667, +0.0535]
+qwen3 - minilm     EvidenceRecall@10 n=174 papers= 71  0.7671 vs 0.7582  diff +0.0090  95.0% CI [-0.0306, +0.0488]
+qwen3 - minilm     nDCG@10           n=174 papers= 71  0.1366 vs 0.1311  diff +0.0055  95.0% CI [-0.0242, +0.0332]
+qwen3 - minilm     DocHit@10         n=174 papers= 71  0.5632 vs 0.5402  diff +0.0230  95.0% CI [-0.0235, +0.0710]
