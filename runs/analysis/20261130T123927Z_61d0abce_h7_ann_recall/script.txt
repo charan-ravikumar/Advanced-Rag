@@ -1,0 +1,32 @@
+"""Descriptive check (not part of H7): recall of each store's unfiltered vector leg against exact cosine search, dev questions only."""
+import json, sys
+import numpy as np
+sys.path.insert(0, ".")
+from config import cfg
+from db.postgres import build_postgres_store
+from db.store import build_store
+from rag.embedders import SentenceTransformerEmbedder
+from rag.store_copy import read_store
+
+emb = SentenceTransformerEmbedder.from_config(cfg)
+chroma = build_store(cfg, "recursive")
+pg, _ = build_postgres_store(cfg, "recursive", dims=emb.dim)
+chunks, vectors = read_store(chroma)
+ids = [c.chunk_id for c in chunks]
+M = np.stack([vectors[i] for i in ids]); M /= np.linalg.norm(M, axis=1, keepdims=True)
+golden = json.load(open("eval/datasets/qasper_dev/golden_set_v2.json"))
+dev = set(json.load(open("eval/datasets/qasper_dev/split.json"))["dev"])
+qs = [q for q in golden["questions"] if q["id"] in dev and q["answerable"]]
+for k in (20, 100):
+    rec = {"chroma": [], "pgvector": []}
+    for q in qs:
+        v = np.asarray(emb.encode_query(q["question"]), dtype=np.float32)
+        sims = M @ (v / np.linalg.norm(v))
+        cut = np.sort(sims)[-k] - 1e-6  # ties at the cut-off count as correct
+        truth = {ids[i] for i in np.where(sims >= cut)[0]}
+        for name, store in (("chroma", chroma), ("pgvector", pg)):
+            got = [r["chunk_id"] for r in store.query(v, k=k)]
+            rec[name].append(len(set(got) & truth) / k)
+    for name, r in rec.items():
+        print(f"k={k:>3} {name:8} n={len(r)} mean recall vs exact={np.mean(r):.4f} min={min(r):.2f} queries below 1.0: {sum(x < 1 for x in r)}")
+pg.pool.close()
