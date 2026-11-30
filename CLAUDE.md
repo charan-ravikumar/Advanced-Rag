@@ -6,13 +6,16 @@
    `chromadb.PersistentClient` under `%LOCALAPPDATA%\advrag\chroma` (outside
    OneDrive; opened by `db.store.build_store(cfg, strategy)`, one collection per
    chunking strategy). The store has no "clear collection" method on purpose.
+   Exception (owner, 2026-11-30): Qdrant Cloud, through `db/qdrant.py` only (rule 32). It is not the evaluation or
+   serving store (H7-Qdrant did not pass).
 2. **Packages.** Public PyPI is allowed. Install into a virtualenv, never the
    system Python, and use the pinned versions in the lock files. Do not change
    global pip configuration. Ask the owner before adding or upgrading a
    dependency. If a package is unavailable, stop and tell the owner.
 3. **No data leaves the machine** (exceptions: public Qasper questions and paper
    text may go to Snowflake Cortex and Langfuse; approved for Snowflake on
-   2026-11-30). Do not send repo code or any non-public data
+   2026-11-30; public Qasper train and dev paper text, chunks and questions may go to Qdrant Cloud and to
+   Cloudflare Workers AI, approved 2026-11-30; never the official test set). Do not send repo code or any non-public data
    to external services. Public dataset downloads are fine.
 4. **Small steps, verified.** Work in small steps. After each step run the
    tests and show the output. Never claim something works without running it.
@@ -352,7 +355,7 @@
     `--env-file /dev/null` for tests that must not contact Snowflake or Langfuse. Do not remove the
     `advrag_data` volume (`down -v`) without asking. `tests/unit/test_docker_files.py` pins these rules.
 30. **CI (`.github/workflows/ci.yml`).** Jobs: `ruff check .`, `mypy` (rag_core, `[tool.mypy]`), `pytest --fast`,
-    Docker build plus `scripts/ci_smoke.sh` (`/v1/ready`), `pip-audit` on `requirements.lock`. Keep all green; tool
+    Docker build plus `scripts/ci_smoke.sh` (`/v1/ready`), `pip-audit` on `requirements.lock`. Two more jobs run the integration tests against service containers (Postgres, Qdrant). Keep all green; tool
     pins are in `requirements-ci.txt`. Never silence a failure with a blanket ignore. A new `--ignore-vuln` id goes
     in `.github/pip-audit-ignore.txt` with its reason and needs the owner's approval. The chromadb ids there hold
     only while no Chroma server or HttpClient is used. `scripts/ci_fetch_model.py` downloads a model and runs ONLY in
@@ -367,3 +370,12 @@
     CI (a step of the `ruff` job) runs `--check`, which also fails if README.md or `docs/CLAIMS_LOG.md` name a run
     folder that does not exist. Being in the index does not make a number publishable: rules 5, 16 and 26 still apply
     (it holds dev and EXPLORATORY numbers).
+32. **Qdrant Cloud (`db/qdrant.py`, `docs/runbook_qdrant.md`).** One free cluster; URL and key only from
+    `QDRANT_CLUSTER_ENDPOINT` / `QDRANT_API_KEY` (never printed); only `*.cloud.qdrant.io` over https or a local server is
+    accepted. One collection per corpus and embedder (`store.qdrant.collections`); point = dense vector + `bm25` sparse
+    vector (IDF modifier, weights from `rag/sparse.py`) + payload; fusion stays in `rag/retriever.py`. Never delete or
+    replace a cloud collection (no code does). Build or rebuild with `scripts/build_qdrant.py` (idempotent, resumable).
+    Qwen3 comes from Cloudflare (`rag/cloudflare_embedder.py`, 10,000 free neurons a day).
+    `.github/workflows/qdrant-ping.yml` searches every collection every 2 days. **H7-Qdrant** (`eval/PREREGISTRATION_h7_qdrant.md`,
+    never edit) did not pass on dev: Chroma + FTS5 stays the evaluation and serving store; switching needs the owner's
+    decision. Tests: in-memory Qdrant everywhere; a server only in CI (`ADVRAG_TEST_QDRANT_URL`).
