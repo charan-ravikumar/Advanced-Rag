@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from rag.concurrency import RetrievalExecutors, Stage, run_chain
-from rag.embedders import embed_query
+from rag.embedders import EmbeddingUnavailable, embed_query
 from rag.fusion import fuse_rrf, naive_interleave
 
 MODES = ("hybrid", "vector", "lexical")
@@ -66,6 +66,7 @@ class RetrievalResult:
     reranked: bool = False
     params: dict = field(default_factory=dict)
     routed_doc_ids: list[str] | None = None  # set by retrieve_routed: the papers stage 2 was restricted to
+    lexical_only: bool = False  # hybrid search without its vector leg: the embedder was unavailable
 
 
 class Retriever:
@@ -187,7 +188,20 @@ class Retriever:
 
             return run
 
+        unavailable: list[str] = []  # set when the embedder could not answer
+
+        def embed(_: Any) -> Any:
+            try:
+                return embed_query(self.embedder, query)
+            except EmbeddingUnavailable as exc:
+                if mode != "hybrid":  # nothing to fall back to
+                    raise
+                unavailable.append(type(exc).__name__)
+                return None
+
         def vector_search(query_vec: Any) -> list[tuple]:
+            if unavailable:
+                return []
             where = None if doc_ids is None else {"doc_id": {"$in": doc_ids}}
             raw = self.store.query(query_vec, k=candidate_k, where=where)
             raw.sort(key=lambda r: (r["distance"], r["chunk_id"]))  # deterministic on equal distance
@@ -200,7 +214,7 @@ class Retriever:
 
         search_legs: dict[str, list[Stage]] = {}
         if mode in ("hybrid", "vector"):
-            search_legs["vector"] = [("embed", timed("embed", lambda _: embed_query(self.embedder, query))),
+            search_legs["vector"] = [("embed", timed("embed", embed)),
                                      ("db", timed("vector", vector_search))]
         if mode in ("hybrid", "lexical"):
             search_legs["lexical"] = [("db", timed("lexical", lambda _: self.lexical.search(query, candidate_k, doc_ids=doc_ids)))]
@@ -271,7 +285,7 @@ class Retriever:
         ]
         lat["total"] = (time.perf_counter() - t_total) * 1000
         return RetrievalResult(query, mode, fusion if mode == "hybrid" else None, hits, lat,
-                               fused_candidates, bool(rerank_scores), params)
+                               fused_candidates, bool(rerank_scores), params, lexical_only=bool(unavailable))
 
     def retrieve_routed(self, query: str, router, *, route_m: int, **kwargs) -> RetrievalResult:
         """Two-stage retrieval for "search all papers": (1) ``router.route(query, route_m)`` picks the top papers from a

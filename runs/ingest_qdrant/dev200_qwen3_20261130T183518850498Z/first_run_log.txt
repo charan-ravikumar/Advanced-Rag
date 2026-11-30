@@ -1,0 +1,25 @@
+======================== 35 passed, 1 warning in 2.72s =========================
+W1130 23:43:42.490000 92418 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+{
+  "path": "eval/datasets/qasper_dev/corpus.json",
+  "sha256": "e6c4f1f94a58460bc4b7116ba1d182e5deeda01fc944de69c3a84387d0905422",
+  "papers": 200,
+  "chunks": 7255,
+  "bm25_avglen": 106.30144727773948,
+  "term_id_collisions": 0
+}
+Traceback (most recent call last):
+  File "/Users/charanravikumar/Desktop/Others/Code/R-1, Advanced Rag/scripts/build_qdrant.py", line 304, in <module>
+  File "/Users/charanravikumar/Desktop/Others/Code/R-1, Advanced Rag/scripts/build_qdrant.py", line 276, in main
+    report["stopped"] = f"{type(exc).__name__}: {str(exc)[:300]}"
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/charanravikumar/Desktop/Others/Code/R-1, Advanced Rag/db/qdrant.py", line 207, in stamp_embed_model
+  File "/Users/charanravikumar/Desktop/Others/Code/R-1, Advanced Rag/db/qdrant.py", line 252, in count_where
+    yield from points
+       ^^^^^^^^^^^^^^
+  File "/Users/charanravikumar/Desktop/Others/Code/R-1, Advanced Rag/db/qdrant.py", line 92, in call
+    reason, retry = type(exc.source).__name__ if getattr(exc, "source", None) else "transport failure", True
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+db.qdrant.QdrantStoreError: Qdrant request failed (HTTP 400: {"status":{"error":"Bad request: Index required but not found for \"embed_model\" of one of the following types: [bool, datetime, float, geo, integer, keyword, keyword (with prefix: true), text, text )
+
+[exited with code 0]

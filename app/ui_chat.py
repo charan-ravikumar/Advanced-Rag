@@ -312,6 +312,8 @@ def render_turn(res, turn: Turn) -> None:
         if kind == "direct":
             st.markdown(escape_md(result.answer))
             return
+        if result.lexical_only:
+            st.warning("The embedding service did not answer, so these passages were found by keyword search only. Results may be worse than usual.")
         if kind in ("budget", "degraded"):
             st.warning(result.answer)
             if result.retrieved_sources:

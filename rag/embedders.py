@@ -9,11 +9,49 @@ from __future__ import annotations
 
 import hashlib
 import re
+import threading
+from collections import OrderedDict
 from typing import Protocol, runtime_checkable
 
 import numpy as np
 
 _TOKEN = re.compile(r"\w+", re.UNICODE)
+
+
+class EmbeddingUnavailable(RuntimeError):
+    """A remote embedder cannot answer now. In hybrid mode the retriever then searches by keywords only and says so."""
+
+
+class CachedQueryEmbedder:
+    """An embedder whose query vectors are kept in memory (least recently used first out). A failure is never cached. Thread-safe; two
+    threads that ask the same new question at once may both embed it. Everything else is the wrapped embedder's."""
+
+    def __init__(self, inner, size: int = 2048):
+        if size < 1:
+            raise ValueError("size must be >= 1")
+        self.inner, self.size = inner, size
+        self.hits = self.misses = 0
+        self._cache: OrderedDict[str, object] = OrderedDict()
+        self._lock = threading.Lock()
+
+    def encode_query(self, text: str):
+        with self._lock:
+            if text in self._cache:
+                self._cache.move_to_end(text)
+                self.hits += 1
+                return self._cache[text]
+        vector = embed_query(self.inner, text)
+        with self._lock:
+            self.misses += 1
+            self._cache[text] = vector
+            while len(self._cache) > self.size:
+                self._cache.popitem(last=False)
+        return vector
+
+    def __getattr__(self, name):  # name, revision, encode, encode_documents, ...
+        if name == "inner":
+            raise AttributeError(name)
+        return getattr(self.inner, name)
 
 
 @runtime_checkable

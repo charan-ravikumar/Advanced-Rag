@@ -55,7 +55,8 @@ def test_only_named_variables_reach_a_container_and_the_ui_gets_no_provider_key(
         for key, value in service.get("environment", {}).items():
             assert value == "http://api:8000" or value == f"${{{key}:-}}", key  # never a literal value
     assert set(COMPOSE["services"]["ui"]["environment"]) == {"ADVRAG_API_URL", "ADVRAG_API_TOKEN", "APP_ACCESS_CODE"}
-    assert "environment" not in COMPOSE["services"]["ingest"]  # ingestion needs no key
+    assert set(COMPOSE["services"]["ingest"]["environment"]) == {"ADVRAG_STORE", "QDRANT_CLUSTER_ENDPOINT", "QDRANT_API_KEY",
+                                                                 "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_WORKERS_AI_TOKEN"}  # the store, nothing else
 
 
 def test_the_model_cache_is_mounted_read_only_and_the_index_is_a_volume():

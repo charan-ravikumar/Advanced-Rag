@@ -32,6 +32,7 @@ from rag.schemas_ingest import Chunk
 URL_VARIABLE, KEY_VARIABLE = "QDRANT_CLUSTER_ENDPOINT", "QDRANT_API_KEY"
 DENSE, SPARSE = "dense", "bm25"
 SIGNATURE_KEY, AVGLEN_KEY = "ingest_signature", "bm25_avglen"
+MODEL_KEY, VERIFIED_KEY = "embed_model", "verified_chunks"  # the model of the dense vectors (also on every point); the size last verified
 PAYLOAD_INDEXES = ("doc_id", "section")
 CLOUD_SUFFIX = ".cloud.qdrant.io"
 _LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
@@ -41,6 +42,11 @@ TIE_MARGIN = 16  # lexical hits fetched beyond k, so that ties at the cut are or
 
 class QdrantStoreError(RuntimeError):
     """The server refused or the collection is not the expected one. The message never holds the URL or the key."""
+
+
+def model_id(embedder) -> str:
+    """What is stored as ``embed_model``: the model name and the pinned revision (or the settings that decide its vectors)."""
+    return f"{embedder.name}@{embedder.revision}"
 
 
 def point_id(chunk_id: str) -> str:
@@ -117,9 +123,16 @@ def ensure_collection(client, name: str, *, dims: int, avglen: float, hnsw_m: in
         raise QdrantStoreError(f"collection {name!r} exists with another layout (wanted cosine {dims} and an IDF sparse vector); it is left as it is")
     if not (info.config.metadata or {}).get(AVGLEN_KEY):
         raise QdrantStoreError(f"collection {name!r} has no BM25 average length; it was not created by this project")
-    for field in PAYLOAD_INDEXES:
-        call(lambda field=field: client.create_payload_index(name, field, field_schema=models.PayloadSchemaType.KEYWORD, wait=True))
+    for field in (*PAYLOAD_INDEXES, MODEL_KEY):
+        create_keyword_index(client, name, field)
     return created
+
+
+def create_keyword_index(client, name: str, field: str) -> None:
+    """Idempotent. A Qdrant Cloud cluster refuses a filter on a payload field without an index (a local server does not)."""
+    from qdrant_client import models
+
+    call(lambda: client.create_payload_index(name, field, field_schema=models.PayloadSchemaType.KEYWORD, wait=True))
 
 
 def to_filter(where: dict | None):
@@ -149,8 +162,9 @@ def _chunk(payload: dict) -> Chunk:
 class QdrantStore:
     """VectorStore over one Qdrant collection (made by ``ensure_collection``)."""
 
-    def __init__(self, client, collection: str, *, batch_size: int = 128, ef_search: int = 100):
-        self.client, self._name, self._batch, self.ef_search = client, collection, batch_size, ef_search
+    def __init__(self, client, collection: str, *, batch_size: int = 128, ef_search: int = 100, embed_model: str | None = None):
+        """``embed_model`` names the model of the vectors this store writes; it is stored on every point."""
+        self.client, self._name, self._batch, self.ef_search, self.embed_model = client, collection, batch_size, ef_search, embed_model
         self._avglen: float | None = None
 
     @property
@@ -173,8 +187,41 @@ class QdrantStore:
         return self._metadata().get(SIGNATURE_KEY)
 
     def set_signature(self, signature: str) -> None:
-        metadata = self._metadata() | {SIGNATURE_KEY: signature}
+        self._set_metadata({SIGNATURE_KEY: signature})
+
+    def _set_metadata(self, values: dict) -> None:
+        metadata = self._metadata() | values
         call(lambda: self.client.update_collection(self._name, metadata=metadata))
+
+    def get_embed_model(self) -> str | None:
+        return self._metadata().get(MODEL_KEY)
+
+    def verified_chunks(self) -> int | None:
+        value = self._metadata().get(VERIFIED_KEY)
+        return None if value is None else int(value)
+
+    def mark_verified(self, chunks: int) -> None:
+        self._set_metadata({VERIFIED_KEY: int(chunks)})
+
+    def count_embed_model(self, model: str) -> int:
+        from qdrant_client import models
+
+        return self.count_where(models.Filter(must=[models.FieldCondition(key=MODEL_KEY, match=models.MatchValue(value=model))]))
+
+    def stamp_embed_model(self, model: str) -> None:
+        """Record ``model`` on the collection and on every point that has none. A collection already stamped with another model is refused."""
+        from qdrant_client import models
+
+        create_keyword_index(self.client, self._name, MODEL_KEY)  # also on a collection made before this field existed
+        current = self.get_embed_model()
+        if current not in (None, model):
+            raise QdrantStoreError(f"collection {self._name!r} holds vectors of {current!r}, not {model!r}")
+        missing = models.Filter(must=[models.IsEmptyCondition(is_empty=models.PayloadField(key=MODEL_KEY))])
+        if self.count_where(missing):
+            call(lambda: self.client.set_payload(self._name, payload={MODEL_KEY: model}, points=models.FilterSelector(filter=missing), wait=True))
+        if self.count_embed_model(model) != self.count():
+            raise QdrantStoreError(f"collection {self._name!r} holds points of another embedding model")
+        self._set_metadata({MODEL_KEY: model})
 
     # -- writes ----------------------------------------------------------------------------
     def upsert(self, chunks: Sequence[Chunk], embeddings: Sequence[Sequence[float]]) -> None:
@@ -188,7 +235,7 @@ class QdrantStore:
             terms = sparse.document_vectors([c.text for c in part], self.avglen)
             points = [models.PointStruct(id=point_id(c.chunk_id),
                                          vector={DENSE: [float(x) for x in e], SPARSE: models.SparseVector(indices=ids, values=values)},
-                                         payload=c.to_metadata() | {"text": c.text})
+                                         payload=c.to_metadata() | {"text": c.text} | ({} if self.embed_model is None else {MODEL_KEY: self.embed_model}))
                       for c, e, (ids, values) in zip(part, embeddings[i : i + self._batch], terms, strict=True)]
             call(lambda points=points: self.client.upsert(self._name, points=points, wait=True))
 
