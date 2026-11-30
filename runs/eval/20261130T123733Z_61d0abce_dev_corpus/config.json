@@ -1,0 +1,162 @@
+{
+  "created_utc": "2026-11-30T12:37:33.725108+00:00",
+  "experiment": "H7",
+  "split": "dev",
+  "eval_mode": "corpus",
+  "setting": "EXTENSION: corpus-wide retrieval (not Qasper's canonical task; questions were written about one paper)",
+  "preregistration": {
+    "path": "eval/PREREGISTRATION_h7.md",
+    "sha256_original_text": "071d75ec3c7e749c5dd8a1414cd31cde7d38045a924a3d7cb785c2e9d53bf353",
+    "sha256_file": "071d75ec3c7e749c5dd8a1414cd31cde7d38045a924a3d7cb785c2e9d53bf353",
+    "has_deviations_section": false,
+    "recorded_sha256": "071d75ec3c7e749c5dd8a1414cd31cde7d38045a924a3d7cb785c2e9d53bf353"
+  },
+  "arms": {
+    "chroma": {
+      "name": "chroma",
+      "strategy": "recursive",
+      "mode": "hybrid",
+      "fusion": "rrf",
+      "rrf_k": 60,
+      "vector_weight": 1.0,
+      "lexical_weight": 0.7,
+      "lexical": "fts",
+      "rerank": false,
+      "rerank_k": null,
+      "backend": "minilm",
+      "route_m": null
+    },
+    "pg_bm25": {
+      "name": "pg_bm25",
+      "strategy": "recursive",
+      "mode": "hybrid",
+      "fusion": "rrf",
+      "rrf_k": 60,
+      "vector_weight": 1.0,
+      "lexical_weight": 0.7,
+      "lexical": "fts",
+      "rerank": false,
+      "rerank_k": null,
+      "backend": "minilm",
+      "route_m": null
+    },
+    "pg_tsv": {
+      "name": "pg_tsv",
+      "strategy": "recursive",
+      "mode": "hybrid",
+      "fusion": "rrf",
+      "rrf_k": 60,
+      "vector_weight": 1.0,
+      "lexical_weight": 0.7,
+      "lexical": "fts",
+      "rerank": false,
+      "rerank_k": null,
+      "backend": "minilm",
+      "route_m": null
+    }
+  },
+  "top_k": 50,
+  "candidate_k": 100,
+  "seed": 0,
+  "warmup_requests_discarded_per_arm": 5,
+  "scored_questions": 174,
+  "scored_papers": 71,
+  "relevance_rule": "same doc_id and section, character overlap >= 0.5 * min(len(span), len(chunk))",
+  "latency_label": "retrieval_latency_ms: time spent inside Retriever.retrieve only (embed, vector, lexical, fuse, hydrate, rerank, total). Excludes metric computation, any LLM or generation, and is NOT end-to-end latency.; query embedding is precomputed; Postgres arms reach a local container over TCP",
+  "embedder": {
+    "name": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "max_seq_length": 256,
+    "query_vectors_sha256": "7057364b770a6c57d5123c74e05afbd9af12c4724faf3d1b6d7fb5765831db9c"
+  },
+  "stores": {
+    "chroma": {
+      "vector_collection": "rag_recursive",
+      "vector_count": 7255,
+      "lexical": "~/.local/share/advrag/lexical_chroma_v2_recursive.sqlite3",
+      "ingest_signature": "4eef450f0b2c74fcc9b2c0c47333351ed93e6a01af3586592c148ffd3bafd473",
+      "store_digest": "72ea742b07e90351b3de71356cb6cd8e86bee1f6503b08645bccdfc7afa58dd7"
+    },
+    "pg_bm25": {
+      "vector_collection": "rag_recursive",
+      "vector_count": 7255,
+      "lexical": "postgres:advrag.rag_recursive_lex (bm25)",
+      "ingest_signature": "4eef450f0b2c74fcc9b2c0c47333351ed93e6a01af3586592c148ffd3bafd473",
+      "store_digest": "72ea742b07e90351b3de71356cb6cd8e86bee1f6503b08645bccdfc7afa58dd7"
+    },
+    "pg_tsv": {
+      "vector_collection": "rag_recursive",
+      "vector_count": 7255,
+      "lexical": "postgres:advrag.rag_recursive_lex (tsvector)",
+      "ingest_signature": "4eef450f0b2c74fcc9b2c0c47333351ed93e6a01af3586592c148ffd3bafd473",
+      "store_digest": "72ea742b07e90351b3de71356cb6cd8e86bee1f6503b08645bccdfc7afa58dd7"
+    }
+  },
+  "postgres": {
+    "server": "127.0.0.1:5433/advrag",
+    "version": "17.12 (Debian 17.12-1.pgdg13+1)",
+    "extensions": {
+      "plpgsql": "1.0",
+      "vector": "0.8.6",
+      "pg_search": "0.27.1",
+      "pg_stat_statements": "1.11"
+    },
+    "hnsw": {
+      "m": 16,
+      "ef_construction": 100,
+      "ef_search": 100,
+      "force_index": true
+    },
+    "ts_rank_normalization": 1,
+    "plan_unfiltered": [
+      "Limit",
+      "  ->  Index Scan using rag_recursive_hnsw on rag_recursive",
+      "        Order By: (embedding <=> '[...]'::vector)"
+    ],
+    "plan_filtered": [
+      "Limit",
+      "  CTE f",
+      "    ->  Bitmap Heap Scan on rag_recursive",
+      "          Recheck Cond: (doc_id = ANY ('{x}'::text[]))",
+      "          ->  Bitmap Index Scan on rag_recursive_doc",
+      "                Index Cond: (doc_id = ANY ('{x}'::text[]))",
+      "  ->  Sort",
+      "        Sort Key: ((f.embedding <=> '[...]'::vector)), f.chunk_id",
+      "        ->  CTE Scan on f"
+    ]
+  },
+  "code_fingerprint": "61d0abce87e69518b24c50151d4b29025197eb7b868f14ed28fc298d4255b51f",
+  "golden_set": {
+    "path": "eval/datasets/qasper_dev/golden_set_v2.json",
+    "sha256": "31ff6c7a656378042364fea140ee8f4012f2c71cf510cd9878680855d14bd715"
+  },
+  "split_file": {
+    "path": "eval/datasets/qasper_dev/split.json",
+    "sha256": "7915be07d474583e60607d451042e5f407bafb45caeee701d971530b09202918"
+  },
+  "corpus": {
+    "path": "eval/datasets/qasper_dev/corpus.json",
+    "sha256": "e6c4f1f94a58460bc4b7116ba1d182e5deeda01fc944de69c3a84387d0905422"
+  },
+  "hardware": {
+    "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count_logical": 8,
+    "ram_gb": null,
+    "python": "3.13.5",
+    "sqlite": "3.49.1"
+  },
+  "libraries": {
+    "numpy": "2.5.5",
+    "torch": "2.15.0",
+    "sentence-transformers": "6.3.0",
+    "transformers": "5.23.0",
+    "chromadb": "1.5.9",
+    "scikit-learn": "1.9.1",
+    "langchain-text-splitters": "1.1.3",
+    "hypothesis": "6.170.17",
+    "psycopg": "3.3.9",
+    "pgvector": "0.5.1"
+  }
+}

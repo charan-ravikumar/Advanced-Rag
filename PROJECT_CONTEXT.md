@@ -1517,3 +1517,42 @@ after each task, using the template below. (The older free-form diary lives in
 - **Evidence it works (test or measurement, with file path):** A search found no code or test that reads the folder; CI on the pull request.
 - **Likely interview questions and strong answers:** None.
 - **Honest limitations:** The files remain readable in git history.
+
+---
+
+### A Postgres store behind the same two protocols (2026-11-30)
+- **What we did:** Added `db/postgres.py`: `PostgresStore` (pgvector, HNSW, cosine) and `PostgresLexicalIndex` with two rankings, ParadeDB `pg_search` BM25 and Postgres full-text search (`ts_rank_cd`). The retriever and ingestion run on it unchanged. `compose.postgres.yaml` pins both images by digest; `scripts/copy_store_to_postgres.py` copies a Chroma store with its exact vectors and proves the copy with one hash over ids, metadata, text and vectors. Added a CI job with two Postgres service containers. Added `psycopg`, `pgvector` and `google-genai` (approved).
+- **Why (the problem it solves):** One database server for vectors and keywords instead of two embedded files, usable from several processes.
+- **Alternatives considered and why rejected:** One table for both legs (ingestion deletes a document from the lexical index before writing vectors, which would delete the vectors). Filtering after an HNSW scan (one paper of 200 would return too few rows): a filtered search ranks the paper's rows exactly instead. `psycopg_pool` (another dependency; a small fixed pool is enough). Testcontainers (another dependency; compose and CI service containers do it).
+- **Trade-offs / what it costs:** A server to run. BM25 needs a third-party extension (AGPL) and a ParadeDB image. The app is not wired to it. Only a local server is accepted, so a container-to-container deployment would need the guard widened.
+- **Evidence it works (test or measurement, with file path):** `tests/integration/test_postgres.py` (both servers, locally), `tests/unit/test_postgres_unit.py`, `tests/unit/test_store_eval.py`; copy manifest `runs/ingest_pg/recursive_20261130T123555579185Z`.
+- **Likely interview questions and strong answers:**
+  - *"What breaks when you filter an HNSW index?"* - "The index returns its nearest rows first and the filter drops most of them. With a selective filter I skip the index and rank the filtered rows exactly."
+  - *"How do you know only the store changed?"* - "Vectors are copied, not recomputed, and the runner refuses to start unless every arm's data hashes to the same value."
+- **Honest limitations:** BM25 statistics may include deleted rows until Postgres vacuums; the comparison used a fresh bulk load. Search latency was measured over TCP to a container and is not comparable with an in-process library.
+
+---
+
+### H7: Postgres is not shown non-inferior to Chroma + FTS5 (2026-11-30, DEV)
+- **What we did:** Pre-registered (`eval/PREREGISTRATION_h7.md`) before any dev question touched Postgres, then ran three arms with the same chunks, document vectors and query vectors: Chroma + FTS5, Postgres BM25, Postgres tsvector. Pass rule: the lower bound of the paper-clustered 95% interval of (Postgres - Chroma) above -0.02 on nDCG@10 (paper mode) and on Recall@50 (corpus mode). **Decision: H7 not supported; keep Chroma + FTS5.**
+- **Why (the problem it solves):** A store migration should not silently cost retrieval quality.
+- **Alternatives considered and why rejected:** Tuning BM25 or the text search settings after seeing the results (not allowed by the pre-registration; a new attempt needs a new one).
+- **Trade-offs / what it costs:** Each Postgres arm failed on one metric only, so a different lexical setting might pass; that is not established.
+- **Evidence it works (test or measurement, with file path):** 174 dev questions, 71 papers; decision `runs/analysis/20261130T123759Z_61d0abce_h7_decision`. BM25 minus Chroma: nDCG@10 -0.0118 [-0.0231, -0.0020] (fails), Recall@50 +0.0086 [+0.0000, +0.0229]. tsvector minus Chroma: nDCG@10 +0.0093 [-0.0155, +0.0343], Recall@50 -0.0188 [-0.0545, +0.0164] (fails). The 97.5% sensitivity rule gives the same decision. Runs: paper `runs/eval/20261130T123633Z_61d0abce_dev_paper` (repeat `..123653Z..`: identical except timing), corpus `runs/eval/20261130T123710Z_61d0abce_dev_corpus` (repeat `..123733Z..`: Chroma's retrieved lists differ for 8 questions and one metric row; Postgres rows identical; the decision applied to the repeats is the same). Descriptive, unregistered: unfiltered vector search against exact cosine, `runs/analysis/20261130T123927Z_61d0abce_h7_ann_recall`.
+- **Likely interview questions and strong answers:**
+  - *"Why is BM25 different in two BM25 engines?"* - "In paper mode the shared hits have the same vector ranks and different keyword ranks, so the difference is in the keyword leg. I have not isolated which part of the two implementations causes it."
+  - *"Is the corpus-mode difference only keywords?"* - "No. Both HNSW indexes are approximate with the same settings and do not return the same neighbours."
+- **Honest limitations:** Dev only; the test split was not opened and these numbers are not published claims. Two arms had a chance to pass with no adjustment in the primary rule. No power analysis: a wide interval fails the arm even when its mean is higher.
+
+---
+
+### Gemini Embedding 2 reindex under a quota (2026-11-30)
+- **What we did:** Added `rag/gemini_embedder.py` (one `Content` per text, task prefixes instead of `task_type`, 768 dimensions, normalised), a quota limiter (`rag/rate_limit.py`, 80% of 100 requests/min, 30,000 tokens/min, 1,000 requests/day), a disk cache by text hash and `scripts/reindex_gemini.py` with `--dry-run`. Ran the first day of the reindex into `rag_recursive_gemini768`.
+- **Why (the problem it solves):** An API embedder to compare later (H13), without re-paying for work after a quota stop.
+- **Alternatives considered and why rejected:** 1536 dimensions (twice the storage; the documentation shows almost the same benchmark score). The paper title in the document prefix (that is a contextual header, which is H2). The Batch API (separate quota and asynchronous jobs; not asked for).
+- **Trade-offs / what it costs:** Counting each text as a request (reported by a user on the Google AI forum, not stated on the rate-limits page) spreads the reindex over 10 daily runs. Public corpus text goes to Google.
+- **Evidence it works (test or measurement, with file path):** `tests/unit/test_gemini_embedder.py` (fake client, plus the real SDK offline: one batch entry per text). Run 1: `runs/ingest_pg/recursive_20261130T124815069530Z` - 800 texts embedded in 549.9 s with no 429, 21 of 200 papers (789 chunks) in Postgres, 6,454 texts left, stopped at the daily working limit. The reindex is NOT complete.
+- **Likely interview questions and strong answers:**
+  - *"What happens when the quota runs out?"* - "Every batch is cached as it arrives, finished papers are written, the script exits with code 3, and the next run sends only what is missing."
+  - *"What is the trap in this API?"* - "A list of strings returns a single merged vector for this model. Each text is wrapped separately and the reply count is checked."
+- **Honest limitations:** Token counts are a high local estimate, not the API's count. The first run never hit a server limit, so it does not show how the server counts requests. No retrieval quality has been measured with these vectors. One process at a time may use the quota state file.

@@ -1,0 +1,43 @@
+{
+  "kind": "copy chroma -> postgres",
+  "strategy": "recursive",
+  "started_utc": "2026-11-30T12:35:55.579185+00:00",
+  "code_fingerprint": "61d0abce87e69518b24c50151d4b29025197eb7b868f14ed28fc298d4255b51f",
+  "source": {
+    "location": "~/.local/share/advrag/chroma_v2",
+    "collection": "rag_recursive"
+  },
+  "target": {
+    "server": "127.0.0.1:5433/advrag",
+    "schema": "advrag",
+    "collection": "rag_recursive",
+    "dims": 384,
+    "hnsw": {
+      "m": 16,
+      "ef_construction": 100,
+      "ef_search": 100
+    },
+    "lexical": "postgres:advrag.rag_recursive_lex (bm25)",
+    "version": "17.12 (Debian 17.12-1.pgdg13+1)",
+    "extensions": {
+      "plpgsql": "1.0",
+      "vector": "0.8.6",
+      "pg_search": "0.27.1",
+      "pg_stat_statements": "1.11"
+    }
+  },
+  "ingest_signature": "4eef450f0b2c74fcc9b2c0c47333351ed93e6a01af3586592c148ffd3bafd473",
+  "chunks": {
+    "total": 7255,
+    "docs": 200,
+    "vector_rows_written": 7255,
+    "lexical_rows_written": 7255
+  },
+  "store_digest": "72ea742b07e90351b3de71356cb6cd8e86bee1f6503b08645bccdfc7afa58dd7",
+  "verification": {
+    "ok": true,
+    "same_chunks_text_metadata_and_vectors": true,
+    "same_lexical_chunk_ids": true
+  },
+  "duration_s": 21.2
+}
