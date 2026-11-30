@@ -168,10 +168,9 @@ def test_the_new_arms_reach_the_retriever_with_their_settings():
     assert grid == {(k, w) for k in (20, 60) for w in (0.5, 0.7, 1.0)}  # the pre-registered 2 x 3 grid, current default included
 
 
-def test_arm_registry_holds_the_preregistered_stage_2a_fifteen_and_the_stage_2b_arms():
+def test_arm_registry_holds_the_preregistered_stage_2a_fifteen_and_the_routed_arms():
     assert rre.ARM_ALIASES["all"] == ["A", "B", "C", "D", "E", "F", "G", "H", "R20_05", "R20_07", "R20_10", "R60_05", "R60_10", "B2", "D2"]
-    assert list(rre.ARMS)[15:] == ["GA", "GD", "RT1", "RT3", "RT5", "GRT3"]
-    assert rre.ARM_ALIASES["2b_paper"] == ["A", "D", "GA", "GD"] and rre.ARM_ALIASES["2b_corpus"] == ["D", "RT1", "RT3", "RT5", "GRT3"]
+    assert list(rre.ARMS)[15:] == ["RT1", "RT3", "RT5"] and rre.ARM_ALIASES["2b_corpus"] == ["D", "RT1", "RT3", "RT5"]
     assert rre.select_arms("core") == [rre.ARMS[n] for n in "ABCDEF"]
     assert rre.arm_config(rre.select_arms("core"))["rerank"] is False and rre.arm_config(rre.select_arms("G"))["rerank"] is True
 
@@ -242,11 +241,6 @@ def test_routed_arms_are_refused_in_paper_mode_and_by_evaluate_arm():
         rre.evaluate_arm(rre.ARMS["RT3"], FakeRetriever(lambda q, d: []), INDEX, QUESTIONS[:1], eval_mode="corpus", warmup=0, seed=0)
 
 
-def test_component_key_separates_the_gemini_store_from_the_minilm_store():
-    assert [rre.component_key(rre.ARMS[n]) for n in ("D", "GA", "GD", "RT3", "GRT3", "F")] == \
-        ["recursive", "recursive@gemini", "recursive@gemini", "recursive", "recursive@gemini", "semantic"]
-
-
 def test_end_to_end_routed_arms_in_corpus_mode_restrict_stage_two_and_record_the_route(world, tmp_path, monkeypatch):
     seen = []
     orig = EMB.encode
@@ -276,43 +270,6 @@ def test_routed_arms_cannot_run_in_paper_mode_through_the_cli(world, tmp_path):
     with pytest.raises(SystemExit, match="REFUSED"):
         _cli(world, tmp_path / "runs", arm="RT3", mode="paper")
     assert not (tmp_path / "runs").exists()
-
-
-def test_gemini_arms_use_their_own_components_and_the_prefetch_separates_network_latency(world, tmp_path):
-    class FakeGemini(HashEmbedder):
-        name, revision = "fake-gemini", "1/dims64"
-
-        def __init__(self):
-            super().__init__()
-            self.queries, self.stat_resets = [], 0
-
-        def encode_query(self, text):
-            self.queries.append(text)
-            return super().encode(text)
-
-        def reset_stats(self):
-            self.stat_resets += 1
-
-        def stats(self):
-            return {"network_latency_ms": {"n": len(self.queries), "p50": 1.0}, "n_queries_seen": len(self.queries)}
-
-        def describe(self):
-            return {"class": "FakeGemini"}
-
-    fake = FakeGemini()
-    base = world["comps"]["recursive"]
-    comps = {**world["comps"], "recursive@gemini": {**base, "retriever": Retriever(base["retriever"].store, fake, base["retriever"].lexical, cfg=cfg)}}
-    argv = ["--split", "dev", "--arm", "A,GA,GD", "--mode", "paper", "--out", str(tmp_path / "runs"), "--warmup", "1", "--prefetch-queries",
-            "--golden", str(world["golden"]), "--split-file", str(world["split"]), "--corpus", str(world["corpus"])]
-    assert rre.main(argv, components=comps, embedder=EMB) == 0
-    (run,) = list((tmp_path / "runs").iterdir())
-    cfg_ = json.loads((run / "config.json").read_text(encoding="utf-8"))
-    n_q = cfg_["scored_questions"]
-    assert cfg_["gemini"]["embedder"] == {"class": "FakeGemini"} and cfg_["gemini"]["query_prefetch_network_latency"]["queries"]["n_queries_seen"] == n_q
-    assert len(fake.queries) == n_q + 2 * (n_q + 1)  # prefetch once, then GA and GD each embed every question plus one warm-up
-    assert fake.stat_resets >= 2 and set(cfg_["stores"]) == {"recursive", "recursive@gemini"}
-    summary = json.loads((run / "summary.json").read_text(encoding="utf-8"))
-    assert list(summary["arms"]) == ["A", "GA", "GD"]
 
 
 def test_the_stage_2b_preregistration_is_enforced_when_passed(world, tmp_path):

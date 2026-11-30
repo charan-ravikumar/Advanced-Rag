@@ -1,0 +1,114 @@
+{
+  "query_tag": "advrag-eval/v2-20261130-run1",
+  "statements": 1312,
+  "by_model": {
+    "claude-sonnet-5-5": {
+      "statements": 978,
+      "rows": 1458,
+      "null_rows": 0,
+      "failed_statements": 0,
+      "statement_seconds": 3171.902
+    },
+    "gemini-4-argon": {
+      "statements": 334,
+      "rows": 959,
+      "null_rows": 1,
+      "failed_statements": 0,
+      "statement_seconds": 2262.397
+    }
+  },
+  "errors": {},
+  "by_arm": {
+    "B0_short": {
+      "answers": 222,
+      "prompt_tokens": 38183,
+      "completion_tokens": 9098,
+      "generator_cost_usd": 0.20081519999999986,
+      "judge_cost_usd": 0.0182304,
+      "from_cache": 0,
+      "invalid_replies": 0,
+      "finish_reasons": {
+        "stop": 222
+      }
+    },
+    "B1_long": {
+      "answers": 222,
+      "prompt_tokens": 489278,
+      "completion_tokens": 79314,
+      "generator_cost_usd": 2.126035200000001,
+      "judge_cost_usd": 0.6553199999999997,
+      "from_cache": 0,
+      "invalid_replies": 0,
+      "finish_reasons": {
+        "stop": 222
+      }
+    },
+    "B1_short": {
+      "answers": 222,
+      "prompt_tokens": 347198,
+      "completion_tokens": 20863,
+      "generator_cost_usd": 1.0836312000000003,
+      "judge_cost_usd": 0.1667279999999999,
+      "from_cache": 0,
+      "invalid_replies": 0,
+      "finish_reasons": {
+        "stop": 222
+      }
+    },
+    "B1k10_long": {
+      "answers": 222,
+      "prompt_tokens": 792355,
+      "completion_tokens": 95581,
+      "generator_cost_usd": 3.0486239999999993,
+      "judge_cost_usd": 1.0714152,
+      "from_cache": 0,
+      "invalid_replies": 0,
+      "finish_reasons": {
+        "stop": 222
+      }
+    },
+    "B1k10_short": {
+      "answers": 222,
+      "prompt_tokens": 642505,
+      "completion_tokens": 21134,
+      "generator_cost_usd": 1.7956200000000002,
+      "judge_cost_usd": 0.18899760000000002,
+      "from_cache": 0,
+      "invalid_replies": 0,
+      "finish_reasons": {
+        "stop": 222
+      }
+    },
+    "B4_long": {
+      "answers": 174,
+      "prompt_tokens": 228719,
+      "completion_tokens": 63970,
+      "generator_cost_usd": 1.3165656000000006,
+      "judge_cost_usd": 0.42226800000000003,
+      "from_cache": 0,
+      "invalid_replies": 0,
+      "finish_reasons": {
+        "stop": 174
+      }
+    },
+    "B4_short": {
+      "answers": 174,
+      "prompt_tokens": 121328,
+      "completion_tokens": 14019,
+      "generator_cost_usd": 0.45941519999999975,
+      "judge_cost_usd": 0.17947439999999998,
+      "from_cache": 0,
+      "invalid_replies": 0,
+      "finish_reasons": {
+        "stop": 174
+      }
+    }
+  },
+  "cost_usd": {
+    "generator": 10.0307064,
+    "judge": 2.7024336,
+    "total": 12.733139999999999,
+    "note": "from reported token usage and generation.prices; failed attempts and warehouse compute are not included"
+  },
+  "langfuse": null
+}

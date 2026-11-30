@@ -16,7 +16,7 @@ import json
 import re
 from collections.abc import Iterable
 from datetime import datetime, timezone
-from pathlib import Path, PureWindowsPath
+from pathlib import Path
 from typing import Any
 
 SCHEMA = 1
@@ -161,11 +161,37 @@ def setting_comparison_section(root: Path) -> dict:
             "entries": entries}
 
 
+BASELINE_METRICS = (  # (mode, path inside the cell of the run's summary, label)
+    ("short", ("answerable", "JudgeCorrect_all"), "Judged correct, all answerable questions"),
+    ("short", ("answerable", "AnswerF1"), "Answer-F1"),
+    ("short", ("abstention", "abstention_recall"), "Abstention recall on unanswerable questions (short)"),
+    ("short", ("abstention", "false_abstention_rate"), "False-abstention rate on answerable questions (short)"),
+    ("long", ("abstention", "abstention_recall"), "Abstention recall on unanswerable questions (long)"),
+    ("long", ("abstention", "false_abstention_rate"), "False-abstention rate on answerable questions (long)"),
+    ("long", ("citation_label_validity_pooled",), "Citation label validity"),
+    ("long", ("quote_verified_pooled",), "Quotes found word for word"),
+    ("long", ("claim_supported_pooled",), "Claims supported by the passages (judge)"),
+)
+RAGAS_ARMS = ("B1", "B1k10", "B4")
+
+
+def _entry(value: dict | None) -> dict | None:
+    """A saved ``{value, ci_low, ci_high, n}`` in the shape the app formats, or None when the run has no such number."""
+    if not value or value.get("value") is None:
+        return None
+    return {"mean": value["value"], "ci_low": value.get("ci_low"), "ci_high": value.get("ci_high"), "n": value.get("n")}
+
+
 def pick_generation_run(root: Path) -> str:
-    runs = sorted(p for p in (Path(root) / "runs" / "gen").glob("*_dev_gen_R*") if (p / "config.json").exists())
-    complete = [p for p in runs if json.loads((p / "config.json").read_text(encoding="utf-8")).get("complete") is True]
+    """The newest complete baseline run (not a pilot, not a repeat sample)."""
+    runs = sorted(p for p in (Path(root) / "runs" / "gen").glob("*_dev_baseline*") if (p / "per_question.jsonl").exists())
+    complete = []
+    for p in runs:
+        cfg = json.loads((p / "config.json").read_text(encoding="utf-8"))
+        if cfg.get("complete") is True and not cfg.get("pilot") and not cfg.get("sample") and "baselines" in cfg:
+            complete.append(p)
     if not complete:
-        raise BuildError("no complete generation run under runs/gen")
+        raise BuildError("no complete baseline run under runs/gen")
     return f"runs/gen/{complete[-1].name}"
 
 
@@ -173,34 +199,42 @@ def generation_section(root: Path) -> dict:
     rel = pick_generation_run(root)
     run = load_run(root, rel)
     cfg, s = run["config"], run["summary"]
-    n_papers = len({r["paper_id"] for r in run["rows"]})
-    keep = lambda d, keys: {k: d[k] for k in keys if k in d}  # noqa: E731
-    return {"scope": scope_of(run, "EXPLORATORY", setting=cfg["setting"], n_questions=cfg["sample"]["n_drawn"], n_papers=n_papers,
-                              note=cfg["label"]),
-            "generator": keep(cfg["generator"], ["model", "provider", "reasoning_effort", "temperature", "top_k"]),
-            "sample": {"seed": cfg["sample"]["seed"], "n_drawn": cfg["sample"]["n_drawn"]},
-            "short_mode": s["short_mode"], "long_mode": s["long_mode"], "finish_reasons": s["finish_reasons"],
-            "metrics_note": "Answer-F1 is the maximum token F1 over the annotators' references (SQuAD normalisation); an abstention scores 0. Intervals: 95% paper-clustered bootstrap."}
+    rows = []
+    for mode, path, label in BASELINE_METRICS:
+        values = {}
+        for arm in cfg["baselines"]:
+            value = s["cells"].get(f"{arm}_{mode}")
+            for key in path:
+                value = (value or {}).get(key)
+            entry = _entry(value)
+            if entry:
+                values[arm] = entry
+        if values:
+            rows.append({"metric": label, "arms": values})
+    return {"scope": scope_of(run, "EXPLORATORY", setting="Baseline generation evaluation on dev (paper mode): " + ", ".join(cfg["baselines"]),
+                              n_questions=cfg["questions"]["n"], n_papers=len({r["paper_id"] for r in run["rows"]}), note=cfg["label"]),
+            "generator": {k: cfg["generator"][k] for k in ("model", "provider", "temperature")}, "judge": {"model": cfg["judge"]["model"]},
+            "arms": list(cfg["baselines"]), "rows": rows}
 
 
 def ragas_section(root: Path, gen_rel: str) -> dict | None:
     candidates = []
-    for p in sorted((Path(root) / "runs" / "gen").glob("*_gen_ragas*")):
+    for p in sorted((Path(root) / "runs" / "gen").glob("*_dev_ragas*")):
         cfg = json.loads((p / "config.json").read_text(encoding="utf-8"))
-        if PureWindowsPath(cfg["generation_run"]["path"]).name == Path(gen_rel).name:  # saved paths may use \ or /
+        if cfg.get("source_run", {}).get("folder") == Path(gen_rel).name and cfg.get("complete"):
             candidates.append(p)
     if not candidates:
         return None
     run = load_run(root, f"runs/gen/{candidates[-1].name}")
     cfg, s = run["config"], run["summary"]
-    scope = scope_of(run, "EXPLORATORY", setting="RAGAS faithfulness and answer relevancy of the long answers, UNCALIBRATED Gemini judge", n_questions=s["n_scored_rows"],
+    rows = []
+    for metric in cfg["metrics"]:
+        values = {arm: _entry(s["arms"][arm].get(metric)) for arm in RAGAS_ARMS if _entry(s["arms"].get(arm, {}).get(metric))}
+        if values:
+            rows.append({"metric": metric, "arms": values})
+    scope = scope_of(run, "EXPLORATORY", setting="RAGAS metrics of the baseline run, UNCALIBRATED judge", n_questions=len({r["question_id"] for r in run["rows"]}),
                      n_papers=len({r["paper_id"] for r in run["rows"]}), note=cfg["label"])
-    out = {"scope": scope, "complete": bool(cfg["complete"]), "n_scored": s["n_scored_rows"], "n_scorable": s["selection"]["scored_candidates"], "selection": s["selection"],
-           "judge": {k: cfg["judge"][k] for k in ("model", "temperature", "thinking_budget", "max_output_tokens", "strictness")}, "ragas_version": cfg["ragas_version"],
-           "stopped_reason": s.get("stopped_reason")}
-    if cfg["complete"]:
-        out["metrics"] = s["metrics"]
-    return out
+    return {"scope": scope, "judge": {"model": cfg["judge"]["model"]}, "ragas_version": cfg["ragas_version"], "arms": list(RAGAS_ARMS), "rows": rows}
 
 
 def examples_and_papers(root: Path, gen_rel: str) -> dict:
@@ -209,7 +243,7 @@ def examples_and_papers(root: Path, gen_rel: str) -> dict:
     papers = sorted(({"id": pid, "title": (rec.get("title") or "").strip()} for pid, rec in corpus.items()), key=lambda p: p["id"])
     run = load_run(root, gen_rel)
     titles = {p["id"]: p["title"] for p in papers}
-    good = [r for r in run["rows"] if r["mode"] == "long" and not r["abstained"] and r["citations"] and not r["invalid_citations"]]
+    good = [r for r in run["rows"] if r.get("baseline") == "B1" and r["mode"] == "long" and r["answerable"] and not r["abstained"] and r["citations"] and not r["invalid_citations"]]
     chosen, used = [], set()
     for r in sorted(good, key=lambda r: hashlib.sha256(("examples:" + r["question_id"]).encode()).hexdigest()):
         if r["paper_id"] in used:

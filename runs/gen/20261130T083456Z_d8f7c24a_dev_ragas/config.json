@@ -1,0 +1,59 @@
+{
+  "created_utc": "2026-11-30T08:34:56.759243+00:00",
+  "label": "DEV/EXPLORATORY: RAGAS metrics of a baseline run, judged by an UNCALIBRATED LLM: the scores are the judge's opinion",
+  "kind": "ragas_scoring",
+  "pilot": false,
+  "complete": false,
+  "preregistration": {
+    "path": "eval/PREREGISTRATION_gen.md",
+    "sha256_original_text": "4210f585cb23a4b3163bfb1cb9207cc36e61c9cc3704148e5b724db23594b230",
+    "sha256_file": "8fe695246c02ed813e0f10e3a8c2b15e598298019d94d894557e46b5f35cc98a",
+    "has_deviations_section": true,
+    "recorded_sha256": "4210f585cb23a4b3163bfb1cb9207cc36e61c9cc3704148e5b724db23594b230"
+  },
+  "source_run": {
+    "folder": "20261130T075914Z_d8f7c24a_dev_baseline",
+    "per_question_sha256": "1327706a1484c70a930ecded49a8d5d6e9ecc54687eaeccefae64fd940fad2a8",
+    "generator": {
+      "provider": "snowflake_sql",
+      "model": "claude-sonnet-5-5",
+      "temperature": 0.0,
+      "max_output_tokens": {
+        "short": 1024,
+        "long": 2048
+      },
+      "max_attempts": 4,
+      "streaming": "none (AI_COMPLETE returns the whole reply)"
+    },
+    "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071"
+  },
+  "judge": {
+    "model": "gemini-4-argon",
+    "temperature": 0.0,
+    "max_output_tokens": 4096,
+    "provider": "snowflake",
+    "calibration": "NOT calibrated against human labels",
+    "strictness": 1
+  },
+  "ragas_version": "0.4.4",
+  "metrics": [
+    "Faithfulness",
+    "AnswerRelevancy",
+    "ContextPrecision",
+    "ContextRecall"
+  ],
+  "reference_rule": "first extractive or abstractive reference, else the first usable one",
+  "embeddings": "local all-MiniLM-L6-v2 at its pinned revision (answer relevancy)",
+  "query_tag": "advrag-eval/v2-20261130-run1-ragas",
+  "batch_size": 48,
+  "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
+  "hardware": {
+    "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count_logical": 8,
+    "ram_gb": null,
+    "python": "3.13.5",
+    "sqlite": "3.49.1"
+  }
+}

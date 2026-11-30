@@ -37,3 +37,9 @@ rows labelled DEV/EXPLORATORY; run it twice to check determinism.
   the unverified pacing values in `run_generation_eval.py` with the paid quota's limits.
 - Build the index on the machine that runs it (this Mac has the Docker volume only, no local `chroma_v2`).
 - Do a pilot of about 10 questions first and show the owner the projected cost.
+
+**Update 2026-11-30:** run with the NEW generator (`claude-sonnet-5-5`, judge `gemini-4-argon`) instead of Gemini: see `docs/CLAIMS_LOG.md` and the
+last entry of `PROJECT_CONTEXT.md`. A Gemini baseline was NOT run. Open: the placeholder "x" answers, judge calibration, exact repeatability.
+The placeholder "x" answers were fixed on 2026-11-30 (`runs/measurements/placeholder_claims_20261130T065100Z`); the baseline has NOT been re-run since.
+
+Re-run on 2026-11-30 after the fix, with B1k10 and RAGAS: `runs/gen/20261130T104752Z_d8f7c24a_dev_baseline`, `runs/gen/20261130T105619Z_d8f7c24a_dev_ragas`. Open: judge calibration (the owner fills in `eval/labels/20261130T104752Z_d8f7c24a_dev_baseline/sheet.csv`, then `eval/label_sheet.py score`), Langfuse keys for `--trace`, a least-privilege Snowflake role.

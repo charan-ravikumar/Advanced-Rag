@@ -1,0 +1,263 @@
+{
+  "label": "DEV/EXPLORATORY: RAGAS metrics of a baseline run, judged by an UNCALIBRATED LLM: the scores are the judge's opinion",
+  "arms": {
+    "B1": {
+      "Faithfulness": {
+        "value": 0.9255597836618925,
+        "ci_low": 0.8943808588444526,
+        "ci_high": 0.9523037630855948,
+        "n": 159,
+        "n_papers": 77
+      },
+      "AnswerRelevancy": {
+        "value": 0.5834540580784324,
+        "ci_low": 0.5507864433733326,
+        "ci_high": 0.6162543261451026,
+        "n": 159,
+        "n_papers": 77
+      },
+      "ContextPrecision": {
+        "value": 0.5417070413056639,
+        "ci_low": 0.48884730065624754,
+        "ci_high": 0.5940080110143627,
+        "n": 172,
+        "n_papers": 71
+      },
+      "ContextRecall": {
+        "value": 0.6547229590333039,
+        "ci_low": 0.5871469057323346,
+        "ci_high": 0.7180378037029389,
+        "n": 174,
+        "n_papers": 71
+      },
+      "Faithfulness (answerable only)": {
+        "value": 0.9311124449779912,
+        "ci_low": 0.8993570253719657,
+        "ci_high": 0.9577080362360173,
+        "n": 147,
+        "n_papers": 70
+      },
+      "AnswerRelevancy (answerable only)": {
+        "value": 0.5893764923075819,
+        "ci_low": 0.5557961502395216,
+        "ci_high": 0.62077615908214,
+        "n": 147,
+        "n_papers": 70
+      }
+    },
+    "B1k10": {
+      "Faithfulness": {
+        "value": 0.9440041650268923,
+        "ci_low": 0.9242111810442819,
+        "ci_high": 0.9623282974944609,
+        "n": 176,
+        "n_papers": 80
+      },
+      "AnswerRelevancy": {
+        "value": 0.5885126949023416,
+        "ci_low": 0.55748043354397,
+        "ci_high": 0.6180736412352804,
+        "n": 175,
+        "n_papers": 80
+      },
+      "ContextPrecision": {
+        "value": 0.5045692073912633,
+        "ci_low": 0.4606150896761471,
+        "ci_high": 0.5490244504695408,
+        "n": 173,
+        "n_papers": 71
+      },
+      "ContextRecall": {
+        "value": 0.7984011199528439,
+        "ci_low": 0.7493053957516024,
+        "ci_high": 0.8445368432128301,
+        "n": 174,
+        "n_papers": 71
+      },
+      "Faithfulness (answerable only)": {
+        "value": 0.944316053166985,
+        "ci_low": 0.9236942472667989,
+        "ci_high": 0.9629571514885933,
+        "n": 161,
+        "n_papers": 70
+      },
+      "AnswerRelevancy (answerable only)": {
+        "value": 0.5913984278738917,
+        "ci_low": 0.5587645981046048,
+        "ci_high": 0.6216994188312914,
+        "n": 160,
+        "n_papers": 70
+      }
+    },
+    "B4": {
+      "Faithfulness": {
+        "value": 0.9057634495134497,
+        "ci_low": 0.876413879785047,
+        "ci_high": 0.9320217745714244,
+        "n": 156,
+        "n_papers": 71
+      },
+      "AnswerRelevancy": {
+        "value": 0.5845024285040678,
+        "ci_low": 0.5541496135829136,
+        "ci_high": 0.6145405866591384,
+        "n": 156,
+        "n_papers": 71
+      },
+      "ContextPrecision": {
+        "value": 0.8663952745093558,
+        "ci_low": 0.824290117180935,
+        "ci_high": 0.9073533080513226,
+        "n": 174,
+        "n_papers": 71
+      },
+      "ContextRecall": {
+        "value": 0.8510536398467433,
+        "ci_low": 0.8087050461511668,
+        "ci_high": 0.8927237274220031,
+        "n": 174,
+        "n_papers": 71
+      },
+      "Faithfulness (answerable only)": {
+        "value": 0.9057634495134497,
+        "ci_low": 0.876413879785047,
+        "ci_high": 0.9320217745714244,
+        "n": 156,
+        "n_papers": 71
+      },
+      "AnswerRelevancy (answerable only)": {
+        "value": 0.5845024285040678,
+        "ci_low": 0.5541496135829136,
+        "ci_high": 0.6145405866591384,
+        "n": 156,
+        "n_papers": 71
+      }
+    }
+  },
+  "paired_differences": {
+    "B1k10 - B1 | Faithfulness": {
+      "value": 0.021583846818016922,
+      "ci_low": -0.004268125798152676,
+      "ci_high": 0.04843661631319193,
+      "n": 157,
+      "n_papers": 77
+    },
+    "B1k10 - B1 | AnswerRelevancy": {
+      "value": 0.011241312064573347,
+      "ci_low": -0.011928967342294611,
+      "ci_high": 0.03493713827996871,
+      "n": 156,
+      "n_papers": 77
+    },
+    "B1k10 - B1 | ContextPrecision": {
+      "value": -0.031837715421430976,
+      "ci_low": -0.050669412144706646,
+      "ci_high": -0.013634209258270134,
+      "n": 171,
+      "n_papers": 71
+    },
+    "B1k10 - B1 | ContextRecall": {
+      "value": 0.14367816091954022,
+      "ci_low": 0.08984052096107553,
+      "ci_high": 0.19923425158928917,
+      "n": 174,
+      "n_papers": 71
+    },
+    "B4 - B1 | Faithfulness": {
+      "value": -0.01594886046853885,
+      "ci_low": -0.0492566265733584,
+      "ci_high": 0.01747799870532917,
+      "n": 139,
+      "n_papers": 70
+    },
+    "B4 - B1 | AnswerRelevancy": {
+      "value": 0.002826869736247184,
+      "ci_low": -0.029979885172525512,
+      "ci_high": 0.034354054200693894,
+      "n": 139,
+      "n_papers": 70
+    },
+    "B4 - B1 | ContextPrecision": {
+      "value": 0.32313468988519595,
+      "ci_low": 0.2615295973205727,
+      "ci_high": 0.3848133673554632,
+      "n": 172,
+      "n_papers": 71
+    },
+    "B4 - B1 | ContextRecall": {
+      "value": 0.19633068081343943,
+      "ci_low": 0.12871044183881167,
+      "ci_high": 0.2672802921455938,
+      "n": 174,
+      "n_papers": 71
+    }
+  },
+  "n_items": 549,
+  "errors": [
+    {
+      "question_id": "1604.08504:3cd185b7adc835e1c4449eff81222f5fc15c8500",
+      "baseline": "B1",
+      "metric": "ContextPrecision",
+      "error": "AI_COMPLETE returned NULL (the output limit was probably reached)"
+    },
+    {
+      "question_id": "2002.08795:c5abe97625b9e1c8de8208e15d59c704a597b88c",
+      "baseline": "B1",
+      "metric": "ContextPrecision",
+      "error": "AI_COMPLETE returned NULL (the output limit was probably reached)"
+    },
+    {
+      "question_id": "1909.09587:009ce6f2bea67e7df911b3f93443b23467c9f4a1",
+      "baseline": "B1k10",
+      "metric": "AnswerRelevancy",
+      "error": "AI_COMPLETE returned NULL (the output limit was probably reached)"
+    },
+    {
+      "question_id": "2002.07306:d571e0b0f402a3d36fb30d70cdcd2911df883bc7",
+      "baseline": "B1k10",
+      "metric": "ContextPrecision",
+      "error": "AI_COMPLETE returned NULL (the output limit was probably reached)"
+    }
+  ],
+  "judge_usage": {
+    "answer_relevancy": {
+      "calls": 488,
+      "cache_hits": 4,
+      "retries": 1,
+      "prompt_tokens": 384081,
+      "output_tokens": 23144,
+      "thinking_tokens": 0
+    },
+    "context_precision": {
+      "calls": 1939,
+      "cache_hits": 965,
+      "retries": 0,
+      "prompt_tokens": 2635608,
+      "output_tokens": 150560,
+      "thinking_tokens": 0
+    },
+    "context_recall": {
+      "calls": 522,
+      "cache_hits": 0,
+      "retries": 0,
+      "prompt_tokens": 1322511,
+      "output_tokens": 69769,
+      "thinking_tokens": 0
+    },
+    "faithfulness": {
+      "calls": 979,
+      "cache_hits": 4,
+      "retries": 1,
+      "prompt_tokens": 1325362,
+      "output_tokens": 299728,
+      "thinking_tokens": 0
+    },
+    "_total_network_calls": 3928,
+    "_max_calls": null
+  },
+  "cost_usd": {
+    "judge": 20.1205608,
+    "note": "new judge calls of this session only, from reported tokens; warehouse compute not included"
+  },
+  "interval": "95% paper-clustered bootstrap, 5,000 resamples, seed 0"
+}

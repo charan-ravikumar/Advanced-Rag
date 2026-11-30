@@ -26,7 +26,6 @@ _ALLOWED_KEYS: dict[str, set[str] | None] = {
     "pipeline": {"retrieval", "fusion", "reranker_enabled", "reranker_model", "reranker_revision", "top_k", "candidate_k", "rerank_k", "rrf_k",
                  "vector_weight", "bm25_weight"},
     "embedding": {"model", "revision", "max_seq_length"},
-    "embedding_gemini": {"model", "version", "dims", "documents_task", "queries_task", "chroma_dir", "min_interval_s"},  # dormant Stage 2b section
     "store": {"chroma_dir", "collection_prefix", "upsert_batch_size"},
     "chunking": {"max_chunk_chars", "max_tokens", "recursive_chunk_size", "recursive_chunk_overlap", "semantic_similarity_threshold", "min_chunk_chars",
                  "semantic_window_size"},  # feeds the ingest signature: the values are never reshaped

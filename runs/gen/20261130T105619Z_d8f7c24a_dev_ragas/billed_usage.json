@@ -1,0 +1,11 @@
+{
+  "query_tag": "advrag-eval/v2-20261130-run1-ragas",
+  "looked_up_utc": "2026-11-30T11:06:49+00:00",
+  "by_model": {
+    "gemini-4-argon": {
+      "calls": 3019,
+      "ai_credits": 10.0679844
+    }
+  },
+  "note": "AI credits only; the usage view lags; warehouse compute is separate"
+}

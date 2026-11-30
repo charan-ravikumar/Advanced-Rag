@@ -18,15 +18,14 @@ LABEL_HELP = {"TEST": "final split, run once", "DEV": "development split: config
 
 NOT_SHOWN = (
     "**No generation result on the TEST split.** The test split was run once, for retrieval only. The generation numbers below are on the dev split and are exploratory.",
-    "**No baseline and no noise floor for generation.** One arm (the system as built), one seeded sample, one run: there is no oracle-context run, no title-and-abstract run and no repeat to "
-    "show how much two identical runs differ. A difference between two numbers here would not be interpretable.",
-    "**RAGAS scores are incomplete and uncalibrated.** The judge is an LLM; its scores have not been compared with human labels, so they are the judge's opinion, not a measurement of correctness. "
-    "They are not shown unless a scoring run completed.",
+    "**The judge is uncalibrated.** Judged correctness, claim support and the RAGAS scores come from an LLM that has not been compared with human labels: they are its opinion, "
+    "not a measurement of correctness.",
+    "**Generation is not exactly repeatable.** The same question and passages can give a differently worded answer.",
     "**Answer-F1 is word overlap.** A correct answer in other words scores low; a long answer that happens to contain the reference words scores high. A valid citation shows which passage was "
     "pointed at, not that it supports the claim.",
     "**Retrieval metrics are about finding evidence paragraphs, not about answer quality.** A better retrieval number does not by itself mean better answers.",
     "**One dataset.** Qasper: English NLP papers, questions written from the title and abstract. Text evidence only (tables and figures are excluded). Results do not transfer to other domains or languages.",
-    "**Latency is measured on one machine's CPU, retrieval only** (not end-to-end, not under load). The language-model call adds its own time on a free tier.",
+    "**Latency is measured on one machine's CPU, retrieval only** (not end-to-end, not under load). The language-model call adds its own time.",
     "**No comparison with other systems and no user study.**",
 )
 
@@ -115,39 +114,23 @@ def _setting_comparison(section: dict) -> None:
     st.caption("DocHit@5 is the share of questions for which a passage of the right paper was among the top 5 results (it is 1 by construction when the paper is given).")
 
 
+def _arm_table(section: dict) -> pd.DataFrame:
+    """One row per metric, one column per baseline."""
+    return pd.DataFrame([{"Metric": row["metric"], **{arm: _fmt(row["arms"].get(arm)) for arm in section["arms"]}} for row in section["rows"]])
+
+
 def _generation(section: dict, ragas: dict | None) -> None:
     st.markdown("#### Generation (exploratory)")
     _caption(section)
-    gen = section["generator"]
-    st.caption(f"Generator: {gen['model']} at reasoning effort {gen['reasoning_effort']}, temperature {gen['temperature']}; {gen['top_k']} passages per question. {section['metrics_note']}")
-    s, lng = section["short_mode"], section["long_mode"]
-    rows = [{"Metric": "Answer-F1 (short answers)", "Value": _fmt(s["AnswerF1"]), "Questions": s["AnswerF1"]["n"]}]
-    for typ, entry in s["AnswerF1_by_best_reference_type"].items():
-        rows.append({"Metric": f"Answer-F1, best reference is {typ.replace('_', '/')}", "Value": _fmt(entry), "Questions": entry["n"]})
-    rows += [{"Metric": "Yes/no accuracy", "Value": _fmt(s["YesNoAccuracy"]), "Questions": s["YesNoAccuracy"]["n"]},
-             {"Metric": "Abstention rate on answerable questions (short)", "Value": _fmt(s["AbstentionRate_on_answerable"]), "Questions": s["AbstentionRate_on_answerable"]["n"]},
-             {"Metric": "Abstention rate on answerable questions (long)", "Value": _fmt(lng["AbstentionRate_on_answerable"]), "Questions": lng["AbstentionRate_on_answerable"]["n"]}]
-    pooled = lng["CitationValidity_pooled"]
-    if pooled:
-        rows.append({"Metric": "Citation validity (valid / cited labels, long answers)", "Value": f"{pooled['valid']} of {pooled['cited']}", "Questions": lng["CitationValidity_per_answer"]["n"]})
-    none = lng["answers_with_no_citation"]
-    rows.append({"Metric": "Long answers with no citation", "Value": f"{none['n']} of {none['of']}", "Questions": none["of"]})
-    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
-    f1 = pd.DataFrame([{"Group": "all", **{k: s["AnswerF1"][k] for k in ("mean", "ci_low", "ci_high")}}] +
-                      [{"Group": t, **{k: e[k] for k in ("mean", "ci_low", "ci_high")}} for t, e in s["AnswerF1_by_best_reference_type"].items() if e.get("ci_low") is not None])
-    f1 = f1.rename(columns={"ci_low": "low", "ci_high": "high"})
-    st.altair_chart(_interval_chart(f1, "Group", "mean", "low", "high", "Answer-F1 with 95% interval"), width="stretch")
-    st.markdown("##### RAGAS (faithfulness, answer relevancy)")
+    st.caption(f"Generator: {section['generator']['model']}; judge: {section['judge']['model']} (uncalibrated). "
+               "B0 = question only; B1 = the served retrieval (5 passages); B1k10 = 10 passages; B4 = the gold evidence passages. Intervals: 95% paper-clustered bootstrap.")
+    st.dataframe(_arm_table(section), hide_index=True, width="stretch")
+    st.markdown("##### RAGAS (faithfulness, answer relevancy, context precision and recall)")
     if not ragas:
-        st.info("No RAGAS scoring run exists.")
-    elif not ragas["complete"]:
-        st.info(f"The RAGAS scoring is incomplete: {ragas['n_scored']} of {ragas['n_scorable']} answers were scored before the judge's quota ended"
-                f"{' (' + ragas['stopped_reason'] + ')' if ragas.get('stopped_reason') else ''}, so no RAGAS number is shown. The judge ({ragas['judge']['model']}) is also uncalibrated. "
-                f"Run folder: `{ragas['scope']['run_folder']}`.")
+        st.info("No complete RAGAS scoring run exists for this baseline run.")
     else:
         st.caption(scope_caption(ragas["scope"]))
-        m = ragas["metrics"]
-        st.dataframe(pd.DataFrame([{"Metric": k, "Value": _fmt(v), "Answers": v["n"]} for k, v in m.items()]), hide_index=True, width="stretch")
+        st.dataframe(_arm_table(ragas), hide_index=True, width="stretch")
         st.caption("UNCALIBRATED judge: these are the judge's scores, not a measurement of correctness.")
 
 
