@@ -160,3 +160,50 @@ Three changes made AFTER the exploratory generation run of this phase. That run 
 - Any run with the new setup is a NEW exploratory run. Its numbers are not comparable with the earlier run's (different generator, judge and answer format), and no comparison
   between them is pre-registered.
 - Nothing in the original text above was changed.
+
+### 2026-11-30: baseline evaluation B0, B1, B4 on Snowflake (written before any call of this evaluation)
+
+At the owner's request. This is a NEW exploratory run: its numbers are not comparable with any earlier generation run.
+
+- **Generator:** Claude `claude-sonnet-5-5` through Snowflake `AI_COMPLETE` over the SQL API (the account's Cortex REST endpoint answered HTTP 403). Not
+  streamed; system and user message are sent as one prompt; temperature 0 is sent. This replaces the Gemini generator named in the TODO and earlier
+  deviations, so this is a baseline of the NEW generator, not of Gemini.
+- **Judge:** `gemini-4-argon` through `AI_COMPLETE`, temperature 0, max 4096 output tokens, no thinking setting. A different family from the generator.
+  UNCALIBRATED. RAGAS is not used: two project prompts (answer correctness against the references; per-claim support by all sent sources and by the
+  cited sources), in `eval/run_baseline_eval.py`.
+- **Baselines:** B0 question only (new prompt, short answers); B1 the served retrieval configuration (hybrid RRF k=60, 1.0 / 0.7, no reranker,
+  candidate_k 20, top 5 passages), short and long answers; B4 gold evidence paragraphs (at most 5), short and long answers. Embedder and reranker
+  unchanged. Long answers are structured claims.
+- **Questions:** all 174 answerable dev questions, the 19 unanswerable dev questions and the 29 unanswerable questions of the old test split
+  (the owner's exception for this evaluation only). B4 has no unanswerable questions (no gold evidence exists for them).
+- **Metrics (primary):** Answer-F1; abstention recall on the unanswerable questions; false-abstention rate on answerable questions; citation label
+  validity (cited labels that were among the sources sent). Secondary: abstention precision and F1, balanced accuracy, yes/no accuracy, judged
+  correctness, claim support, quote verification, Answer-F1 with and without gold evidence in the context, latency, tokens, cost.
+  Intervals: 95% paper-clustered bootstrap, 5,000 resamples, seed 0. No hypothesis test and no decision rule: descriptive only.
+- **Repeat:** the whole run is done twice with separate empty caches; agreement of answers, abstentions and judge-based metrics is reported. Nothing is
+  claimed to be deterministic unless the two runs agree.
+- **Pilot:** 10 questions first, to project the cost. The token governor and pacer of the older runner do not apply to this runner.
+
+### 2026-11-30 (second): changes before the second baseline run (written before any call of it)
+
+At the owner's request, after the first baseline run of the same day. The first run stays in the claims log as history; the new run is NOT comparable
+with it where listed below.
+
+- **Fixed since the first run:** long answers were sometimes a placeholder claim "x" because Snowflake sorts schema keys (claims schema `claims-2`);
+  output caps raised to 2048 (long) and 1024 (short).
+- **New arm B1k10:** the served retrieval with the top 10 passages and a 4000-token context budget, short and long answers. Chosen AFTER seeing on dev
+  that gold evidence is retrieved much more often at depth 10 than at 5, so any dev gain is expected and does not by itself justify changing the app.
+- **Primary answer metric:** judged correct over ALL answerable questions (an abstention counts as wrong), replacing Answer-F1 as primary; Answer-F1 is
+  still reported. Primary abstention and citation metrics are unchanged.
+- **Added analysis (descriptive):** paired differences on shared questions (B1k10 - B1, B4 - B1, B4 - B1k10, B1 - B0) with paper-clustered intervals; results
+  split by whether an annotator's evidence includes a table or figure; share of answered unanswerable questions whose claims the judge found supported.
+- **RAGAS 0.4.4** (own environment): faithfulness and answer relevancy of given long answers; context precision (with reference) and context recall of the
+  passages of answerable questions, against one reference (the first extractive or abstractive one). Judge `gemini-4-argon` through batched AI_COMPLETE;
+  relevancy embeddings: the local MiniLM. This replaces the Gemini-API RAGAS setup of Phase 4.
+- **Requests are batched** (several prompts per SQL statement). Per-answer latency then includes waiting for the batch and is not user latency.
+- **Repeat:** only a seeded 50-question sample is repeated, with empty caches, instead of the whole run.
+- **Judge calibration:** a sheet of 40 B1 items (20 correctness, 20 claim support) is written for the owner to label; nothing is calibrated until then.
+- **Not included:** the reranker (the owner's choice) and any change of the embedder.
+- **Observability:** per-statement call log and totals in each run folder, a query tag for Snowflake's usage history. Langfuse tracing is available
+  (`--trace`) but NOT used in this run unless its keys are present.
+

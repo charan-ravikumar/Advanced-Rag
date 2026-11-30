@@ -6,7 +6,6 @@ Runs only where ragas is installed (the evaluation venv); in the main venv the w
 """
 
 import json
-import math
 
 import pytest
 
@@ -19,7 +18,7 @@ from eval.disk_cache import DiskCache  # noqa: E402
 from eval.judge_core import CachingJudge, JudgeSettings, JudgeStats, RawJudgeResult  # noqa: E402
 from eval.ragas_adapter import RagasScorer, make_minilm_embedding, make_ragas_llm, package_version  # noqa: E402
 
-SETTINGS = JudgeSettings(model="gemini-2.5-flash", temperature=0.0, thinking_budget=1024, max_output_tokens=4096)
+SETTINGS = JudgeSettings(model="judge-model", temperature=0.0, max_output_tokens=4096)
 
 
 class FakeEmbedder:
@@ -49,51 +48,57 @@ class FakeRaw:
 
 def scorer(tmp_path, raw, stats=None):
     stats = stats or JudgeStats()
-    return RagasScorer(raw, DiskCache(tmp_path / "jc"), SETTINGS, stats, make_minilm_embedding(FakeEmbedder()), version=package_version("ragas"), sleep=lambda s: None), stats
+    return RagasScorer(raw, DiskCache(tmp_path / "jc"), SETTINGS, stats, make_minilm_embedding(FakeEmbedder()), version=package_version("ragas"),
+                       sleep=lambda s: None, concurrency=4), stats
+
+
+def item(metrics=("Faithfulness", "AnswerRelevancy"), question="What does the attention mechanism compute?"):
+    return {"metrics": list(metrics), "question": question, "answer": "Attention computes a weighted sum of values.", "contexts": ["Passage one.", "Passage two."],
+            "reference": "a weighted sum"}
 
 
 def test_the_adapter_objects_are_what_the_collections_metrics_require(tmp_path):
-    from ragas.metrics.collections import AnswerRelevancy, Faithfulness
-
-    s, _ = scorer(tmp_path, FakeRaw())
-    assert isinstance(s.faithfulness, Faithfulness) and isinstance(s.relevancy, AnswerRelevancy)
     judge = CachingJudge(FakeRaw(), DiskCache(tmp_path / "x"), SETTINGS, "m", "v", JudgeStats())
     assert isinstance(make_ragas_llm(judge), InstructorBaseRagasLLM) and isinstance(make_minilm_embedding(FakeEmbedder()), BaseRagasEmbedding)
     assert package_version("ragas") == "0.4.4" and package_version("not-a-package-xyz") is None
-    s.close()
+    assert set(scorer(tmp_path, FakeRaw())[0].metrics) == {"Faithfulness", "AnswerRelevancy", "ContextPrecision", "ContextRecall"}
 
 
 def test_faithfulness_is_the_share_of_supported_statements_and_relevancy_is_the_cosine_to_the_generated_question(tmp_path):
     raw = FakeRaw(verdicts=(1, 0))
     s, stats = scorer(tmp_path, raw)
-    question = "What does the attention mechanism compute?"
-    out = s.score(question, "Attention computes a weighted sum of values.", ["Passage one.", "Passage two."])
-    assert out["Faithfulness"] == pytest.approx(0.5)
-    e = FakeEmbedder()
-    a, b = e.encode_query(question), e.encode_query("What does the attention mechanism compute?")
-    assert out["AnswerRelevancy"] == pytest.approx(sum(x * y for x, y in zip(a, b)) / (math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b))))
-    assert raw.calls == ["StatementGeneratorOutput", "NLIStatementOutput", "AnswerRelevanceOutput"]  # 2 faithfulness calls + 1 relevancy call (strictness 1)
-    usage = stats.as_dict()
-    assert usage["faithfulness"]["calls"] == 2 and usage["answer_relevancy"]["calls"] == 1 and usage["faithfulness"]["thinking_tokens"] == 10
-    s.close()
+    (out,), errors = s.score_all([item()])
+    assert errors == [] and out["Faithfulness"] == pytest.approx(0.5) and out["AnswerRelevancy"] == pytest.approx(1.0)
+    assert sorted(raw.calls) == ["AnswerRelevanceOutput", "NLIStatementOutput", "StatementGeneratorOutput"]
+    assert stats.as_dict()["faithfulness"]["calls"] == 2
+    again, _ = scorer(tmp_path, raw)[0].score_all([item()])
+    assert again == [out] and len(raw.calls) == 3  # every judge reply came from the disk cache
 
 
-def test_every_judge_call_is_cached_so_scoring_the_same_answer_again_costs_nothing_and_each_metric_has_its_own_entries(tmp_path):
-    raw = FakeRaw()
-    s, stats = scorer(tmp_path, raw)
-    first = s.score("Q?", "An answer.", ["ctx"])
-    assert len(raw.calls) == 3 and len(DiskCache(tmp_path / "jc")) == 3
-    assert s.score("Q?", "An answer.", ["ctx"]) == first and len(raw.calls) == 3  # all three came from the disk cache
-    s2, stats2 = scorer(tmp_path, raw)  # a new session
-    assert s2.score("Q?", "An answer.", ["ctx"]) == first and len(raw.calls) == 3 and stats2.total_calls == 0 and stats2.usage("faithfulness").cache_hits == 2
-    s.close()
-    s2.close()
+def test_a_metric_the_judge_cannot_answer_is_none_with_an_error_and_the_others_are_scored(tmp_path):
+    class Broken(FakeRaw):
+        async def __call__(self, prompt, response_model):
+            if response_model.__name__ == "AnswerRelevanceOutput":
+                return RawJudgeResult(text="nonsense")
+            return await super().__call__(prompt, response_model)
+
+    (out,), errors = scorer(tmp_path, Broken())[0].score_all([item()])
+    assert out["AnswerRelevancy"] is None and out["Faithfulness"] == pytest.approx(0.5) and [e["metric"] for e in errors] == ["AnswerRelevancy"]
 
 
-def test_a_noncommittal_answer_scores_zero_relevancy_as_ragas_defines_it(tmp_path):
-    s, _ = scorer(tmp_path, FakeRaw(noncommittal=1))
-    assert s.score("Q?", "I do not know.", ["ctx"])["AnswerRelevancy"] == 0.0
-    s.close()
+def test_context_precision_and_recall_run_against_the_reference(tmp_path):
+    class Context(FakeRaw):
+        async def __call__(self, prompt, response_model):
+            self.calls.append(response_model.__name__)
+            fields = response_model.model_fields
+            if "classifications" in fields:
+                body = {"classifications": [{"statement": "a weighted sum", "reason": "r", "attributed": 1}]}
+            else:
+                body = {"reason": "r", "verdict": 1}
+            return RawJudgeResult(text=json.dumps(body))
+
+    (out,), errors = scorer(tmp_path, Context())[0].score_all([item(("ContextPrecision", "ContextRecall"))])
+    assert errors == [] and out["ContextRecall"] == pytest.approx(1.0) and out["ContextPrecision"] == pytest.approx(1.0)
 
 
 def test_the_local_embedding_wrapper_returns_plain_float_lists_sync_and_async():

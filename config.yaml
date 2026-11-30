@@ -17,14 +17,6 @@ embedding:
   revision: "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"   # pinned HuggingFace commit
   max_seq_length: 256             # tokens; text beyond this is truncated at embed time
 
-embedding_gemini:                 # Stage 2b arm only; key from the GEMINI_API_KEY environment variable, never from a file
-  model: "gemini-embedding-001"   # confirmed (or changed) at the dry run, then fixed
-  version: "001"
-  dims: 768
-  documents_task: "RETRIEVAL_DOCUMENT"
-  queries_task: "RETRIEVAL_QUERY"
-  chroma_dir: "%LOCALAPPDATA%/advrag/chroma_gemini"   # same recursive chunks as chroma_v2, Gemini vectors
-
 store:
   chroma_dir: "%LOCALAPPDATA%/advrag/chroma"   # local PersistentClient, outside OneDrive
   collection_prefix: "rag_"                    # one collection per chunking strategy
@@ -39,24 +31,28 @@ chunking:
   min_chunk_chars: 300
   semantic_window_size: 3
 
-generation:                       # rag_core (the answer path); the API key comes ONLY from GEMINI_API_KEY (GROQ_API_KEY is still allowed in the environment but nothing reads it). Retrieval knobs (top_k, candidate_k, ...) live under pipeline.
+generation:                       # rag_core (the answer path); credentials come ONLY from the environment (SNOWFLAKE_ACCOUNT_URL and SNOWFLAKE_PAT). Retrieval knobs (top_k, candidate_k, ...) live under pipeline.
   max_context_tokens: 3000        # conservative estimate (rag_core/context.py), not a real generator tokenizer
   max_question_chars: 500
   temperature: 0.0
-  max_output_tokens: 1024         # reasoning tokens count toward the cap (they are inside completion_tokens), so the caps leave room for reasoning + answer. Design defaults, not tuned.
-  short_max_output_tokens: 512
-  providers: ["gemini"]           # Gemini only: no generation failover. The gateway itself still supports a provider list (rag_core/gateway.py).
+  max_output_tokens: 2048         # hidden reasoning counts toward the cap; dev replies reached the old 1024 / 512 caps and were retried. Billed per token used.
+  short_max_output_tokens: 1024
+  providers: ["snowflake_sql"]    # known: "snowflake_sql" (AI_COMPLETE over the SQL API, not streamed), "snowflake" (Cortex REST, streamed; this
+                                  # account got HTTP 403 on 2026-11-30). First = primary, later = failover. One configured: no failover.
+  snowflake_model: "claude-sonnet-5-5"   # the model of every ANSWER; needs SNOWFLAKE_ACCOUNT_URL and SNOWFLAKE_PAT
+  snowflake_send_temperature: false      # REST provider only (unverified there); the SQL provider sends temperature, which AI_COMPLETE accepted
+  snowflake_reasoning_effort: null       # REST provider only; null = send nothing (model default)
   judge:                          # OFFLINE evaluation judge only; never used on the answer path
-    provider: "gemini"
-    model: "gemini-3.8-flash"     # a DIFFERENT model from the generator, but the SAME family (Gemini): family-level self-preference is still possible
+    provider: "snowflake"         # called through the SQL function AI_COMPLETE (Gemini is not on Cortex's REST chat endpoint)
+    model: "gemini-4-argon"       # a DIFFERENT family from the generator (Claude)
     temperature: 0.0
-    # Gemini 2.5 thinking models: thinking_budget in tokens (0 = off, -1 = automatic; allowed range is model dependent). Thinking tokens count
-    # toward max_output_tokens, so the output limit must leave room for the answer (a tiny limit gave EMPTY text in the first live check).
-    # Both are design defaults, not tuned; they are recorded in every scoring run's config.json.
-    thinking_budget: 1024
     max_output_tokens: 4096
-  prices: {}                      # per MILLION tokens: {"<model id>": {input: 0.0, output: 0.0}} with source and date in a comment. Empty = no cost is ever computed.
-  gemini_model: "gemini-3.5-flash-lite"   # the model of every ANSWER; the judge is generation.judge.model. Both are in the live model list (scripts/check_model_ids.py)
+  prices:                         # USD per MILLION tokens, written by scripts/fetch_prices.py: do not edit by hand
+    # source: https://www.snowflake.com/legal-files/CreditConsumptionTable.pdf
+    # table effective November 20, 2026; retrieved 2026-11-30; sha256 2cf0eb8ebf39205061410cf5e904e6ff70baaa98447aed34d148d8c999d9d3eb
+    # 2.00 USD per AI credit (global routing); warehouse compute not included
+    "claude-sonnet-5-5": {input: 2.4, output: 12.0, cached_input: 0.12}   # Table 6(a) AI_COMPLETE
+    "gemini-4-argon": {input: 2.4, output: 12.0, cached_input: 0.12}   # Table 6(a) AI_COMPLETE
   timeout_s: 30
   max_attempts: 3
   breaker_threshold: 3

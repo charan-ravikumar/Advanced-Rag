@@ -2,10 +2,10 @@
 
 [![CI](https://github.com/charan-ravikumar/Advanced-Rag/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/charan-ravikumar/Advanced-Rag/actions/workflows/ci.yml)
 
-Question answering over scientific papers ([Qasper](https://allenai.org/data/qasper)), served as a FastAPI service with streamed, cited answers and a Streamlit client.
+Question answering over scientific papers ([Qasper](https://allenai.org/data/qasper)), served as a FastAPI service with cited answers and a Streamlit client.
 
 - **Retrieval**: vector search (Chroma) plus SQLite FTS5 keyword search, weighted RRF fusion, optional cross-encoder rerank. It is evaluated with a protocol written **before** the test run.
-- **Answers**: a gateway to Gemini (`gemini-3.5-flash-lite`) with timeouts, bounded retries, a circuit breaker and typed errors. Long answers are schema-constrained structured output: claims, each citing the passages it relies on with a word-for-word quote. The code checks every citation against the passages that were sent and looks every quote up in its passage. The model may abstain.
+- **Answers**: a gateway to Claude (`claude-sonnet-5-5`) on Snowflake Cortex with timeouts, bounded retries, a circuit breaker and typed errors. Long answers are schema-constrained structured output: claims, each citing the passages it relies on with a word-for-word quote. The code checks every citation against the passages that were sent and looks every quote up in its passage. The model may abstain.
 - **Service**: async endpoints, Pydantic schemas, answers as server-sent events, per-key rate limits, strict input validation, auto-generated OpenAPI docs.
 
 The interesting result is not a big number. On the held-out test split, hybrid retrieval and semantic chunking did **not** give a reliable gain, and the cross-encoder reranker did, at a latency cost. Every figure below can be traced to a saved run in [docs/CLAIMS_LOG.md](docs/CLAIMS_LOG.md).
@@ -46,7 +46,7 @@ Retrieval latency, CPU only (no GPU, 4 logical CPUs), excluding any LLM call:
 
 **What I took from it.** The reranker is the only significant gain, but it costs about 1.2 s per query on this CPU, so it is a per-request switch (off by default) rather than part of the frozen configuration. The dev split had not shown a reranker gain and the test split did, so the dev result did not predict the test result.
 
-**Generation (answer quality) is not validated.** The only run is exploratory (40 dev questions, no baseline, an uncalibrated judge) and it used an earlier generator (Groq `openai/gpt-oss-120b`), not the Gemini model configured now. No number from it is published here, and it says nothing about the current generator.
+**Generation is measured only on the development split, with an uncalibrated judge.** Baselines (no retrieval, the served retrieval, ten passages, oracle evidence) and RAGAS metrics are in [docs/CLAIMS_LOG.md](docs/CLAIMS_LOG.md), labelled DEV/EXPLORATORY; they are not results to quote.
 
 ---
 
@@ -66,14 +66,14 @@ flowchart LR
     F --> R[Cross-encoder rerank, optional]
     R --> X[Token-budgeted context]
     F --> X
-    X --> LLM[LLM gateway: Gemini 3.5 Flash Lite]
+    X --> LLM[LLM gateway: Claude Sonnet 5.5 on Snowflake]
     LLM --> A[Structured claims with quotes, checked; or abstention]
     A -->|sources, token..., done| UI
 ```
 
 - **Ingestion** ([rag/ingestion.py](rag/ingestion.py), [scripts/ingest.py](scripts/ingest.py)): offset-preserving chunking, deterministic chunk ids, incremental upserts, an ingest signature that refuses a store built with different chunking code, and a post-run check that the vector and lexical indexes hold the same ids.
 - **Retrieval** ([rag/retriever.py](rag/retriever.py), [rag/fusion.py](rag/fusion.py)): one `Retriever` class used by both the service and the evaluation runner, so the evaluated system is the served system. Reports per-stage latency.
-- **Generation** ([rag_core/](rag_core)): `LLMGateway` with a per-call timeout, bounded retry with backoff and jitter, a circuit breaker, and typed errors. It accepts an ordered provider list (failover only before the first streamed token), but only Gemini is configured, so no failover is in use. The long answer is requested with a per-request JSON schema whose source ids are exactly the ids that were sent ([rag_core/claims.py](rag_core/claims.py)); a reply that does not follow it is reported as invalid output and the passages are shown instead. Prompts are versioned with a local fallback. Only complete, cited, non-degraded answers are cached; the cache key includes the retrieval config, index version, embedder revision, prompt hash and model.
+- **Generation** ([rag_core/](rag_core)): `LLMGateway` with a per-call timeout, bounded retry with backoff and jitter, a circuit breaker, and typed errors. It accepts an ordered provider list (failover only before the first streamed token), but only the Snowflake SQL provider is configured, so no failover is in use. That route does not stream: the answer arrives as one piece. The long answer is requested with a per-request JSON schema whose source ids are exactly the ids that were sent ([rag_core/claims.py](rag_core/claims.py)); a reply that does not follow it is reported as invalid output and the passages are shown instead. Prompts are versioned with a local fallback. Only complete, cited, non-degraded answers are cached; the cache key includes the retrieval config, index version, embedder revision, prompt hash and model.
 - **Safety and cost**: prompt-injection escaping of questions and passages, a daily answer budget, per-key rate limits, masked tracing by default. API keys are read from the environment only and are never logged. The injection tests ([test_prompt_injection.py](tests/unit/test_prompt_injection.py), [test_rag_core_prompts.py](tests/unit/test_rag_core_prompts.py)) check the trust boundaries around the model; they do not show that a real model resists an injection.
 - **Tracing**: optional OpenTelemetry tracing ([rag_core/otel_tracing.py](rag_core/otel_tracing.py)), exported over OTLP to Langfuse, which shows it as an LLM trace, and optionally to any other OTLP backend (`tracing.exporters`). Generation spans carry the OpenTelemetry GenAI attributes. The tracer is wrapped so that a tracing failure can never change an answer.
 - **API** ([api/](api)): FastAPI over the same `RagService`; see [API](#api).
@@ -100,7 +100,7 @@ Interactive docs at `/docs` (OpenAPI at `/openapi.json`) once the server is runn
 - **Validation** ([api/schemas.py](api/schemas.py)): request bodies refuse unknown fields; paper, session, request and trace ids must be plain tokens; bodies over 16 KB are refused before they are read. Control and invisible characters are removed from the question.
 - **Authentication:** none by default. Set `ADVRAG_API_TOKEN` on the server to require `Authorization: Bearer <token>` on everything except `/v1/health`.
 
-Example (the stream arrives token by token):
+Example (server-sent events; with the Snowflake SQL route the answer text arrives in one piece):
 
 ```powershell
 curl.exe -N -X POST http://127.0.0.1:8000/v1/ask -H "Content-Type: application/json" -d '{\"question\": \"What dataset do they use?\"}'
@@ -129,7 +129,7 @@ python -m venv "$env:LOCALAPPDATA\advrag\venv"
 $env:CHROMA_LOCAL_PATH = "$env:LOCALAPPDATA\advrag\chroma_v2"
 & "$env:LOCALAPPDATA\advrag\venv\Scripts\python.exe" scripts\ingest.py --strategy recursive
 
-# 1) start the API (opens the index and loads the models; set GEMINI_API_KEY in the environment or in .env to enable answers)
+# 1) start the API (opens the index and loads the models; set SNOWFLAKE_ACCOUNT_URL and SNOWFLAKE_PAT in the environment or in .env to enable answers)
 & "$env:LOCALAPPDATA\advrag\venv\Scripts\python.exe" -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 #    docs: http://127.0.0.1:8000/docs    readiness: http://127.0.0.1:8000/v1/ready
 
@@ -137,7 +137,7 @@ $env:CHROMA_LOCAL_PATH = "$env:LOCALAPPDATA\advrag\chroma_v2"
 & "$env:LOCALAPPDATA\advrag\venv\Scripts\python.exe" -m streamlit run app\streamlit_app.py
 ```
 
-Without a Gemini key the API still retrieves and the app shows the passages. If the UI cannot reach the API it shows an error screen with the failed check. Keep the API bound to 127.0.0.1 unless `ADVRAG_API_TOKEN` is set.
+Without Snowflake credentials the API still retrieves and the app shows the passages. If the UI cannot reach the API it shows an error screen with the failed check. Keep the API bound to 127.0.0.1 unless `ADVRAG_API_TOKEN` is set.
 
 ### Configuration
 
@@ -146,7 +146,8 @@ Settings live in [config.yaml](config.yaml). Environment variables (values are n
 | Variable | Read by | Purpose |
 |---|---|---|
 | `ADVRAG_INDEX_DIR` or `CHROMA_LOCAL_PATH` | API | folder of the Chroma store (no default: nothing opens a store you did not name) |
-| `GEMINI_API_KEY` | API | answers (every LLM call uses `gemini-3.5-flash-lite`) |
+| `SNOWFLAKE_ACCOUNT_URL`, `SNOWFLAKE_PAT` | API | answers (every LLM call goes to Snowflake `AI_COMPLETE`; answers arrive at once, not streamed) |
+| `SNOWFLAKE_WAREHOUSE` | API | optional; otherwise the user's default warehouse |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | API | optional tracing and metrics |
 | `ADVRAG_API_TOKEN` | API and UI | optional shared bearer token |
 | `ADVRAG_API_URL` | UI | where the API is (default `http://127.0.0.1:8000`) |
@@ -180,7 +181,7 @@ docker compose down        # stop (the index stays in the volume)
 ```
 
 - **Models:** the host's HuggingFace cache is mounted read-only. The default is `~/.cache/huggingface`; set `HF_CACHE_DIR` to the folder that holds `hub/` if yours is elsewhere (on Windows usually `%USERPROFILE%\.cache\huggingface`). The containers run offline and never download. Without the pinned reranker the app still runs, with reranking unavailable.
-- **Keys:** put `GEMINI_API_KEY` (and optionally the Langfuse names, `ADVRAG_API_TOKEN`, `APP_ACCESS_CODE`) in your shell or a `.env` file; only the names listed in `compose.yaml` reach a container. Without a Gemini key retrieval works and no answer is generated. `docker compose config` prints the values, so check the file with `docker compose config --quiet`.
+- **Keys:** put `SNOWFLAKE_ACCOUNT_URL`, `SNOWFLAKE_PAT` (and optionally the Langfuse names, `ADVRAG_API_TOKEN`, `APP_ACCESS_CODE`) in your shell or a `.env` file; only the names listed in `compose.yaml` reach a container. Without Snowflake credentials retrieval works and no answer is generated. `docker compose config` prints the values, so check the file with `docker compose config --quiet`.
 - Ports are published on `127.0.0.1` only (`API_PORT`, `UI_PORT` change them).
 - An index built on the host cannot be reused: ingest manifests record the store location, and the API checks it.
 
@@ -201,7 +202,7 @@ docker compose down        # stop (the index stays in the volume)
 
 ## Limitations
 
-- **Generation is not validated.** The only answer-quality run is exploratory (40 dev questions, no baseline, an uncalibrated judge) and used an earlier generator. Behaviour on unanswerable questions has not been measured, so the hallucination rate is unknown. The offline judge (`gemini-3.8-flash`) is a different model from the generator but the same family (Gemini), so self-preference is still possible.
+- **Generation is not validated.** It has been measured on the development split only, with an LLM judge that has not been compared with human labels. Repeating a run does not reproduce the answers exactly.
 - **One process.** Retrieval runs concurrently, but in one process whose throughput is bounded by query embedding on the CPU. The queue limit covers retrieval only, not the number of answers being streamed by the model. Rate limits and the daily budget are in memory and per process. There is a single optional shared token and no accounts. The load test covers retrieval only, on one machine.
 - **Prompt injection** is handled by escaping and delimiting untrusted text and by validating what comes back (the structured answer, its citations and quotes, abstention). That is tested with scripted providers; it has not been measured against a real model.
 - **Corpus scale.** The corpus is small (200 papers). Behaviour at a larger scale has no saved measurement.

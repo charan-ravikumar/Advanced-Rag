@@ -6,7 +6,7 @@
 tracer, feedback store) are built ONCE at startup, in the thread pool, by ``app.bootstrap.build_resources`` (the same composition and self-check the Streamlit app used to
 run in-process). A failed check does not stop the server: it answers ``503 not_ready`` on the query endpoints and lists the failed checks on ``GET /v1/ready``.
 
-Environment: the index directory (``ADVRAG_INDEX_DIR`` or ``CHROMA_LOCAL_PATH``), ``GEMINI_API_KEY`` and the Langfuse keys, as before (``rag_core.env.load_env`` loads the
+Environment: the index directory (``ADVRAG_INDEX_DIR`` or ``CHROMA_LOCAL_PATH``), the Snowflake credentials and the Langfuse keys, as before (``rag_core.env.load_env`` loads the
 allowlisted ones from ``.env`` at startup, never overriding). ``ADVRAG_API_TOKEN``: when set, every endpoint except ``/v1/health`` needs ``Authorization: Bearer <token>``.
 Bind to 127.0.0.1 (the default of the command above) unless a token is set.
 """

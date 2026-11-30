@@ -220,7 +220,7 @@ def ingest_corpus(
     """Ingest ``corpus`` (paper_id -> paper) for one strategy. Returns the manifest.
 
     ``embedder`` chunks (token window and counter). ``vector_embedder``, when given, produces the stored vectors with its
-    ``encode_documents`` (for example Gemini) while the chunks stay exactly those ``embedder`` yields. If it raises
+    ``encode_documents`` (for a model with its own document encoding) while the chunks stay exactly those ``embedder`` yields. If it raises
     (for instance ``QuotaExhausted``) nothing of the current document is written; documents already stored are kept
     and the next run resumes with the remaining ones.
 

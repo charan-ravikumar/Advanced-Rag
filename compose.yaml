@@ -28,7 +28,9 @@ services:
     command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
     init: true
     environment:
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      SNOWFLAKE_ACCOUNT_URL: ${SNOWFLAKE_ACCOUNT_URL:-}
+      SNOWFLAKE_PAT: ${SNOWFLAKE_PAT:-}
+      SNOWFLAKE_WAREHOUSE: ${SNOWFLAKE_WAREHOUSE:-}
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
       LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
       LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-}

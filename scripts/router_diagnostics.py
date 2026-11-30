@@ -1,6 +1,6 @@
 """Router diagnostics on the DEV split (descriptive, no retrieval, no gold information inside the router).
 
-    python scripts/router_diagnostics.py [--backend minilm|gemini|both]
+    python scripts/router_diagnostics.py 
 
 Builds the paper-level router (title + abstract of every corpus paper) and reports DocHit@m for m = 1, 3, 5, 10: the share of
 answerable dev questions whose paper is among the router's top-m. The question text is the only input to ``route``; the gold
@@ -35,7 +35,6 @@ def doc_hit_at_m(router, questions: list[dict], ms=MS) -> dict:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--backend", choices=["minilm", "gemini", "both"], default="minilm")
     ap.add_argument("--split", default="dev", choices=["dev"])  # the test split is never evaluated here
     ap.add_argument("--out", default=str(ROOT / "runs" / "measurements"))
     ap.add_argument("--prereg", default=str(ROOT / "eval" / "PREREGISTRATION_2b.md"))
@@ -56,13 +55,7 @@ def main(argv=None) -> int:
     corpus = json.loads((DATASET_DIR / "corpus.json").read_text(encoding="utf-8"))
     papers = papers_from_corpus(corpus)
 
-    embedders = {}
-    if args.backend in ("minilm", "both"):
-        embedders["minilm"] = SentenceTransformerEmbedder.from_config(cfg)
-    if args.backend in ("gemini", "both"):
-        from rag.gemini_embedder import GeminiEmbedder
-
-        embedders["gemini"] = GeminiEmbedder.from_config(cfg, min_interval_s=float(getattr(cfg.embedding_gemini, "min_interval_s", 0.0)))
+    embedders = {"minilm": SentenceTransformerEmbedder.from_config(cfg)}
 
     results = {}
     for name, emb in embedders.items():

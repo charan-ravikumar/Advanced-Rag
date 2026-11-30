@@ -10,7 +10,9 @@
    system Python, and use the pinned versions in the lock files. Do not change
    global pip configuration. Ask the owner before adding or upgrading a
    dependency. If a package is unavailable, stop and tell the owner.
-3. **No data leaves the machine.** Do not send repo code or any non-public data
+3. **No data leaves the machine** (exceptions: public Qasper questions and paper
+   text may go to Snowflake Cortex and Langfuse; approved for Snowflake on
+   2026-11-30). Do not send repo code or any non-public data
    to external services. Public dataset downloads are fine.
 4. **Small steps, verified.** Work in small steps. After each step run the
    tests and show the output. Never claim something works without running it.
@@ -120,30 +122,54 @@
     nothing reads it.
     Reranker latency is on this CPU (about 1.4 s per query on dev).
 21. **Generation path (`rag_core/`).** Import-safe (no client, model or network
-    at import); provider SDKs are imported lazily inside the providers. API keys
-    come ONLY from the environment (`GEMINI_API_KEY`; `GROQ_API_KEY` is still
-    allowlisted but nothing reads it), are read at the first request, and must never be printed, logged or written (the package
-    has no `print`/logging; `tests/unit/test_rag_core_imports.py` enforces it).
+    at import); provider SDKs are imported lazily inside the providers. Credentials
+    come ONLY from the environment (`SNOWFLAKE_ACCOUNT_URL`, `SNOWFLAKE_PAT`,
+    optional `SNOWFLAKE_WAREHOUSE`), are read at the first
+    request, and must never be printed, logged or written (the package has no
+    `print`/logging; `tests/unit/test_rag_core_imports.py` enforces it). Only an
+    https `*.snowflakecomputing.com` host is accepted, so the token cannot be sent
+    elsewhere. `httpx` request logging is silenced (`observability/logger_config.py`
+    and the Snowflake entry points) because the URL names the account.
     All unit tests use fake providers: no network, no real keys. `rag.retrieval`
-    was deleted; `tests/unit/test_rag_core_imports.py` fails if any file imports it. The Stage 2b
-    modules (`rag/router_docs.py`, `rag/gemini_embedder.py`) are dormant and must
-    not be imported by `rag_core` (Stage 2b is recorded as NOT EXECUTED in
-    `eval/PREREGISTRATION_2b.md`). No performance number goes into a doc without a
-    saved run. `scripts/smoke_generate.py` is live and optional: it needs
-    `GEMINI_API_KEY` and `CHROMA_LOCAL_PATH`, prints no timings or token counts, and
-    sends only public questions and public paper text. **Generation is Gemini ONLY**
-    (`generation.providers: ["gemini"]`, model `generation.gemini_model` =
-    `gemini-3.5-flash-lite`). `GroqProvider` was removed from `rag_core/gateway.py`;
-    `build_gateway` knows only `gemini` and rejects `groq`
-    (`tests/unit/test_rag_core_gemini_only.py`). The gateway still supports a
-    provider list (failover), but only one provider is configured, so there is no
-    failover. The offline evaluation judge (`generation.judge.model` =
-    `gemini-3.8-flash`) is a DIFFERENT model from the generator but the SAME family
-    (Gemini), and it is not in the request path. Groq `openai/gpt-oss-120b` is
-    history: it produced the earlier exploratory generation run and caches.
+    was deleted; `tests/unit/test_rag_core_imports.py` fails if any file imports it.
+    The Stage 2b router (`rag/router_docs.py`) is dormant and must not be imported
+    by `rag_core`. No performance number goes into a doc without a saved run.
+    `scripts/smoke_snowflake.py` (one made-up sentence) is live and optional.
+    **Providers** (`generation.providers`, first = primary, later = failover):
+    - `snowflake_sql` (CONFIGURED): `AI_COMPLETE` over the SQL API
+      (`rag_core/snowflake_sql.py`), model `generation.snowflake_model` =
+      `claude-sonnet-5-5`. NOT streamed (one delta); the system and user messages
+      are joined into one prompt (no separate system role); temperature is sent;
+      a structured reply cut off by the output limit returns NULL, reported as
+      `length` (the gateway retries once with a larger cap); no finish reason
+      (inferred from the token count); no reasoning-token count.
+    - `snowflake`: Cortex REST Chat Completions with the `openai` SDK, streamed,
+      strict JSON schema, usage with cached and reasoning tokens when reported
+      (never for Claude's reasoning). This account got HTTP 403 from it on
+      2026-11-30, so it is tested only with fakes.
+    Gemini (Google API) and Groq were REMOVED on 2026-11-30: `build_gateway` rejects
+    both names. Do not re-add them.
+    One provider is configured, so there is no failover. Snowflake sorts schema keys, which made the model write a claim before deciding
+    `status` and reply with a placeholder "x": `wire_schema` prefixes keys so that
+    sorted order is the declared order (`from_wire` maps back); never send a schema on
+    the SQL route without it. A claim whose text and quotes are all trivial is a
+    placeholder (`is_placeholder`): never shown, and a reply of only placeholders is
+    `invalid_output`. `strict_json_schema` closes
+    every object and removes keywords Claude rejects (`maxItems` among them); the
+    code still checks every reply. `Usage` records prompt, cached, completion and
+    reasoning tokens; a value the API does not report stays `None`.
+    The offline judge (`generation.judge`) is `gemini-4-argon` through `AI_COMPLETE`
+    (`eval/snowflake_judge.py`): a different family from the generator, not in the
+    request path, UNCALIBRATED. `MicroBatcher` (`rag_core/snowflake_sql.py`) groups
+    concurrent offline requests into one statement; the app never batches.
+    **Prices:** `generation.prices` is written ONLY by `scripts/fetch_prices.py --write`
+    from Snowflake's Service Consumption Table, with source, effective date and
+    sha256. AI_COMPLETE models use Table 6(a), REST models Table 6(b): the same model
+    has different rates. Extracting the PDF needs `pypdf` or `pdftotext` (neither is
+    in a lock file) or `--text`. Re-run it after changing a model or provider.
     **Long answers are structured output, not parsed prose.** The long-mode
     request carries a per-request JSON response schema (`rag_core/claims.py::answer_schema`,
-    `SCHEMA_VERSION` `claims-1`, Gemini `response_json_schema`): `status`
+    `SCHEMA_VERSION` `claims-2`, the provider's response schema): `status`
     (`answered` | `insufficient_context`) and `claims`, each with `text` and
     `citations` of `{source, quote}`. `source` is an enum of exactly the labels that
     were sent. The code checks every label against the sources that were sent and
@@ -163,14 +189,14 @@
 22. **Secrets and `.env`.** NEVER open, cat, print, echo, grep the values of, or
     otherwise display `.env` or any API key. Check presence by name only, printing
     booleans (`rag_core.env.present`). `.env` is read ONLY by `rag_core/env.py::
-    load_env()`, which loads an allowlist of five names (GROQ_API_KEY,
-    GEMINI_API_KEY, LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, LANGFUSE_BASE_URL),
-    never overrides an existing variable, and is called only from entry points
+    load_env()`, which loads the allowlist `APP_VARIABLES` (the
+    Langfuse and Snowflake variable names, `SNOWFLAKE_WAREHOUSE` included), never
+    overrides an existing variable, and is called only from entry points
     (scripts, the API startup in `api/main.py`, and
     `app/bootstrap.py::prepare_environment`), never at import. `.env` also holds old Chroma Cloud and Redis
     variables: the allowlist deliberately does not load them. `.env.example` lists
     names only and must never contain a value. Only public Qasper questions and
-    paper text may go to Gemini or Langfuse.
+    paper text may go to Snowflake or Langfuse.
 23. **Tracing (OpenTelemetry, viewed in Langfuse).** Optional and fail-open: `RagService` always wraps the
     tracer in `SafeTracer`; a tracer bug or outage must never change or break an
     answer. The tracer is `rag_core/otel_tracing.py::OtelTracer`. It writes
@@ -212,50 +238,37 @@
     NEW version and needs the owner's approval. Evaluation runs use the local
     templates or a pinned version (`prompts.pin`), never the moving `production`
     label.
-25. **Evaluation environment (RAGAS).** RAGAS 0.4.4 lives in its OWN venv,
-    `%LOCALAPPDATA%\advrag\venv_eval` (pinned in `requirements-eval.lock`, never in
-    the main lock), because installing it into the main venv would
-    downgrade pinned packages (openai, rich, tenacity). Run only
-    `eval/run_ragas.py` there; generation and all tests run in the main venv. Do
-    NOT install or upgrade anything in the main venv for RAGAS. **Every eval entry
-    point must set `RAGAS_DO_NOT_TRACK=true` BEFORE importing ragas** (otherwise
-    ragas posts usage events to a third party). Details: `docs/ragas_notes.md`.
-26. **Generation evaluation (Phase 4, minimal scope).** Pre-registration:
-    `eval/PREREGISTRATION_gen.md` (+ `.sha256`; the runners refuse to run if its original
-    text changed; deviations are appended under `## Deviations`, never rewritten). Scope is
-    arm R only, one seeded sample (seed and ids in `config.json`), dev split only.
-    `eval/run_generation_eval.py` (main venv) writes answers to `runs/gen/`; `eval/run_ragas.py`
-    (venv_eval) scores a generation run folder. **The generation test run is REFUSED** unless
-    `--i-understand-this-is-final` AND `eval/gen_freeze.json` exist; that file is created only
-    when the owner asks. Every output of these runners is labelled EXPLORATORY (n=40, an
-    uncalibrated judge): no number from them goes into the README; a `docs/CLAIMS_LOG.md` row
-    is allowed only if it says EXPLORATORY and gives the run folder and the code fingerprint.
-    **Generator and judge:** the generator is Gemini `gemini-3.5-flash-lite` and the judge is
-    Gemini `gemini-3.8-flash` (rule 21). They are different models of the same family, so
-    family-level self-preference is still possible; `run_ragas.py::family_note` writes this
-    into every scoring run. The model id was confirmed live on 2026-11-27, but the judge's
-    settings check on that model failed with HTTP 503/504 and is NOT yet verified. The switches
-    (generator Groq to Gemini, judge 2.5-flash to 3.8-flash, long answers to structured claims)
-    are recorded in the dated 2026-11-27 Deviation of `eval/PREREGISTRATION_gen.md`. A run with
-    them is a NEW exploratory run, not comparable with the earlier one. Long-mode rows carry
-    `claims` and the EXPLORATORY `QuoteVerified` metric (`eval/answer_metrics.py`), and the
-    generation cache schema is 3.
-    **Token governor:** `--daily-token-budget` (default 180,000) is the project's own budget.
-    It is NOT a documented Gemini limit: the 180,000 was chosen to sit below Groq's old 200,000
-    tokens/day. The pacer (`GEMINI_RPM`/`GEMINI_TPM` in `run_generation_eval.py`) uses
-    conservative, UNVERIFIED placeholders, not the key's real quota. The governor counts the tokens of the responses in
-    `runs/gen/token_ledger.jsonl` over a rolling 24 hours; pass tokens spent elsewhere in the
-    window with `--already-used-tokens`. A quota stop exits with code 3; running the same command
-    resumes (generations and judge calls are cached on disk under `runs/gen/cache` and
-    `runs/gen/judge_cache`). **Never delete those caches or the ledger without asking** (they hold
-    paid work); a cache-format change bumps the schema instead. Do not edit `.py`/`.yaml` files while
-    a run is in progress (the run records a code fingerprint at the end). Only public Qasper text
-    goes to Gemini. Reasoning effort is still recorded on every answer and is part of the cache
-    key, but it is `None` (Gemini has no such parameter; `config.yaml` no longer sets
-    `generation.reasoning_effort`). Gemini's thinking is controlled by
-    `generation.gemini_thinking_budget` (answers; unset = not sent) and
-    `generation.judge.thinking_budget` (judge). The model id is in the cache key, so old Groq
-    cache entries are never served for Gemini.
+25. **Evaluation environment (RAGAS).** RAGAS 0.4.4 lives in its OWN venv
+    (`%LOCALAPPDATA%\advrag\venv_eval`; on the owner's Mac `~/.venvs/advrag_eval`),
+    pinned in `requirements-eval.lock`, never in the main lock. Run only
+    `eval/run_ragas.py` there (and `tests/unit/test_ragas_adapter.py`); everything
+    else runs in the main venv. Do NOT install or upgrade anything in the main venv
+    for RAGAS. **Every eval entry point must set `RAGAS_DO_NOT_TRACK=true` BEFORE
+    importing ragas** (otherwise ragas posts usage events to a third party). The
+    judge is `gemini-4-argon` through batched AI_COMPLETE (`eval/ragas_adapter.py`);
+    answer relevancy embeds with the local MiniLM. `docs/ragas_notes.md` describes
+    the removed Gemini-API setup and is history.
+26. **Generation evaluation.** Runner: `eval/run_baseline_eval.py` (B0 no
+    retrieval, B1 served retrieval, B1k10 ten passages, B4 oracle evidence; metrics
+    in `eval/baseline_metrics.py`; primary answer metric: judged correct over all
+    answerable questions). Batched by default (`--batch-size`; latency then includes
+    batch waiting). Caches: `~/.local/share/advrag/eval_cache/<tag>`; a repeat uses a
+    new tag with `--sample 50`, then `--compare` and `--claims`. RAGAS:
+    `eval/run_ragas.py --run <run> --tag <tag>` (then `--claims <ragas run>`).
+    Judge calibration: `eval/label_sheet.py make|score` (the owner labels
+    `eval/labels/<run>/sheet.csv`; never fill it in for them). Observability: every
+    run folder has `calls.jsonl` and `observability.json`; statements carry the query
+    tag `advrag-eval/<tag>`; `scripts/run_usage.py <tag>` reads billed AI credits (the
+    view lags); `--trace` sends traces and scores to Langfuse (needs its keys).
+    Pre-registration `eval/PREREGISTRATION_gen.md` (+ `.sha256`; never edit the
+    original text; append dated Deviations BEFORE a run). Claims-log rows say
+    DEV/EXPLORATORY. It may read the 29 unanswerable questions of the old test split
+    (the owner's exception for this evaluation only) and no answerable test question.
+    Run `--limit 10` first after any change of model or prompt and show the projected
+    cost. The reranker is not part of the baseline (the owner's choice). **Never
+    delete the evaluation caches without asking** (they hold paid work). Do not edit
+    `.py`/`.yaml` files while a run is in progress. The older Phase 4 runner (Gemini,
+    Groq) was removed; its run folders under `runs/gen/` are history.
 27. **API server and Streamlit client (Phase 5, local only).** Two processes. The answer
     pipeline runs ONLY in the FastAPI server (`api/`); the Streamlit app is a CLIENT of it
     and does not run `rag_core` in-process.
@@ -263,7 +276,7 @@
       Start it first:
       `$env:CHROMA_LOCAL_PATH="$env:LOCALAPPDATA\advrag\chroma_v2"; & "$env:LOCALAPPDATA\advrag\venv\Scripts\python.exe" -m uvicorn api.main:app --host 127.0.0.1 --port 8000`
       (`ADVRAG_INDEX_DIR` takes precedence over `CHROMA_LOCAL_PATH`; the index dir and
-      `GEMINI_API_KEY` are needed by THIS process). At startup it calls `load_env` and builds
+      Snowflake variables are needed by THIS process). At startup it calls `load_env` and builds
       the index, embedder, gateway, tracer and feedback store once
       (`app.bootstrap.build_resources`). If the self-check fails it still starts, answers
       `503 not_ready` and lists the failed checks on `GET /v1/ready`. When `ADVRAG_API_TOKEN`
@@ -294,7 +307,7 @@
       AppTest gotchas are in `docs/streamlit_notes.md`.
     Only `app/streamlit_app.py` and `app/bootstrap.py` read the environment on the client side.
     `bootstrap.prepare_environment` is the client's only caller of `load_env`, and it copies an
-    allowlist of `st.secrets` (`bootstrap.SECRET_NAMES`: GEMINI/GROQ keys, LANGFUSE_*,
+    allowlist of `st.secrets` (`bootstrap.SECRET_NAMES`: the Snowflake URL and token, LANGFUSE_*,
     APP_ACCESS_CODE, ADVRAG_API_URL, ADVRAG_API_TOKEN) into `os.environ`. No `app/ui_*` module may
     call `load_env` or touch `.env`. Never open `.env`; never render a key, the API token or the
     access code (booleans only; tests assert this). App modules import no SDK except streamlit
@@ -302,8 +315,7 @@
     Evaluation and About tabs read ONLY `app_data/results.json` and `app_data/papers.json`, built by
     `scripts/build_app_artifacts.py` (it fails if a number has no run folder, a matching fingerprint or a scope;
     `--check` reports a stale artifact; rebuild after any new run). Those two files are read
-    locally by the client. NOTE: `app_data/results.json` was built from the old Groq runs, so it
-    describes the Groq generator. The app never runs an evaluation and never reads the test
+    locally by the client. Its generation and RAGAS sections come from the newest complete baseline run. The app never runs an evaluation and never reads the test
     split. The Observability tab gets its data through `GET /v1/observability`, and the server
     makes at most one Metrics API request per TTL for all visitors (rule 23). AppTest does not
     render Markdown or a browser: a change to how text is shown needs a real-browser look as
@@ -333,7 +345,7 @@
     locked versions, torch from PyTorch's public CPU wheel index; no secrets in the build. The image
     holds no keys, models or index; only the variable NAMES listed in `compose.yaml` reach a container.
     NEVER run `docker compose config` without `--quiet` (it prints the values from `.env`); use
-    `--env-file /dev/null` for tests that must not contact Gemini or Langfuse. Do not remove the
+    `--env-file /dev/null` for tests that must not contact Snowflake or Langfuse. Do not remove the
     `advrag_data` volume (`down -v`) without asking. `tests/unit/test_docker_files.py` pins these rules.
 30. **CI (`.github/workflows/ci.yml`).** Jobs: `ruff check .`, `mypy` (rag_core, `[tool.mypy]`), `pytest --fast`,
     Docker build plus `scripts/ci_smoke.sh` (`/v1/ready`), `pip-audit` on `requirements.lock`. Keep all green; tool

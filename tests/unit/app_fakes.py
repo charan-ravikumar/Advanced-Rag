@@ -64,11 +64,11 @@ def make_resources(*, primary=None, secondary=None, hits=None, artifacts=None, r
     tracer = FakeTracer() if tracing else None
     svc, retr, a, b, cache, gw = make(primary or [ok(answer_json(("Attention weighs the tokens.", ["S1"])))], secondary, hits=hits, retriever=retriever, tracer=tracer,
                                       tracing=TracingConfig(enabled=tracing), index_version=index_version, cfg=RagConfig(prices={"model-a": {"input": 1.0, "output": 1.0}} if prices else {}))
-    check = selfcheck or SelfCheck([Check("Index directory", True, "set and found"), Check("Gemini API key present", keys, "present" if keys else "missing", fatal=False)])
+    check = selfcheck or SelfCheck([Check("Index directory", True, "set and found"), Check("Snowflake credentials present", keys, "present" if keys else "missing", fatal=False)])
     res = Resources(settings=AppConfig(daily_request_cap=daily_cap, session_request_cap=session_cap, rate_limit_requests=rate, metrics_ttl_seconds=3600), selfcheck=check,
                     service=svc, daily=DailyBudget(daily_cap), reader=reader or FakeReader(), artifacts=artifacts if artifacts is not None else fixture_artifacts(),
                     record_feedback=feedback or (lambda request_id, trace_id, value, comment=None: record_feedback(None, request_id, trace_id, value, comment)),
-                    gemini_key_present=keys, langfuse_keys_present=keys, tracing_on=tracing, prices_configured=prices,
+                    llm_key_present=keys, langfuse_keys_present=keys, tracing_on=tracing, prices_configured=prices,
                     reranker_available=rerank_available, index_dir="fake-index",
                     version_info={"index_dir": "fake-index", "chunk_count": 8, "index_version": index_version, "manifest": "recursive_fake", "manifest_sha256": "ab" * 32,
                                   "embedder": {"name": "fake-embedder", "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"},

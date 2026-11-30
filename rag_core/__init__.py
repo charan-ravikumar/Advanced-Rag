@@ -4,5 +4,5 @@ Import-safe: importing any module of this package creates no client, loads no mo
 Provider SDKs (google-genai) are imported lazily, when a provider is first used.
 
 This package deliberately does NOT import ``rag.retrieval`` (deprecated, not import-safe) nor any Stage 2b module
-(``rag.router_docs``, ``rag.gemini_embedder``): ``tests/unit/test_rag_core_imports.py`` enforces both.
+(``rag.router_docs``): ``tests/unit/test_rag_core_imports.py`` enforces both.
 """
