@@ -1,6 +1,6 @@
 # The API and the Streamlit UI.
 #
-#   docker compose run --rm --build ingest    # once: build the index into the data volume (minutes, CPU)
+#   docker compose run --rm --build ingest    # once: build the index (the served Qdrant collection, or the data volume with ADVRAG_STORE=chroma)
 #   docker compose up --build                 # API on http://127.0.0.1:8000/docs, UI on http://127.0.0.1:8501
 #
 # Needs the pinned models in the host's HuggingFace cache (default ~/.cache/huggingface; set HF_CACHE_DIR to the folder that holds hub/).
@@ -28,6 +28,11 @@ services:
     command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
     init: true
     environment:
+      ADVRAG_STORE: ${ADVRAG_STORE:-}   # empty: config.yaml (qdrant); "chroma" uses the data volume
+      QDRANT_CLUSTER_ENDPOINT: ${QDRANT_CLUSTER_ENDPOINT:-}
+      QDRANT_API_KEY: ${QDRANT_API_KEY:-}
+      CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:-}
+      CLOUDFLARE_WORKERS_AI_TOKEN: ${CLOUDFLARE_WORKERS_AI_TOKEN:-}
       SNOWFLAKE_ACCOUNT_URL: ${SNOWFLAKE_ACCOUNT_URL:-}
       SNOWFLAKE_PAT: ${SNOWFLAKE_PAT:-}
       SNOWFLAKE_WAREHOUSE: ${SNOWFLAKE_WAREHOUSE:-}
@@ -68,6 +73,12 @@ services:
     <<: *index
     profiles: ["tools"]
     command: ["python", "scripts/ingest.py", "--strategy", "recursive"]
+    environment:   # used only by the qdrant backend
+      ADVRAG_STORE: ${ADVRAG_STORE:-}
+      QDRANT_CLUSTER_ENDPOINT: ${QDRANT_CLUSTER_ENDPOINT:-}
+      QDRANT_API_KEY: ${QDRANT_API_KEY:-}
+      CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:-}
+      CLOUDFLARE_WORKERS_AI_TOKEN: ${CLOUDFLARE_WORKERS_AI_TOKEN:-}
 
 volumes:
   data:

@@ -162,6 +162,8 @@ class Factories:
     make_retriever: Callable[..., Any] = lambda store, embedder, lexical, reranker, cfg, executors: __import__("rag.retriever", fromlist=["Retriever"]).Retriever(
         store, embedder, lexical, reranker=reranker, cfg=cfg, executors=executors)
     make_gateway: Callable[[Any], Any] = lambda rag_cfg: __import__("rag_core.gateway", fromlist=["build_gateway"]).build_gateway(rag_cfg)
+    open_qdrant: Callable[[Any, Any], Any] = lambda cfg, env: __import__("db.serving", fromlist=["open_qdrant"]).open_qdrant(cfg, env)
+    make_remote_embedder: Callable[[Any], Any] = lambda cfg: __import__("rag.cloudflare_embedder", fromlist=["CloudflareEmbedder"]).CloudflareEmbedder.from_config(cfg)
     set_torch_threads: Callable[[int], None] = lambda threads: __import__("rag.concurrency", fromlist=["set_torch_threads"]).set_torch_threads(threads)
     fts5_available: Callable[[], bool] = fts5_available
     model_cached: Callable[[str, str], bool] = model_cached
@@ -197,6 +199,111 @@ class Resources:
         return self.selfcheck.ok and self.service is not None
 
 
+@dataclass
+class Opened:
+    """An index that passed its checks."""
+
+    store: Any
+    lexical: Any
+    chunks: int
+    location: str
+    embedder: Callable[[], Any]
+    embedder_name: str
+    embedder_revision: str
+    found: tuple[Path, dict] | None = None  # the ingest manifest (local store only)
+    manifest_path: Callable[[], Path | None] = lambda: None
+
+
+def _open_chroma_index(cfg, env, f: Factories, settings, res: Resources, check: SelfCheck, root: Path) -> Opened | None:
+    """The local Chroma store and its SQLite FTS5 index."""
+    index_dir = env.get("ADVRAG_INDEX_DIR") or env.get("CHROMA_LOCAL_PATH")
+    res.index_dir = index_dir
+    index_ok = bool(index_dir) and Path(os.path.expandvars(str(index_dir))).is_dir()
+    if not check.add("Index directory", index_ok, "set and found" if index_ok else (
+            f"{index_dir} is not a folder" if index_dir else
+            "not set: set ADVRAG_INDEX_DIR (or CHROMA_LOCAL_PATH) to the folder of the chroma store, for example %LOCALAPPDATA%\\advrag\\chroma_v2")):
+        return None
+    fts_ok = f.fts5_available()
+    check.add("FTS5 (SQLite full-text search)", fts_ok, "available" if fts_ok else "this SQLite build has no FTS5: use another Python build")
+    if not check.ok:
+        return None
+    try:
+        store = f.open_store(cfg, settings.strategy, index_dir)
+        lexical = f.open_lexical(cfg, settings.strategy, index_dir)
+        n_store, n_lex = store.count(), lexical.count()
+    except Exception as exc:  # noqa: BLE001
+        check.add("Vector store and lexical index open", False, _short(exc))
+        return None
+    check.add("Vector store and lexical index open", True, f"{n_store} chunks in the vector store, {n_lex} in the lexical index")
+    check.add("Chunk count equals the lexical index", n_store == n_lex and n_store > 0, "equal" if n_store == n_lex and n_store > 0 else f"vector store {n_store} vs lexical {n_lex}")
+    manifest_root = Path(settings.manifest_dir) if Path(settings.manifest_dir).is_absolute() else root / settings.manifest_dir
+    found = find_manifest(manifest_root, settings.strategy, index_dir)
+    manifest_count = None if found is None else (found[1].get("verification") or {}).get("store_count")
+    if found is None:
+        check.add("Chunk count equals the ingest manifest", False, f"no ingest manifest for this index under {settings.manifest_dir}")
+    else:
+        check.add("Chunk count equals the ingest manifest", manifest_count == n_store,
+                  f"{n_store} = {manifest_count} ({found[0].parent.name})" if manifest_count == n_store else f"the store has {n_store} chunks but the manifest says {manifest_count}")
+    emb_name, emb_rev = cfg.embedding.model, cfg.embedding.revision
+    cached = f.model_cached(emb_name, emb_rev)
+    check.add("Embedding model in the local cache", cached, f"{emb_name} @ {emb_rev[:10]}" if cached else f"{emb_name} @ {emb_rev[:10]} is not cached locally (the app never downloads models)")
+    if not check.ok:
+        return None
+
+    def manifest_path() -> Path | None:  # a re-ingest adds a new manifest
+        newest = find_manifest(manifest_root, settings.strategy, index_dir) or found
+        return None if newest is None else newest[0]
+
+    return Opened(store, lexical, n_store, str(index_dir), lambda: f.make_embedder(cfg), emb_name, emb_rev, found, manifest_path)
+
+
+def _open_qdrant_index(cfg, env, f: Factories, settings, res: Resources, check: SelfCheck, root: Path) -> Opened | None:
+    """The served Qdrant collection. Its size and embedding model are checked against what the build recorded on the collection itself."""
+    from db import serving
+    from db.qdrant import model_id
+
+    fts_ok = f.fts5_available()  # the keyword encoder uses the FTS5 tokenizer
+    check.add("FTS5 (SQLite full-text search)", fts_ok, "available" if fts_ok else "this SQLite build has no FTS5: use another Python build")
+    present = {n: bool(env.get(n)) for n in ("QDRANT_CLUSTER_ENDPOINT", "QDRANT_API_KEY")}
+    missing = [n for n, ok in present.items() if not ok]
+    check.add("Qdrant settings present", not missing, "present (values never shown)" if not missing else f"not set: {', '.join(missing)}")
+    if not check.ok:
+        return None
+    try:
+        remote = serving.uses_remote_embedder(cfg)
+        store, lexical = f.open_qdrant(cfg, env)
+        n_store, n_lex = store.count(), lexical.count()
+        verified, model = store.verified_chunks(), store.get_embed_model()
+    except Exception as exc:  # noqa: BLE001: QdrantStoreError never holds the address or the key
+        check.add("Vector store and lexical index open", False, _short(exc))
+        return None
+    res.index_dir = f"qdrant:{store.name}"
+    check.add("Vector store and lexical index open", True, f"{n_store} chunks in the vector store, {n_lex} in the lexical index")
+    check.add("Chunk count equals the lexical index", n_store == n_lex and n_store > 0, "equal" if n_store == n_lex and n_store > 0 else f"vector store {n_store} vs lexical {n_lex}")
+    check.add("Chunk count equals the verified build", verified == n_store,
+              f"{n_store} = {verified}" if verified == n_store else f"the collection has {n_store} chunks but its last verified build recorded {verified}")
+    if remote:
+        embedder = f.make_remote_embedder(cfg)
+        keys_ok = bool(env.get("CLOUDFLARE_ACCOUNT_ID")) and bool(env.get("CLOUDFLARE_WORKERS_AI_TOKEN"))
+        check.add("Cloudflare credentials present", keys_ok, "present (values never shown)" if keys_ok
+                  else "missing: searches use keywords only (flagged)", fatal=False)
+    else:
+        emb_name, emb_rev = cfg.embedding.model, cfg.embedding.revision
+        cached = f.model_cached(emb_name, emb_rev)
+        check.add("Embedding model in the local cache", cached, f"{emb_name} @ {emb_rev[:10]}" if cached else f"{emb_name} @ {emb_rev[:10]} is not cached locally (the app never downloads models)")
+        if not cached:
+            return None
+        embedder = f.make_embedder(cfg)
+    wanted = model_id(embedder)
+    check.add("Collection holds this embedder's vectors", model == wanted, wanted if model == wanted else f"the collection says {model}, the app embeds with {wanted}")
+    if not check.ok:
+        return None
+    from rag.embedders import CachedQueryEmbedder
+
+    cached_embedder = CachedQueryEmbedder(embedder, size=cfg.embedding.qwen3.query_cache_size)
+    return Opened(store, lexical, n_store, f"qdrant:{store.name}", lambda: cached_embedder, embedder.name, embedder.revision)
+
+
 def build_resources(cfg, env: Mapping | None = None, *, factories: Factories | None = None, root: Path = ROOT) -> Resources:
     """Open the index and build everything the app needs; every problem becomes a failed check. Never raises."""
     env = os.environ if env is None else env
@@ -213,44 +320,23 @@ def build_resources(cfg, env: Mapping | None = None, *, factories: Factories | N
     res.langfuse_keys_present = keys["LANGFUSE_PUBLIC_KEY"] and keys["LANGFUSE_SECRET_KEY"]
     res.daily = DailyBudget(settings.daily_request_cap)
 
-    index_dir = env.get("ADVRAG_INDEX_DIR") or env.get("CHROMA_LOCAL_PATH")
-    res.index_dir = index_dir
-    index_ok = bool(index_dir) and Path(os.path.expandvars(str(index_dir))).is_dir()
-    if not check.add("Index directory", index_ok, "set and found" if index_ok else (
-            f"{index_dir} is not a folder" if index_dir else
-            "not set: set ADVRAG_INDEX_DIR (or CHROMA_LOCAL_PATH) to the folder of the chroma store, for example %LOCALAPPDATA%\\advrag\\chroma_v2")):
+    from db import serving
+
+    try:
+        kind = serving.backend(cfg, env)
+    except ValueError as exc:
+        check.add("Store backend", False, str(exc))
         return _finish(res, keys, cfg)
-    fts_ok = f.fts5_available()
-    check.add("FTS5 (SQLite full-text search)", fts_ok, "available" if fts_ok else "this SQLite build has no FTS5: use another Python build")
-    if not check.ok:
+    opened = (_open_qdrant_index if kind == "qdrant" else _open_chroma_index)(cfg, env, f, settings, res, check, root)
+    if opened is None:
         return _finish(res, keys, cfg)
+    store, lexical = opened.store, opened.lexical
+    n_store = opened.chunks
 
     from rag_core.config import RagConfig
 
     rag_cfg = RagConfig.from_config(cfg)
-    try:
-        store = f.open_store(cfg, settings.strategy, index_dir)
-        lexical = f.open_lexical(cfg, settings.strategy, index_dir)
-        n_store, n_lex = store.count(), lexical.count()
-    except Exception as exc:  # noqa: BLE001
-        check.add("Vector store and lexical index open", False, _short(exc))
-        return _finish(res, keys, cfg)
-    check.add("Vector store and lexical index open", True, f"{n_store} chunks in the vector store, {n_lex} in the lexical index")
-    check.add("Chunk count equals the lexical index", n_store == n_lex and n_store > 0, "equal" if n_store == n_lex and n_store > 0 else f"vector store {n_store} vs lexical {n_lex}")
-    found = find_manifest(Path(settings.manifest_dir) if Path(settings.manifest_dir).is_absolute() else root / settings.manifest_dir, settings.strategy, index_dir)
-    manifest_count = None if found is None else (found[1].get("verification") or {}).get("store_count")
-    if found is None:
-        check.add("Chunk count equals the ingest manifest", False, f"no ingest manifest for this index under {settings.manifest_dir}")
-    else:
-        check.add("Chunk count equals the ingest manifest", manifest_count == n_store,
-                  f"{n_store} = {manifest_count} ({found[0].parent.name})" if manifest_count == n_store else f"the store has {n_store} chunks but the manifest says {manifest_count}")
-    emb_name, emb_rev = cfg.embedding.model, cfg.embedding.revision
-    cached = f.model_cached(emb_name, emb_rev)
-    check.add("Embedding model in the local cache", cached, f"{emb_name} @ {emb_rev[:10]}" if cached else f"{emb_name} @ {emb_rev[:10]} is not cached locally (the app never downloads models)")
-    if not check.ok:
-        return _finish(res, keys, cfg)
-
-    embedder = f.make_embedder(cfg)
+    embedder = opened.embedder()
     reranker = None
     res.reranker_available = f.model_cached(cfg.pipeline.reranker_model, cfg.pipeline.reranker_revision)
     if res.reranker_available:
@@ -278,12 +364,8 @@ def build_resources(cfg, env: Mapping | None = None, *, factories: Factories | N
     from rag_core.service import RagService, RefreshingIndexVersion, index_version_for
     from rag_core.tracing import build_tracer
 
-    manifest_path = None if found is None else found[0]
-    manifest_root = Path(settings.manifest_dir) if Path(settings.manifest_dir).is_absolute() else root / settings.manifest_dir
-
-    def current_index_version() -> str:  # a re-ingest adds a new manifest and changes the count: follow it without a restart
-        newest = find_manifest(manifest_root, settings.strategy, index_dir)
-        return index_version_for(store, manifest_path if newest is None else newest[0])
+    def current_index_version() -> str:  # follows a re-ingest without a restart
+        return index_version_for(store, opened.manifest_path())
 
     tracing = TracingConfig.from_config(cfg)
     tracer = build_tracer(tracing, env=dict(env))
@@ -301,10 +383,10 @@ def build_resources(cfg, env: Mapping | None = None, *, factories: Factories | N
         feedback_store = None
     res.record_feedback = lambda request_id, trace_id, value, comment=None: record_feedback(feedback_store, request_id, trace_id, value, comment)
     res.version_info = {
-        "index_dir": str(index_dir), "chunk_count": n_store, "index_version": index_version, "ingest_signature": (store.get_signature() or "")[:16] or None,
-        "manifest": None if found is None else found[0].parent.name,
-        "manifest_sha256": None if found is None else hashlib.sha256(found[0].read_bytes()).hexdigest(),
-        "embedder": {"name": emb_name, "revision": emb_rev}, "reranker": {"name": cfg.pipeline.reranker_model, "revision": cfg.pipeline.reranker_revision,
+        "index_dir": opened.location, "chunk_count": n_store, "index_version": index_version, "ingest_signature": (store.get_signature() or "")[:16] or None,
+        "manifest": None if opened.found is None else opened.found[0].parent.name,
+        "manifest_sha256": None if opened.found is None else hashlib.sha256(opened.found[0].read_bytes()).hexdigest(),
+        "embedder": {"name": opened.embedder_name, "revision": opened.embedder_revision}, "reranker": {"name": cfg.pipeline.reranker_model, "revision": cfg.pipeline.reranker_revision,
                                                                        "cached": res.reranker_available},
         "prompt_version": PROMPT_VERSION, "prompt_mode": PromptsConfig.from_config(cfg).mode, "generator": {"model": rag_cfg.primary_model, "reasoning_effort": rag_cfg.reasoning_effort},
         "retrieval": {"mode": rag_cfg.retrieval_mode, "fusion": rag_cfg.fusion, "rrf_k": rag_cfg.rrf_k, "vector_weight": rag_cfg.vector_weight,
