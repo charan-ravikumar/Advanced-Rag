@@ -16,6 +16,11 @@ embedding:
   model: "sentence-transformers/all-MiniLM-L6-v2"
   revision: "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"   # pinned HuggingFace commit
   max_seq_length: 256             # tokens; text beyond this is truncated at embed time
+  qwen3:                          # rag/cloudflare_embedder.py (Qwen3 on Cloudflare Workers AI; public Qasper text only)
+    model: "@cf/qwen/qwen3-embedding-0.6b"
+    dims: 1024                    # the model card's native size
+    batch_size: 32                # the API's maximum
+    query_instruction: "Given a question about a scientific paper, retrieve passages from the paper that answer the question"
   gemini:                         # rag/gemini_embedder.py: the API embedder of scripts/reindex_gemini.py. Not used by the app. Key: GEMINI_API_KEY (environment).
     model: "gemini-embedding-2"
     output_dimensionality: 768    # 768 or 1536 (pgvector HNSW indexes at most 2000 dimensions)
@@ -44,6 +49,17 @@ store:
     force_hnsw: true              # unfiltered searches use the HNSW index even when a small table would be scanned; filtered ones are exact
     lexical_ranking: "bm25"       # "bm25" (ParadeDB pg_search) or "tsvector" (stock Postgres, ts_rank_cd)
     ts_rank_normalization: 1      # ts_rank_cd normalisation flag: 1 = divide by 1 + log(document length)
+  qdrant:                         # db/qdrant.py (Qdrant Cloud, free tier). URL and key ONLY from QDRANT_CLUSTER_ENDPOINT and QDRANT_API_KEY
+    upsert_batch_size: 128
+    timeout_s: 60
+    hnsw_m: 16                    # the three HNSW settings equal Chroma's defaults, so a comparison changes the store, not the graph settings
+    hnsw_ef_construction: 100
+    hnsw_ef_search: 100           # raised to k for deeper searches
+    int8_quantization: false      # only if memory is tight; applies to collections created from then on
+    collections:                  # one per corpus and embedder; a collection is never cleared or replaced by code
+      dev200_minilm: "rag_dev200_recursive_minilm"     # the 200 evaluation papers, vectors copied from the local Chroma store (H7)
+      full_minilm: "rag_traindev_recursive_minilm"     # Qasper train + dev (the official test papers are held out and never uploaded)
+      full_qwen3: "rag_traindev_recursive_qwen3"
 
 chunking:
   max_chunk_chars: 2000           # hard cap on any chunk, all strategies

@@ -48,6 +48,24 @@ jobs:
       # --fast skips the tests marked slow (and runs 8 Hypothesis examples). No model is cached, so model tests skip too.
       - run: pytest --fast -p no:cacheprovider -q -rs
 
+  qdrant:
+    name: Qdrant integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:   # a throwaway server, the version of the cloud cluster, reachable by this job only
+      qdrant:
+        image: qdrant/qdrant:v1.20.2@sha256:d277592721d2e3b73f9b797b53cf05e6a5bb2134f6d13fdbda4ca51782afbcac
+        ports: ["6333:6333"]
+    env:
+      ADVRAG_REQUIRE_QDRANT: "1"   # a missing server fails the job instead of skipping
+      ADVRAG_TEST_QDRANT_URL: "http://127.0.0.1:6333"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/python
+      - name: Wait for Qdrant
+        run: for i in $(seq 60); do curl -sf http://127.0.0.1:6333/readyz && exit 0; sleep 2; done; exit 1
+      - run: pytest tests/integration/test_qdrant.py -p no:cacheprovider -q -rs
+
   postgres:
     name: Postgres integration
     runs-on: ubuntu-latest
