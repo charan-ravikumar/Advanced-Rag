@@ -271,7 +271,7 @@ def build_row(q: dict, baseline: str, mode: str, hits: Sequence, result: AnswerR
             "used_sources": [{"label": s.label, "chunk_id": s.chunk_id, "section": s.section, "text": s.text, "rank": s.rank} for s in result.used_sources],
             "context_hash": context_hash(hits), "table_evidence": table_evidence(q),
             "gold_evidence_in_context": gold_in_context(q, hits) if baseline in ("B1", "B1k10") and q["answerable"] else None,
-            "trace_id": result.trace_id, "reasoning_tokens": usage.reasoning_tokens,
+            "trace_id": result.trace_id, "reasoning_tokens": usage.reasoning_tokens, "cached_tokens": usage.cached_tokens,
             "provider": result.provider, "model": result.model, "finish_reason": result.finish_reason, "errors": [e.code for e in result.errors],
             "prompt_tokens": usage.prompt_tokens, "completion_tokens": usage.completion_tokens, "latency_ms": result.latency_ms.total,
             "cost_usd": None if cost is None else cost["input"] + cost["output"], "from_cache": from_cache, "best_reference_type": best_type,

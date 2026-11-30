@@ -1,7 +1,7 @@
 """Observability of an evaluation run: what was sent to Snowflake, how long it took, what it cost, and (optionally) Langfuse scores.
 
 ``RunLog.statement`` receives one record per batch statement from ``rag_core.snowflake_sql.MicroBatcher``. ``write`` adds to the run folder
-``calls.jsonl`` (those records) and ``observability.json`` (totals, per-arm tokens, cost and errors) and appends their checksums. Nothing here
+``calls.jsonl`` (those records, with the token usage of every call) and ``observability.json`` (totals, per-arm tokens, cost and errors) and appends their checksums. Nothing here
 contains a prompt, a credential or the account name. Billed credits can later be looked up by the query tag
 (``scripts/run_usage.py``). ``push_scores`` attaches each traced answer's metrics to its Langfuse trace; it never raises."""
 
@@ -34,6 +34,13 @@ class RunLog:
             m["null_rows"] += s["null_rows"]
             m["failed_statements"] += bool(s["error"])
             m["statement_seconds"] = round(m["statement_seconds"] + s["seconds"], 3)
+            for usage in s.get("usage") or []:  # one entry per row (call); None when Cortex reported nothing for it
+                if usage is None:
+                    m["calls_without_usage"] = m.get("calls_without_usage", 0) + 1
+                    continue
+                for key, value in usage.items():
+                    if isinstance(value, (int, float)):
+                        m.setdefault("tokens", {})[key] = m.get("tokens", {}).get(key, 0) + value
         arms: dict = {}
         for r in rows:
             a = arms.setdefault(r["arm"], {"answers": 0, "prompt_tokens": 0, "completion_tokens": 0, "generator_cost_usd": 0.0, "judge_cost_usd": 0.0,
