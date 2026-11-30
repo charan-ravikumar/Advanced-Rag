@@ -1,0 +1,66 @@
+{
+  "query_tag": "advrag-eval/h11-haiku-r1",
+  "statements": 68,
+  "by_model": {
+    "claude-haiku-5-5": {
+      "statements": 32,
+      "rows": 386,
+      "null_rows": 0,
+      "failed_statements": 0,
+      "statement_seconds": 316.233,
+      "tokens": {
+        "completion_tokens": 141649,
+        "prompt_tokens": 728212,
+        "total_tokens": 869861
+      }
+    },
+    "gemini-4-argon": {
+      "statements": 36,
+      "rows": 339,
+      "null_rows": 0,
+      "failed_statements": 2,
+      "statement_seconds": 2037.409,
+      "tokens": {
+        "completion_tokens": 14583,
+        "prompt_tokens": 249212,
+        "total_tokens": 263795
+      }
+    }
+  },
+  "errors": {
+    "SnowflakeSqlError": 2
+  },
+  "by_arm": {
+    "B1_long": {
+      "answers": 193,
+      "prompt_tokens": 425866,
+      "completion_tokens": 98458,
+      "generator_cost_usd": 0.11017872000000002,
+      "judge_cost_usd": 0.611676,
+      "from_cache": 0,
+      "invalid_replies": 0,
+      "finish_reasons": {
+        "stop": 193
+      }
+    },
+    "B1_short": {
+      "answers": 193,
+      "prompt_tokens": 302346,
+      "completion_tokens": 43191,
+      "generator_cost_usd": 0.062196120000000035,
+      "judge_cost_usd": 0.16142879999999993,
+      "from_cache": 0,
+      "invalid_replies": 0,
+      "finish_reasons": {
+        "stop": 193
+      }
+    }
+  },
+  "cost_usd": {
+    "generator": 0.17237484,
+    "judge": 0.7731047999999999,
+    "total": 0.94547964,
+    "note": "from reported token usage and generation.prices; failed attempts and warehouse compute are not included"
+  },
+  "langfuse": null
+}
