@@ -1583,3 +1583,17 @@ after each task, using the template below. (The older free-form diary lives in
 - **Likely interview questions and strong answers:**
   - *"Why would an equal model still fail your rule?"* - "The interval of the paired difference is likely wider than the margin at this sample size. A fail means not shown non-inferior, not shown worse."
 - **Honest limitations:** No result yet. The pilot is too small to say anything about quality. Dev only, one uncalibrated judge, both models marked Preview in Snowflake's price table.
+
+---
+
+### H11-lite result: keep Sonnet 5.5 (2026-11-30, DEV/EXPLORATORY)
+- **What we did:** Ran the two pre-registered `claude-haiku-5-5` repeats on the 193 dev questions, the unbatched latency probe on both models, and `eval/h11_decision.py`. **Decision: keep Sonnet.** Answer-F1 was not shown non-inferior; the unsupported-claim rate passed; Haiku's cost per judge-verified correct answer is far lower.
+- **Why (the problem it solves):** The generator choice rested on published benchmarks; it is now measured on this task.
+- **Alternatives considered and why rejected:** Serving Haiku because two of three conditions passed (the rule needs all of them). Adding repeats or questions after seeing the result (not allowed by the pre-registration). Tuning prompts for Haiku (a new experiment, with a new pre-registration).
+- **Trade-offs / what it costs:** Sonnet's list cost per verified correct answer is 0.01086 USD against 0.00085 USD. In exchange, judged correct is higher by 0.078 (95% CI 0.031 to 0.127; secondary, Holm significant).
+- **Evidence it works (test or measurement, with file path):** `runs/analysis/20261130T155350Z_bd78caf6_h11_decision` from `runs/gen/20261130T104752Z_d8f7c24a_dev_baseline`, `runs/gen/20261130T150811Z_bd78caf6_dev_h11_haiku`, `runs/gen/20261130T152503Z_bd78caf6_dev_h11_haiku` and `runs/measurements/20261130T154258Z_bd78caf6_dev_h11_latency`. Answer-F1 H-S -0.022 [-0.056, +0.008] (fails the 0.03 margin; not shown worse either). Unsupported-claim rate H-S +0.0006 [-0.025, +0.026] (passes). Both repeats: no invalid reply, no retry.
+- **Failures hit:** None in the runs.
+- **Likely interview questions and strong answers:**
+  - *"Why keep a model that costs more than ten times as much per correct answer?"* - "My rule required non-inferiority on quality first. Answer-F1's interval reached below the margin, and the judge found the cheaper model correct less often."
+  - *"Did the cheap model hallucinate more?"* - "Not measurably: the unsupported-claim rate stayed inside the margin. The gap was in correctness, and, by point estimate only, in abstention on unanswerable questions."
+- **Honest limitations:** Dev only, one uncalibrated judge, one Sonnet repeat, prompts developed with Sonnet. Abstention recall rests on 19 questions. List cost, not the bill (billed credits not looked up). The latency probe is small and shows no clear difference.
