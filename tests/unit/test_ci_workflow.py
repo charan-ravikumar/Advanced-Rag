@@ -21,8 +21,10 @@ def test_it_runs_on_push_and_pull_request_with_read_only_permissions():
 
 
 def test_the_jobs_run_the_real_checks():
-    assert set(WORKFLOW["jobs"]) == {"lint", "types", "tests", "postgres", "docker", "audit"}
-    assert "pytest tests/integration" in runs("postgres")
+    assert set(WORKFLOW["jobs"]) == {"lint", "types", "tests", "qdrant", "postgres", "docker", "audit"}
+    assert "pytest tests/integration" in runs("postgres") and "tests/integration/test_qdrant.py" in runs("qdrant")
+    assert WORKFLOW["jobs"]["qdrant"]["env"]["ADVRAG_REQUIRE_QDRANT"] == "1"
+    assert "@sha256:" in WORKFLOW["jobs"]["qdrant"]["services"]["qdrant"]["image"]
     assert "ruff check ." in runs("lint") and re.search(r"^mypy$", runs("types"), re.M) and "pytest --fast" in runs("tests")
     assert "scripts/ci_smoke.sh" in runs("docker") and "pip-audit -r requirements.lock" in runs("audit")
 
@@ -32,7 +34,7 @@ def test_no_job_or_blocking_step_can_fail_silently():
         assert "continue-on-error" not in job and "if" not in job, name
         soft = [s["name"] for s in job["steps"] if s.get("continue-on-error")]
         assert soft == (["Audit the offline evaluation lock (report only)"] if name == "audit" else []), name
-    assert "|| true" not in runs("tests") + runs("lint") + runs("types") + runs("postgres")
+    assert "|| true" not in runs("tests") + runs("lint") + runs("types") + runs("postgres") + runs("qdrant")
 
 
 def test_the_postgres_job_cannot_skip_and_uses_the_images_of_the_compose_file():

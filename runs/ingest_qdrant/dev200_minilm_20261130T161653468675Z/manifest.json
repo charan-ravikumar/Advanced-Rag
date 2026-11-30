@@ -1,0 +1,61 @@
+{
+  "kind": "build qdrant collection",
+  "target": "dev200_minilm",
+  "collection": "rag_dev200_recursive_minilm",
+  "complete": true,
+  "created_this_run": true,
+  "started_utc": "2026-11-30T16:16:53.468675+00:00",
+  "code_fingerprint": "e19620d6abd59e093775d60a4040228a35acacda88a2a8776514d00275503e9b",
+  "source": {
+    "path": "eval/datasets/qasper_dev/corpus.json",
+    "sha256": "e6c4f1f94a58460bc4b7116ba1d182e5deeda01fc944de69c3a84387d0905422",
+    "papers": 200,
+    "chunks": 7255,
+    "bm25_avglen": 106.30144727773948,
+    "term_id_collisions": 0
+  },
+  "embedder": {
+    "chunker": [
+      "sentence-transformers/all-MiniLM-L6-v2",
+      "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+    ],
+    "vectors": [
+      "sentence-transformers/all-MiniLM-L6-v2",
+      "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+    ],
+    "dims": 384,
+    "stats": null
+  },
+  "server": {
+    "version": "1.20.2",
+    "collection": {
+      "points": 7255,
+      "indexed_vectors": 7255,
+      "segments": 2,
+      "status": "green"
+    },
+    "memory_bytes": {
+      "memory_active_bytes": 91684864.0,
+      "memory_allocated_bytes": 41543216.0,
+      "memory_metadata_bytes": 4006992.0,
+      "memory_resident_bytes": 104529920.0,
+      "memory_retained_bytes": 53805056.0
+    },
+    "collections": [
+      "rag_dev200_recursive_minilm"
+    ]
+  },
+  "report": {
+    "mode": "copy from the local Chroma store",
+    "chunks_written": 7255,
+    "verification": {
+      "chunks": 7255,
+      "docs": 200,
+      "text_and_metadata_sha256": "e7b4e92a843babfa7e8f5a3e023683fa88c63ae75b29ce9d1f02c4e36a51bd34",
+      "largest_vector_difference": 0.0,
+      "vector_tolerance": 1e-06
+    },
+    "ingest_signature": "4eef450f0b2c74fcc9b2c0c47333351ed93e6a01af3586592c148ffd3bafd473"
+  },
+  "duration_s": 339.07
+}
