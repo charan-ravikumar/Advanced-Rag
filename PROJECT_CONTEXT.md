@@ -1636,3 +1636,15 @@ after each task, using the template below. (The older free-form diary lives in
 - **Likely interview questions and strong answers:**
   - *"Why ship something your own test rejected?"* - "It was an explicit product decision, to have no local index, taken with the measured loss written down. The old store is one environment variable away."
 - **Honest limitations:** No test-split or generation evaluation on Qdrant. The Docker stack with the Qdrant backend has not been run. No public demo is deployed, so the keep-alive skips the readiness check.
+
+---
+
+### All four Qdrant collections are uploaded (2026-12-01)
+- **What we did:** Built `rag_traindev_recursive_qwen3`: Qasper train and dev (1,169 papers, 44,753 chunks), Qwen3 on Cloudflare, 1024 dimensions. With it, both embedders now have a 200-paper and a train+dev collection. The app still serves `rag_dev200_recursive_minilm`.
+- **Why (the problem it solves):** The owner asked for the full corpus in Qdrant, one collection per embedder.
+- **Alternatives considered and why rejected:** int8 quantization (not needed at the measured memory). Uploading the official test papers (held out). Evaluating on the new collection (no pre-registration covers it).
+- **Trade-offs / what it costs:** The run took 8,572 s and 1,959 requests, estimated at 10,909,837 tokens and 11,728 neurons. That estimate is above Cloudflare's free 10,000 neurons a day, yet no request was refused; the cause is not known and no bill was looked up.
+- **Evidence it works (test or measurement, with file path):** `runs/ingest_qdrant/full_qwen3_20261130T193732694478Z/manifest.json`: complete, 44,753 points, status green, verification ok (counts, chunk-id parity between dense and keyword sides, 20 round-trip samples, no chunk over the length limit). Server memory with all four collections: 246,611,968 bytes resident (cluster limit 1 GB).
+- **Likely interview questions and strong answers:**
+  - *"Does the full corpus fit the free tier?"* - "Yes, as measured: about 247 MB resident with all four collections, without quantization."
+- **Honest limitations:** No retrieval quality or latency was measured on the train+dev collections. Memory is one reading just after the upload. Token and neuron figures are estimates.
