@@ -21,6 +21,9 @@ embedding:
     dims: 1024                    # the model card's native size
     batch_size: 32                # the API's maximum
     query_instruction: "Given a question about a scientific paper, retrieve passages from the paper that answer the question"
+    query_attempts: 2             # a search gives up quickly and falls back to keywords (flagged)
+    query_timeout_s: 5
+    query_cache_size: 2048        # query vectors kept in memory by the app
   gemini:                         # rag/gemini_embedder.py: the API embedder of scripts/reindex_gemini.py. Not used by the app. Key: GEMINI_API_KEY (environment).
     model: "gemini-embedding-2"
     output_dimensionality: 768    # 768 or 1536 (pgvector HNSW indexes at most 2000 dimensions)
@@ -36,6 +39,8 @@ embedding:
     cache_dir: "%LOCALAPPDATA%/advrag/gemini_cache"   # vectors by text hash: a rerun resumes and never pays twice
 
 store:
+  backend: "qdrant"             # the app, ingestion and evaluation: "qdrant" (Qdrant Cloud; the owner's choice of 2026-11-30 although H7-Qdrant
+                                # did not pass) or "chroma" (local Chroma + SQLite FTS5, kept). ADVRAG_STORE overrides it (db/serving.py)
   chroma_dir: "%LOCALAPPDATA%/advrag/chroma"   # local PersistentClient, outside OneDrive
   collection_prefix: "rag_"                    # one collection per chunking strategy
   upsert_batch_size: 300
@@ -56,8 +61,10 @@ store:
     hnsw_ef_construction: 100
     hnsw_ef_search: 100           # raised to k for deeper searches
     int8_quantization: false      # only if memory is tight; applies to collections created from then on
+    serving: "dev200_minilm"      # the collection the app searches (one of the names below); its suffix picks the query embedder
     collections:                  # one per corpus and embedder; a collection is never cleared or replaced by code
       dev200_minilm: "rag_dev200_recursive_minilm"     # the 200 evaluation papers, vectors copied from the local Chroma store (H7)
+      dev200_qwen3: "rag_dev200_recursive_qwen3"       # the same chunks with Qwen3 vectors (H13)
       full_minilm: "rag_traindev_recursive_minilm"     # Qasper train + dev (the official test papers are held out and never uploaded)
       full_qwen3: "rag_traindev_recursive_qwen3"
 

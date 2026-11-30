@@ -56,6 +56,7 @@ class RetrieveResponse(BaseModel):
     sources: list[Source]
     latency_ms: float
     index_version: str
+    lexical_only: bool = Field(False, description="True when the question could not be embedded and the passages come from keyword search alone.")
 
 
 class FeedbackRequest(StrictModel):

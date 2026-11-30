@@ -26,7 +26,7 @@ _ALLOWED_KEYS: dict[str, set[str] | None] = {
     "pipeline": {"retrieval", "fusion", "reranker_enabled", "reranker_model", "reranker_revision", "top_k", "candidate_k", "rerank_k", "rrf_k",
                  "vector_weight", "bm25_weight"},
     "embedding": {"model", "revision", "max_seq_length", "gemini", "qwen3"},
-    "store": {"chroma_dir", "collection_prefix", "upsert_batch_size", "postgres", "qdrant"},
+    "store": {"backend", "chroma_dir", "collection_prefix", "upsert_batch_size", "postgres", "qdrant"},
     "chunking": {"max_chunk_chars", "max_tokens", "recursive_chunk_size", "recursive_chunk_overlap", "semantic_similarity_threshold", "min_chunk_chars",
                  "semantic_window_size"},  # feeds the ingest signature: the values are never reshaped
     "generation": None,
@@ -38,8 +38,8 @@ _ALLOWED_KEYS: dict[str, set[str] | None] = {
 _ALLOWED_NESTED_KEYS: dict[tuple[str, str], set[str]] = {
     ("embedding", "gemini"): {"model", "output_dimensionality", "requests_per_minute", "tokens_per_minute", "requests_per_day", "working_fraction",
                               "count_each_input_as_request", "target_tokens_per_request", "max_inputs_per_request", "max_retries", "cache_dir"},
-    ("embedding", "qwen3"): {"model", "dims", "batch_size", "query_instruction"},
-    ("store", "qdrant"): {"upsert_batch_size", "timeout_s", "hnsw_m", "hnsw_ef_construction", "hnsw_ef_search", "int8_quantization", "collections"},
+    ("embedding", "qwen3"): {"model", "dims", "batch_size", "query_instruction", "query_attempts", "query_timeout_s", "query_cache_size"},
+    ("store", "qdrant"): {"upsert_batch_size", "timeout_s", "hnsw_m", "hnsw_ef_construction", "hnsw_ef_search", "int8_quantization", "serving", "collections"},
     ("store", "postgres"): {"dsn", "schema", "pool_size", "hnsw_m", "hnsw_ef_construction", "hnsw_ef_search", "force_hnsw", "lexical_ranking",
                             "ts_rank_normalization"},
 }

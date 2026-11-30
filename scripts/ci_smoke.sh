@@ -5,6 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+export ADVRAG_STORE=chroma   # no external service: the local store in the throwaway volume
 export API_PORT="${SMOKE_API_PORT:-18000}" UI_PORT="${SMOKE_UI_PORT:-18501}"
 compose() { docker compose -p advrag-smoke --env-file /dev/null "$@"; }
 cleanup() {

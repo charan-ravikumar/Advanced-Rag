@@ -1,4 +1,7 @@
-"""Ingest the Qasper corpus into the LOCAL Chroma store for one chunking strategy.
+"""Ingest the Qasper corpus into the configured store (``store.backend``; ``ADVRAG_STORE`` overrides it).
+
+With the Qdrant backend this builds the served collection (``scripts/build_qdrant.py --from-source``). With the chroma backend it writes the
+LOCAL Chroma store for one chunking strategy:
 
     python scripts/ingest.py --strategy recursive [--corpus PATH] [--limit-docs N]
 
@@ -36,6 +39,17 @@ def main(argv=None) -> int:
     ap.add_argument("--strategy", required=True, choices=STRATEGIES)
     ap.add_argument("--limit-docs", type=int, default=None)
     args = ap.parse_args(argv)
+
+    from db import serving
+
+    if serving.backend(cfg) == "qdrant":
+        if args.strategy != "recursive" or args.limit_docs or args.corpus != DEFAULT_CORPUS:
+            print("REFUSED: the Qdrant backend holds the recursive chunks of the served corpus only; use scripts/build_qdrant.py, "
+                  "or ADVRAG_STORE=chroma for another strategy or corpus", file=sys.stderr)
+            return 2
+        from scripts.build_qdrant import main as build_qdrant
+
+        return build_qdrant(["--target", serving.serving_target(cfg), "--from-source"])
 
     corpus_path = Path(args.corpus)
     if not corpus_path.is_absolute():

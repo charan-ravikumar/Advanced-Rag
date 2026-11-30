@@ -596,3 +596,17 @@ def test_the_result_round_trips_through_json_and_contains_no_api_key(monkeypatch
     r = done_of(events(svc))
     dumped = r.model_dump_json()
     assert secret not in dumped and AnswerResult.model_validate_json(dumped) == r
+
+
+def test_a_keyword_only_search_is_flagged_on_the_answer_and_never_cached():
+    class KeywordOnly(FakeRetriever):
+        def retrieve(self, query, **kwargs):
+            result = super().retrieve(query, **kwargs)
+            result.lexical_only = True
+            return result
+
+    service = make(primary=[ok(answer_json(("Attention weighs the tokens.", ["S1"])))] * 2, retriever=KeywordOnly(None))[0]
+    for _ in range(2):
+        result = list(service.answer_stream("What does attention do?"))[-1]["result"]
+        assert result.lexical_only is True and result.cached is False and result.answer
+    assert service.passages_only("What does attention do?").lexical_only is True

@@ -128,7 +128,7 @@ class Setup:
             raise SystemExit("REFUSED: SNOWFLAKE_ACCOUNT_URL and SNOWFLAKE_PAT are needed; nothing was sent anywhere.")
         if not os.environ.get("CHROMA_LOCAL_PATH"):
             raise SystemExit("REFUSED: set CHROMA_LOCAL_PATH to the chroma_v2 store.")
-        components, self.embedder = build_real_components({"recursive"})
+        components, self.embedder = build_real_components({"recursive"}, backend="chroma")  # the store the Sonnet run searched
         self.retriever = components["recursive"]["retriever"]
         self.store = {k: v for k, v in components["recursive"]["info"].items() if k != "lexical_path"}
         self.prices = load_prices()
