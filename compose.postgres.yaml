@@ -1,0 +1,49 @@
+# Local Postgres for db/postgres.py. ParadeDB's image is Postgres 17 with pgvector and pg_search (BM25).
+#
+#   docker compose --env-file /dev/null -f compose.postgres.yaml up -d --wait                  # the dev database, 127.0.0.1:5433
+#   docker compose --env-file /dev/null -f compose.postgres.yaml --profile test up -d --wait   # plus two throwaway test databases
+#
+# No password: every port is published on this machine's loopback address only, and the data is public Qasper text.
+# The dev database keeps its data in the volume advrag-pg_pgdata (it holds paid or quota-limited embeddings): never `down -v` without asking.
+
+name: advrag-pg
+
+x-postgres: &postgres
+  environment:
+    POSTGRES_HOST_AUTH_METHOD: trust
+    POSTGRES_DB: advrag
+  healthcheck:   # over TCP: the temporary server of the first start listens on the socket only
+    test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "advrag"]
+    interval: 2s
+    timeout: 3s
+    retries: 60
+
+services:
+  db:
+    <<: *postgres
+    image: paradedb/paradedb:0.27.1-pg17@sha256:8e5483653e2af1b904428dd025e4ac9564c01a4e10d3af196e73537f8cb94c3f
+    ports:
+      - "127.0.0.1:${ADVRAG_PG_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  test-pgvector:   # stock Postgres + pgvector: the tsvector ranking
+    <<: *postgres
+    image: pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
+    profiles: ["test"]
+    ports:
+      - "127.0.0.1:5434:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+
+  test-paradedb:
+    <<: *postgres
+    image: paradedb/paradedb:0.27.1-pg17@sha256:8e5483653e2af1b904428dd025e4ac9564c01a4e10d3af196e73537f8cb94c3f
+    profiles: ["test"]
+    ports:
+      - "127.0.0.1:5435:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+
+volumes:
+  pgdata:
