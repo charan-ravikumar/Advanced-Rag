@@ -1556,3 +1556,17 @@ after each task, using the template below. (The older free-form diary lives in
   - *"What happens when the quota runs out?"* - "Every batch is cached as it arrives, finished papers are written, the script exits with code 3, and the next run sends only what is missing."
   - *"What is the trap in this API?"* - "A list of strings returns a single merged vector for this model. Each text is wrapped separately and the reply count is checked."
 - **Honest limitations:** Token counts are a high local estimate, not the API's count. The first run never hit a server limit, so it does not show how the server counts requests. No retrieval quality has been measured with these vectors. One process at a time may use the quota state file.
+
+---
+
+### Cost reconciliation against Snowflake's usage view (2026-11-30)
+- **What we did:** Added `scripts/reconcile_costs.py` (read only) and recorded every batched call's reported usage in `calls.jsonl` (`cached_tokens` also in the generator rows). Reconciled the baseline runs with `CORTEX_AI_FUNCTIONS_USAGE_HISTORY`, query attribution, warehouse metering and the rate sheet, and estimated the remaining paid tasks from billed credits per question (`docs/TODO.md`). `generation.prices` was left unchanged: the published PDF downloaded the same day has the recorded sha256.
+- **Why (the problem it solves):** The cost figure had never been compared with a bill, and an earlier 0.18 USD estimate was far below the measured 6.50 USD.
+- **Alternatives considered and why rejected:** Hour-level totals only (cannot separate two runs in one hour). Recording usage only in the cache (failed calls leave no entry). `scripts/run_usage.py` alone (no tokens, no warehouse, no help for untagged runs).
+- **Trade-offs / what it costs:** The usage views lag and need an account role that can read them. Untagged runs are selected by time window. Calls are paired by token counts, because old rows hold no query id.
+- **Evidence it works (test or measurement, with file path):** `runs/measurements/cost_reconciliation_20261130T135708Z`: run 1 counted 6.493368 USD, billed 6.499781 USD; every billed call equals tokens x table price; the AI credits of all calls total 28.9233249. `tests/unit/test_reconcile_costs.py`.
+- **Failures hit:** The first query compared the usage view's local-time `START_TIME` with a date and silently dropped the early hours of the UTC day; the totals did not add up, the filter now compares in UTC and the wrong folder was removed before it was used. `fetch_prices.py` could not download on this Mac (certificate verification) and no PDF extractor is installed, so the table was checked by hash only.
+- **Likely interview questions and strong answers:**
+  - *"Why was the estimate 36 times too low?"* - "Mostly price: a model 20 times dearer than assumed explains 3.42 of the 6.32 USD gap. Then judge calls (1.44), a billed rate 20% above that price class (0.84) and more generator volume (0.61). Tokens per call were lower than assumed, not higher."
+  - *"Does your cost meter match the bill?"* - "Within 0.01 USD on that run, and I can name both differences: truncated replies are billed but report no usage, and duplicate judge prompts are counted twice but billed once. Warehouse compute was missing altogether."
+- **Honest limitations:** One account, one day, the rates of its rate sheet. Warehouse attribution leaves out idle time. Estimates assume the same prompts, arms and question mix.

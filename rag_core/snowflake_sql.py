@@ -161,6 +161,16 @@ class SqlApi:
         return payload
 
 
+def reply_usage(cell: str | None) -> dict | None:
+    """The token counts of one ``AI_COMPLETE(..., show_details => TRUE)`` result, exactly as Cortex reports them (whatever the keys, so that
+    cached or reasoning counts are kept when a model reports them). None when the row is NULL or reports no usage."""
+    try:
+        usage = json.loads(cell or "")["usage"]
+        return {str(k): v for k, v in usage.items() if isinstance(v, (int, float, dict))} or None
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
 class MicroBatcher:
     """Collects concurrent AI_COMPLETE requests into batch statements (offline use: evaluation).
 
@@ -232,16 +242,18 @@ class MicroBatcher:
             for _, _, future in batch:
                 future.set_exception(ProviderError(error.kind, str(error), status=error.status, error_class=error.error_class))
             return
-        self._record(model, len(batch), started, info, null_rows=sum(v is None for v in cells.values()))
+        self._record(model, len(batch), started, info, null_rows=sum(v is None for v in cells.values()),
+                     usage=[reply_usage(cells[i]) for i in range(len(batch))])
         for i, (_, _, future) in enumerate(batch):
             future.set_result(cells[i])
 
-    def _record(self, model: str, rows: int, started: float, info: dict, *, null_rows: int = 0, error: ProviderError | None = None) -> None:
+    def _record(self, model: str, rows: int, started: float, info: dict, *, null_rows: int = 0, error: ProviderError | None = None,
+                usage: list | None = None) -> None:
         if self.on_statement is None:
             return
         try:
             self.on_statement({"model": model, "rows": rows, "seconds": round(self._clock() - started, 3), "statement_handle": info.get("statement_handle"),
-                               "null_rows": null_rows, "error": None if error is None else error.error_class,
+                               "null_rows": null_rows, "usage": usage, "error": None if error is None else error.error_class,
                                "error_kind": None if error is None else error.kind})
         except Exception:  # noqa: BLE001: a logging fault must not fail the batch
             pass
