@@ -48,6 +48,36 @@ jobs:
       # --fast skips the tests marked slow (and runs 8 Hypothesis examples). No model is cached, so model tests skip too.
       - run: pytest --fast -p no:cacheprovider -q -rs
 
+  postgres:
+    name: Postgres integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:   # throwaway databases, the same pinned images as compose.postgres.yaml; no password, reachable by this job only
+      pgvector:
+        image: pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: advrag
+        ports: ["5434:5432"]
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d advrag" --health-interval 2s --health-timeout 3s --health-retries 60
+      paradedb:
+        image: paradedb/paradedb:0.27.1-pg17@sha256:8e5483653e2af1b904428dd025e4ac9564c01a4e10d3af196e73537f8cb94c3f
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: advrag
+        ports: ["5435:5432"]
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d advrag" --health-interval 2s --health-timeout 3s --health-retries 60
+    env:
+      ADVRAG_REQUIRE_PG: "1"   # a missing server fails the job instead of skipping
+      ADVRAG_TEST_PG_DSN: "host=127.0.0.1 port=5434 dbname=advrag user=postgres"
+      ADVRAG_TEST_PARADEDB_DSN: "host=127.0.0.1 port=5435 dbname=advrag user=postgres"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/python
+      - run: pytest tests/integration -p no:cacheprovider -q -rs
+
   docker:
     name: Docker build and smoke test
     runs-on: ubuntu-latest

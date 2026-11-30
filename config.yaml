@@ -16,11 +16,34 @@ embedding:
   model: "sentence-transformers/all-MiniLM-L6-v2"
   revision: "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"   # pinned HuggingFace commit
   max_seq_length: 256             # tokens; text beyond this is truncated at embed time
+  gemini:                         # rag/gemini_embedder.py: the API embedder of scripts/reindex_gemini.py. Not used by the app. Key: GEMINI_API_KEY (environment).
+    model: "gemini-embedding-2"
+    output_dimensionality: 768    # 768 or 1536 (pgvector HNSW indexes at most 2000 dimensions)
+    requests_per_minute: 100      # the project's quota ...
+    tokens_per_minute: 30000
+    requests_per_day: 1000        # ... resets at midnight Pacific time
+    working_fraction: 0.8         # the limiter uses this share of each of the three quotas
+    count_each_input_as_request: true   # each text of a batch counts as one request (reported for batchEmbedContents on the Google AI forum, not on the
+                                  # rate-limits page). Set false only if AI Studio shows that your project counts one request per HTTP call.
+    target_tokens_per_request: 12000    # texts are batched up to about this many (estimated) tokens
+    max_inputs_per_request: 100       # the API's batch limit; when each text counts as a request, half the working requests per minute (40)
+    max_retries: 6                # per request, on 429 and 5xx, with backoff
+    cache_dir: "%LOCALAPPDATA%/advrag/gemini_cache"   # vectors by text hash: a rerun resumes and never pays twice
 
 store:
   chroma_dir: "%LOCALAPPDATA%/advrag/chroma"   # local PersistentClient, outside OneDrive
   collection_prefix: "rag_"                    # one collection per chunking strategy
   upsert_batch_size: 300
+  postgres:                       # db/postgres.py (pgvector + full-text or BM25). Local server only; compose.postgres.yaml starts one.
+    dsn: "host=127.0.0.1 port=5433 dbname=advrag user=postgres"   # ADVRAG_PG_DSN overrides it; a non-local host is refused
+    schema: "advrag"
+    pool_size: 4
+    hnsw_m: 16                    # the three HNSW settings equal Chroma's defaults, so a comparison changes the store, not the graph settings
+    hnsw_ef_construction: 100
+    hnsw_ef_search: 100           # raised to k for deeper searches
+    force_hnsw: true              # unfiltered searches use the HNSW index even when a small table would be scanned; filtered ones are exact
+    lexical_ranking: "bm25"       # "bm25" (ParadeDB pg_search) or "tsvector" (stock Postgres, ts_rank_cd)
+    ts_rank_normalization: 1      # ts_rank_cd normalisation flag: 1 = divide by 1 + log(document length)
 
 chunking:
   max_chunk_chars: 2000           # hard cap on any chunk, all strategies

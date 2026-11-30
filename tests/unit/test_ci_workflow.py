@@ -20,8 +20,9 @@ def test_it_runs_on_push_and_pull_request_with_read_only_permissions():
     assert set(triggers) == {"push", "pull_request"} and WORKFLOW["permissions"] == {"contents": "read"}
 
 
-def test_the_five_jobs_run_the_real_checks():
-    assert set(WORKFLOW["jobs"]) == {"lint", "types", "tests", "docker", "audit"}
+def test_the_jobs_run_the_real_checks():
+    assert set(WORKFLOW["jobs"]) == {"lint", "types", "tests", "postgres", "docker", "audit"}
+    assert "pytest tests/integration" in runs("postgres")
     assert "ruff check ." in runs("lint") and re.search(r"^mypy$", runs("types"), re.M) and "pytest --fast" in runs("tests")
     assert "scripts/ci_smoke.sh" in runs("docker") and "pip-audit -r requirements.lock" in runs("audit")
 
@@ -31,7 +32,17 @@ def test_no_job_or_blocking_step_can_fail_silently():
         assert "continue-on-error" not in job and "if" not in job, name
         soft = [s["name"] for s in job["steps"] if s.get("continue-on-error")]
         assert soft == (["Audit the offline evaluation lock (report only)"] if name == "audit" else []), name
-    assert "|| true" not in runs("tests") + runs("lint") + runs("types")
+    assert "|| true" not in runs("tests") + runs("lint") + runs("types") + runs("postgres")
+
+
+def test_the_postgres_job_cannot_skip_and_uses_the_images_of_the_compose_file():
+    job = WORKFLOW["jobs"]["postgres"]
+    assert job["env"]["ADVRAG_REQUIRE_PG"] == "1"
+    compose = yaml.safe_load((ROOT / "compose.postgres.yaml").read_text(encoding="utf-8"))["services"]
+    assert job["services"]["pgvector"]["image"] == compose["test-pgvector"]["image"]
+    assert job["services"]["paradedb"]["image"] == compose["test-paradedb"]["image"] == compose["db"]["image"]
+    for name, variable in (("pgvector", "ADVRAG_TEST_PG_DSN"), ("paradedb", "ADVRAG_TEST_PARADEDB_DSN")):
+        assert f"port={job['services'][name]['ports'][0].split(':')[0]} " in job["env"][variable]
 
 
 def test_the_smoke_test_requires_ready_and_only_removes_its_own_volume():
