@@ -72,6 +72,10 @@ digits from the copied ones.
 (<https://developers.cloudflare.com/workers-ai/platform/pricing/>, read 2026-11-30). A build stops with exit code 3 when Cloudflare refuses;
 finished papers stay in Qdrant, and the next run continues with the rest. Query embedding at serving or evaluation time uses the same allowance.
 
+The 2026-11-30 `full_qwen3` build was not refused, although its own estimate (11,728 neurons, `runs/ingest_qdrant/full_qwen3_20261130T193732694478Z`) is above the daily
+allowance and other Qwen3 calls ran the same day. The cause is not known. Before the next large build, check the usage and the plan in the
+Cloudflare dashboard: on a paid plan, usage above the allowance is billed.
+
 ## Memory
 
 Read the figures in the newest manifest (`server.memory_bytes`) before adding a collection. If memory is tight: set
