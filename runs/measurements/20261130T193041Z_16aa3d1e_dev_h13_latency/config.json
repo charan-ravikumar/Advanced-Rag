@@ -1,0 +1,102 @@
+{
+  "created_utc": "2026-11-30T19:30:41.875332+00:00",
+  "experiment": "H13",
+  "split": "dev",
+  "eval_mode": "paper",
+  "setting": "PRIMARY: Qasper's canonical single-document task (the question's paper is given; doc_ids filter)",
+  "preregistration": {
+    "path": "eval/PREREGISTRATION_h13.md",
+    "sha256_original_text": "fb53e0418bde44c64fc15998df7b8e96d56dae8875e1f7c6358e2563ffe00237",
+    "sha256_file": "cad356d5a94730223eda20ada24245ed4ba121e66f35cc79b99264e85dddd5f3",
+    "has_deviations_section": false,
+    "recorded_sha256": "fb53e0418bde44c64fc15998df7b8e96d56dae8875e1f7c6358e2563ffe00237"
+  },
+  "golden_set_sha256": "31ff6c7a656378042364fea140ee8f4012f2c71cf510cd9878680855d14bd715",
+  "split_file_sha256": "7915be07d474583e60607d451042e5f407bafb45caeee701d971530b09202918",
+  "corpus_sha256": "e6c4f1f94a58460bc4b7116ba1d182e5deeda01fc944de69c3a84387d0905422",
+  "stores": {
+    "minilm": {
+      "collection": "rag_dev200_recursive_minilm",
+      "chunks": 7255,
+      "chunks_sha256": "e7b4e92a843babfa7e8f5a3e023683fa88c63ae75b29ce9d1f02c4e36a51bd34",
+      "embed_model": "sentence-transformers/all-MiniLM-L6-v2@1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "bm25_avglen": 106.30144727773948,
+      "ingest_signature": "4eef450f0b2c74fcc9b2c0c47333351ed93e6a01af3586592c148ffd3bafd473"
+    },
+    "qwen3": {
+      "collection": "rag_dev200_recursive_qwen3",
+      "chunks": 7255,
+      "chunks_sha256": "e7b4e92a843babfa7e8f5a3e023683fa88c63ae75b29ce9d1f02c4e36a51bd34",
+      "embed_model": "@cf/qwen/qwen3-embedding-0.6b@workers-ai;dims=1024;documents-without-instruction",
+      "bm25_avglen": 106.30144727773948,
+      "ingest_signature": "7ccfa2fdbb1ecdbd24b5baf753a4e7a02c1f06ae25f03a8f281628b3a76bb072"
+    }
+  },
+  "qdrant": {
+    "version": "1.20.2",
+    "memory_bytes": {
+      "memory_active_bytes": 155254784.0,
+      "memory_allocated_bytes": 90231432.0,
+      "memory_metadata_bytes": 5941456.0,
+      "memory_resident_bytes": 170065920.0,
+      "memory_retained_bytes": 430309376.0
+    },
+    "collections": {
+      "minilm": {
+        "points": 7255,
+        "indexed_vectors": 7255,
+        "segments": 2,
+        "status": "green"
+      },
+      "qwen3": {
+        "points": 7255,
+        "indexed_vectors": 12300,
+        "segments": 2,
+        "status": "green"
+      }
+    }
+  },
+  "code_fingerprint": "16aa3d1ef7ce60911ec6f23b73860172d582b908221f3b97ffa6d86cf359e3e2",
+  "hardware": {
+    "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count_logical": 8,
+    "ram_gb": null,
+    "python": "3.13.5",
+    "sqlite": "3.49.1"
+  },
+  "libraries": {
+    "numpy": "2.5.5",
+    "torch": "2.15.0",
+    "sentence-transformers": "6.3.0",
+    "transformers": "5.23.0",
+    "chromadb": "1.5.9",
+    "scikit-learn": "1.9.1",
+    "langchain-text-splitters": "1.1.3",
+    "hypothesis": "6.170.17",
+    "qdrant-client": "1.20.0"
+  },
+  "embedders": {
+    "minilm": {
+      "name": "sentence-transformers/all-MiniLM-L6-v2",
+      "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+    },
+    "qwen3": {
+      "name": "@cf/qwen/qwen3-embedding-0.6b",
+      "revision": "workers-ai;dims=1024;documents-without-instruction"
+    }
+  },
+  "probe": true,
+  "requests_per_arm": 174,
+  "warmup_requests": 5,
+  "cloudflare": {
+    "requests": 179,
+    "estimated_tokens": 9943,
+    "query_attempts": 179,
+    "query_failures": 0,
+    "query_estimated_tokens": 9943,
+    "estimated_neurons": 10.7
+  },
+  "latency_label": "one request at a time from the machine in 'hardware' to Qdrant Cloud and Cloudflare; no query cache"
+}

@@ -253,8 +253,8 @@ def index_root(tmp_path):
 def build(index_root, *, env=None, fac=None):
     from config import cfg
 
-    environment = {"CHROMA_LOCAL_PATH": str(index_root / "chroma_v2"), "SNOWFLAKE_ACCOUNT_URL": "u", "SNOWFLAKE_PAT": "t", "GEMINI_API_KEY": "g", "LANGFUSE_PUBLIC_KEY": "p", "LANGFUSE_SECRET_KEY": "s"} if env is None else env
-    return bs.build_resources(cfg, environment, factories=fac or factories(), root=index_root)
+    environment = {"ADVRAG_STORE": "chroma", "CHROMA_LOCAL_PATH": str(index_root / "chroma_v2"), "SNOWFLAKE_ACCOUNT_URL": "u", "SNOWFLAKE_PAT": "t", "GEMINI_API_KEY": "g", "LANGFUSE_PUBLIC_KEY": "p", "LANGFUSE_SECRET_KEY": "s"} if env is None else env
+    return bs.build_resources(cfg, {"ADVRAG_STORE": "chroma"} | environment, factories=fac or factories(), root=index_root)  # the local store
 
 
 def failed(res):
@@ -469,3 +469,48 @@ def test_the_examples_are_public_dev_questions_one_per_paper_chosen_by_a_stated_
     for item in ex["items"]:
         assert item["question_id"] in dev_ids and by_id[item["question_id"]]["question"] == item["question"]  # taken from the DEV split, never from the test split
     assert len(papers["papers"]) == 200 and papers["source"]["license"].startswith("Qasper, CC BY")
+
+
+# ---- the Qdrant backend ------------------------------------------------------------------------------------------------------------
+
+class FakeQdrant(FakeStore):
+    name = "rag_dev200_recursive_minilm"
+
+    def __init__(self, n=8, verified=8, model="fake@r"):
+        super().__init__(n)
+        self._verified, self._model = verified, model
+
+    def verified_chunks(self):
+        return self._verified
+
+    def get_embed_model(self):
+        return self._model
+
+
+QDRANT_ENV = {"ADVRAG_STORE": "qdrant", "QDRANT_CLUSTER_ENDPOINT": "https://x.cloud.qdrant.io", "QDRANT_API_KEY": "secret-key-value"}
+
+
+def qdrant_factories(store=None, lexical=8):
+    return factories(open_qdrant=lambda cfg, env: (store or FakeQdrant(), FakeLexical(lexical)))
+
+
+def test_the_qdrant_backend_needs_no_local_index_and_caches_query_vectors(tmp_path):
+    res = build(tmp_path, env=QDRANT_ENV, fac=qdrant_factories())
+    assert res.ready and failed(res) == [] and res.index_dir == "qdrant:rag_dev200_recursive_minilm"
+    names = {c.name for c in res.selfcheck.checks}
+    assert {"Qdrant settings present", "Chunk count equals the verified build", "Collection holds this embedder's vectors"} <= names
+    assert res.version_info["index_dir"].startswith("qdrant:") and res.version_info["manifest"] is None and res.version_info["index_version"].startswith("8:")
+    assert not any("secret-key-value" in c.detail for c in res.selfcheck.checks)
+
+
+@pytest.mark.parametrize("env,fac,expect", [
+    ({"ADVRAG_STORE": "qdrant"}, qdrant_factories(), "Qdrant settings present"),
+    (QDRANT_ENV, qdrant_factories(lexical=7), "Chunk count equals the lexical index"),
+    (QDRANT_ENV, qdrant_factories(FakeQdrant(verified=9)), "Chunk count equals the verified build"),
+    (QDRANT_ENV, qdrant_factories(FakeQdrant(model="other@1")), "Collection holds this embedder's vectors"),
+    (QDRANT_ENV, factories(open_qdrant=lambda cfg, env: (_ for _ in ()).throw(RuntimeError("no such collection"))), "Vector store and lexical index open"),
+    ({"ADVRAG_STORE": "faiss"}, qdrant_factories(), "Store backend"),
+])
+def test_the_qdrant_backend_reports_each_problem_by_name(tmp_path, env, fac, expect):
+    res = build(tmp_path, env=env, fac=fac)
+    assert not res.ready and expect in failed(res) and res.service is None

@@ -66,6 +66,7 @@ def is_cacheable(result: AnswerResult, expected_model: str | None = None) -> boo
     return bool(
         result.answer.strip()
         and not result.errors and not result.degraded and not result.partial and not result.abstained
+        and not result.lexical_only  # a keyword-only answer must not outlive the outage that caused it
         and not result.invalid_citations
         and result.finish_reason == "stop"
         and result.used_sources

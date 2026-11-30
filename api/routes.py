@@ -218,12 +218,12 @@ async def retrieve(body: RetrieveRequest, request: Request, state: ApiState = De
     cleaned = _validated(state, body)
     ticket = _admit(state)
     try:
-        sources, latency_ms = await service.aretrieve_sources(cleaned, body.doc_ids, body.rerank)
+        sources, latency_ms, lexical_only = await service.aretrieve_sources(cleaned, body.doc_ids, body.rerank)
     except Exception as exc:  # noqa: BLE001
         raise ApiException(503, "retrieval_failed", f"{type(exc).__name__} while retrieving passages") from None
     finally:
         ticket.release()
-    return RetrieveResponse(sources=sources, latency_ms=latency_ms, index_version=service.index_version)
+    return RetrieveResponse(sources=sources, latency_ms=latency_ms, index_version=service.index_version, lexical_only=lexical_only)
 
 
 @router.post("/feedback", tags=["query"], summary="Rate an answer (thumbs up or down)", response_model=FeedbackResponse, responses=COMMON_ERRORS,

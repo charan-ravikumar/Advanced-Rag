@@ -1610,3 +1610,29 @@ after each task, using the template below. (The older free-form diary lives in
   - *"Same tokenizer, same k1 and b: why does keyword ranking differ?"* - "In paper mode the shared hits have the same vector ranks and different keyword ranks. The IDF formulas differ, which I pre-registered as a known difference; I have not isolated that it is the cause."
   - *"Why not adopt it, when document hit rate was higher?"* - "That was a descriptive metric. The rule was on nDCG@10 and Recall@50, fixed before the run."
 - **Honest limitations:** Dev only. One cluster, one day. The per-leg comparison was not pre-registered and is not saved as a run. The keep-alive has not yet been observed to prevent a suspension.
+
+---
+
+### H13: keep MiniLM; Qwen3 on Cloudflare did not pass (2026-11-30/12-01, DEV)
+- **What we did:** Pre-registered `eval/PREREGISTRATION_h13.md` before any Qwen3 vector existed (it records the re-index start; the first build began 2026-11-30 18:13 UTC and crashed at its last step, its log is in the build folder). Built `rag_dev200_recursive_qwen3` (7,255 chunks, `embed_model` on every point), ran paper and corpus mode twice, a latency probe with no cache, and `eval/run_h13.py decide`. **Decision: keep MiniLM.** The owner chose the rule: both primaries significantly better after Holm, and p95 total retrieval time at most 1,500 ms.
+- **Why (the problem it solves):** Whether a network call on every query buys enough quality.
+- **Alternatives considered and why rejected:** The 300 ms load-test limit (the cloud store alone exceeded it from this laptop). Evaluating on the 1,169-paper collections (not comparable with earlier work). Adding repeats or loosening the limit after seeing 1,552 ms against 1,500 (not allowed).
+- **Trade-offs / what it costs:** The Qwen3 collection and the code path stay unused by the app.
+- **Evidence it works (test or measurement, with file path):** `runs/analysis/20261130T193707Z_16aa3d1e_h13_decision`, 174 dev questions, 71 papers. Qwen3 - MiniLM: nDCG@10 (paper) -0.0164 [-0.0489, +0.0172], p 0.317; Recall@50 (corpus) +0.0184 [-0.0173, +0.0560], p 0.320; neither passes. Probe `runs/measurements/20261130T193041Z_16aa3d1e_dev_h13_latency`: p95 total 1,552.5 ms (limit 1,500) against 765.6 ms for MiniLM; query embedding p50/p95 410.7/931.2 ms against 32.0/63.1 ms; no failed call and no keyword fallback; estimated 0.00065 USD per 1,000 queries (from the three decided runs: 525 query calls, 0 failed). Quality runs `runs/eval/20261130T190035Z_16aa3d1e_dev_paper` (repeat `..190738Z..`) and `runs/eval/20261130T191418Z_16aa3d1e_dev_corpus` (repeat `..192225Z..`): metrics and retrieved lists identical. Upload `runs/ingest_qdrant/dev200_qwen3_20261130T183518850498Z`.
+- **Failures hit:** The cloud cluster refused a filter on `embed_model` without a payload index, which neither the in-memory tests nor the CI server require; the index is now created, and the rerun embedded nothing again.
+- **Likely interview questions and strong answers:**
+  - *"Qwen3 had higher Recall@50. Why not use it?"* - "The interval spans zero, nDCG@10 was lower by point estimate, and it missed the latency limit. None of the three conditions passed."
+  - *"What happens when Cloudflare is down?"* - "Hybrid search returns keyword results, flagged on the answer and the API response, and such an answer is not cached."
+- **Honest limitations:** Dev only, 71 papers: small effects cannot be detected. Latency from one laptop on one night. Cost is a token estimate, not a bill. Cloudflare publishes no model revision.
+
+---
+
+### The app, ingestion and evaluation switched to Qdrant (2026-12-01)
+- **What we did:** `store.backend: qdrant` serving `rag_dev200_recursive_minilm` (`db/serving.py`); the API's self-check verifies the collection's size and embedding model; `scripts/ingest.py` and `build_real_components` follow the backend; `ADVRAG_STORE=chroma` keeps the local store, which CI's Docker smoke test uses. Added the query-vector cache and the keyword-only fallback. Updated the About tab, README and rules. **This overrides H7-Qdrant's decision, at the owner's request.** The owner also approved that questions typed into the app may go to Qdrant Cloud.
+- **Why (the problem it solves):** No retrieval index has to live on the owner's machine to serve the app.
+- **Alternatives considered and why rejected:** Waiting for a Qdrant setup that passes (the owner chose to switch now). Serving the 1,169-paper collection (no evaluation describes it; the owner chose the 200 papers). Deleting Chroma code or data (never without asking).
+- **Trade-offs / what it costs:** H7 measured Qdrant lower on nDCG@10 in paper mode by 0.0142 [0.0052 to 0.0251] on dev. Search now needs the network and the free cluster: from this laptop p95 total retrieval was 765.6 ms with MiniLM (`runs/measurements/20261130T193041Z_16aa3d1e_dev_h13_latency`). The published test numbers describe the Chroma store.
+- **Evidence it works (test or measurement, with file path):** `tests/unit/test_app_support.py` (Qdrant startup checks), `tests/unit/test_qdrant_unit.py`, `tests/unit/test_rag_core_service.py`. A live check from this machine: `/v1/ready` true with every required check, and `/v1/retrieve` returned 5 passages (not saved as a run).
+- **Likely interview questions and strong answers:**
+  - *"Why ship something your own test rejected?"* - "It was an explicit product decision, to have no local index, taken with the measured loss written down. The old store is one environment variable away."
+- **Honest limitations:** No test-split or generation evaluation on Qdrant. The Docker stack with the Qdrant backend has not been run. No public demo is deployed, so the keep-alive skips the readiness check.

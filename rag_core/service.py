@@ -200,20 +200,22 @@ class RagService:
             result.latency_ms = Latency(total=(self._perf() - t0) * 1000.0)
             return result
         result.retrieved_sources = to_sources(retrieved.hits)
+        result.lexical_only = bool(getattr(retrieved, "lexical_only", False))
         result.errors.append(ErrorInfo(code=code, message=message, recoverable=False))
         elapsed = (self._perf() - t0) * 1000.0
         result.latency_ms = Latency(retrieve=elapsed, total=elapsed)
         return result
 
-    async def aretrieve_sources(self, question: str, doc_ids: Sequence[str] | None = None, rerank: bool = False) -> tuple[list[Source], float]:
-        """Retrieval only (no LLM, no cache, no tracing): ``(passages labelled S1.., milliseconds)``. Raises ``InvalidQuestion`` for a bad question and lets a retrieval
+    async def aretrieve_sources(self, question: str, doc_ids: Sequence[str] | None = None,
+                                rerank: bool = False) -> tuple[list[Source], float, bool]:
+        """Retrieval only (no LLM, no cache, no tracing): ``(passages labelled S1.., milliseconds, keyword search only)``. Raises ``InvalidQuestion`` for a bad question and lets a retrieval
         failure propagate (the caller decides how to report it). Through the retriever's ``aretrieve`` when it has one, else in a thread."""
         cleaned = self.validate_question(question)
         t0 = self._perf()
         kwargs = self._retrieval_kwargs(doc_ids, rerank)
         aretrieve = getattr(self.retriever, "aretrieve", None)
         retrieved = await (aretrieve(cleaned, **kwargs) if aretrieve is not None else asyncio.to_thread(self.retriever.retrieve, cleaned, **kwargs))
-        return to_sources(retrieved.hits), (self._perf() - t0) * 1000.0
+        return to_sources(retrieved.hits), (self._perf() - t0) * 1000.0, bool(getattr(retrieved, "lexical_only", False))
 
     def flush_traces(self, timeout_s: float | None = None) -> None:
         """Flush buffered traces (bounded; never raises). The UI calls it after a request; scripts before they exit."""
@@ -355,6 +357,9 @@ class RagService:
         assert retrieved is not None  # no failure means the retriever returned
         retrieve_ms = (self._perf() - t) * 1000.0
         hits = list(retrieved.hits)
+        result.lexical_only = bool(getattr(retrieved, "lexical_only", False))
+        if result.lexical_only:
+            trace.event("retrieval.lexical_only")
         result.retrieved_sources = [Source(chunk_id=h.chunk_id, doc_id=h.doc_id, section=h.section or "", text=h.text, rank=h.rank,
                                            score=float(h.score)) for h in hits]
 

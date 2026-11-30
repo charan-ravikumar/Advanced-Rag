@@ -88,7 +88,7 @@ def test_env_py_loads_nothing_at_import_and_only_entry_points_call_it():
     assert module_level_calls == []
     callers = {p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*.py")
                if "load_env(" in p.read_text(encoding="utf-8", errors="ignore") and not p.relative_to(ROOT).as_posix().startswith(("tests/", "venv", ".venv"))}
-    entry_points = {"rag_core/env.py", "eval/run_ragas.py", "eval/run_baseline_eval.py", "eval/run_h11.py", "eval/run_h7_qdrant.py", "app/bootstrap.py", "api/main.py"}  # eval runners are command-line entry points; app/bootstrap.py is the Streamlit app's entry-side caller; api/main.py loads .env once at server startup
+    entry_points = {"rag_core/env.py", "eval/run_ragas.py", "eval/run_baseline_eval.py", "eval/run_h11.py", "eval/run_h7_qdrant.py", "eval/run_h13.py", "eval/run_retrieval_eval.py", "app/bootstrap.py", "api/main.py"}  # eval runners are command-line entry points; app/bootstrap.py is the Streamlit app's entry-side caller; api/main.py loads .env once at server startup
     assert all(c.startswith("scripts/") or c in entry_points for c in callers), callers  # no library module calls it
 
 

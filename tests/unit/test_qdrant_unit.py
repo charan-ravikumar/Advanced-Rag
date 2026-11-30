@@ -99,7 +99,7 @@ class FakeHttp:
     def __init__(self, replies=()):
         self.replies, self.calls = list(replies), []
 
-    def post(self, path, headers, json):  # noqa: A002
+    def post(self, path, headers, json, timeout=None):  # noqa: A002
         self.calls.append((path, headers, json))
         if self.replies:
             return self.replies.pop(0)
@@ -256,3 +256,82 @@ def eval_rows(metric, chroma, qdrant):
 def test_the_decision_needs_both_metrics_inside_the_margin(paper_q, corpus_q, adopt):
     result = h7.decide({"paper": eval_rows("nDCG@10", 0.5, paper_q), "corpus": eval_rows("Recall@50", 0.8, corpus_q)})
     assert result["adopt_qdrant"] is adopt and "DECISION" in h7.report(result)
+
+
+# ---- the query cache and the keyword-only fallback --------------------------------------------------------------------------
+
+def test_query_vectors_are_cached_and_failures_are_not(credentials):
+    from rag.embedders import CachedQueryEmbedder, EmbeddingUnavailable
+
+    http = FakeHttp([Reply(500, {}), Reply(500, {})])
+    cached = CachedQueryEmbedder(embedder(http, query_attempts=2), size=2)
+    with pytest.raises(EmbeddingUnavailable):
+        cached.encode_query("a")
+    assert cached.inner.query_failures == 2 and cached.inner.query_attempts == 2
+    for q_ in ("a", "a", "b", "c", "a"):  # "a" is evicted by "b" and "c" (size 2)
+        cached.encode_query(q_)
+    assert (cached.hits, cached.misses) == (1, 4) and cached.dims == 4 and cached.inner.query_attempts == 6
+
+
+class Down:
+    name, revision, max_seq_length = "remote", "r", 10
+
+    def encode_query(self, text):
+        from rag.cloudflare_embedder import CloudflareError
+
+        raise CloudflareError("down")
+
+
+class Words:
+    def __init__(self, chunks):
+        self.chunks = chunks
+
+    def search(self, query, k, doc_ids=None):
+        return [(c.chunk_id, 1.0) for c in self.chunks][:k]
+
+    def get_chunks(self, ids):
+        return [c for c in self.chunks if c.chunk_id in ids]
+
+    def query(self, embedding, k, where=None):
+        raise AssertionError("the vector store must not be searched without a vector")
+
+
+def test_a_search_falls_back_to_keywords_and_says_so():
+    from rag.embedders import EmbeddingUnavailable, HashEmbedder
+    from rag.retriever import Retriever
+    from rag.schemas_ingest import Chunk
+
+    chunk = Chunk(chunk_id="c1", doc_id="d", section="s", chunk_idx=0, char_start=0, char_end=4, strategy="recursive", text_hash="h",
+                  doc_version="v", text="text")
+    store = Words([chunk])
+    result = Retriever(store, Down(), store).retrieve("question", mode="hybrid", top_k=3, candidate_k=3)
+    assert result.lexical_only is True and [h.chunk_id for h in result.hits] == ["c1"] and set(result.hits[0].legs) == {"lexical"}
+    with pytest.raises(EmbeddingUnavailable):  # a vector-only search has nothing to fall back to
+        Retriever(store, Down(), store).retrieve("question", mode="vector", top_k=3)
+
+    class Fine(Words):
+        def query(self, embedding, k, where=None):
+            return [{"chunk_id": "c1", "text": "text", "distance": 0.1, "metadata": chunk.to_metadata()}]
+
+    ok = Fine([chunk])
+    assert Retriever(ok, HashEmbedder(), ok).retrieve("question", mode="hybrid", top_k=3, candidate_k=3).lexical_only is False
+
+
+def test_every_point_and_collection_carry_the_embedding_model():
+    from qdrant_client import QdrantClient
+
+    from rag.schemas_ingest import Chunk
+
+    client = QdrantClient(":memory:")
+    q.ensure_collection(client, "c", dims=2, avglen=1.0)
+    chunks = [Chunk(chunk_id=f"c{i}", doc_id="d", section="s", chunk_idx=i, char_start=0, char_end=1, strategy="recursive", text_hash="h",
+                    doc_version="v", text="word") for i in range(3)]
+    q.QdrantStore(client, "c").upsert(chunks[:2], [[1, 0], [0, 1]])  # written without a model
+    store = q.QdrantStore(client, "c", embed_model="m@1")
+    store.upsert(chunks[2:], [[1, 1]])
+    store.stamp_embed_model("m@1")
+    store.mark_verified(3)
+    assert store.get_embed_model() == "m@1" and store.count_embed_model("m@1") == 3 and store.verified_chunks() == 3
+    assert sorted(store.get_all(), key=lambda c: c.chunk_id) == chunks
+    with pytest.raises(q.QdrantStoreError, match="holds vectors of"):
+        store.stamp_embed_model("other")
