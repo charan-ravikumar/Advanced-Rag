@@ -1,0 +1,14 @@
+{
+  "created_utc": "2026-11-30T06:51:00.305310+00:00",
+  "code_fingerprint": "92422367ef63df13b29c7b076813ac1d98ad72b60427042c1189b190822d3323",
+  "model": "claude-sonnet-5-5",
+  "provider": "snowflake_sql",
+  "claims_schema_version": "claims-2",
+  "temperature": 0.0,
+  "max_output_tokens": 1024,
+  "source_runs": [
+    "runs/gen/20261130T050457Z_12c7c06b_dev_baseline",
+    "runs/gen/20261130T052431Z_12c7c06b_dev_baseline"
+  ],
+  "before_fix_note": "variant current = schema as sent in the baseline; ordered = renamed keys AND renamed prompt words"
+}

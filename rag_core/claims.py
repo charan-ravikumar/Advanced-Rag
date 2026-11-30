@@ -1,6 +1,6 @@
 """Structured long answers: the response schema, the parser (also for a stream that is still arriving), quote verification, rendering. Pure.
 
-The long answer is a JSON object constrained by a PER-REQUEST response schema (Gemini ``response_json_schema``)::
+The long answer is a JSON object constrained by a PER-REQUEST response schema::
 
     {"status": "answered" | "insufficient_context",
      "claims": [{"text": "one statement", "citations": [{"source": "S1", "quote": "words copied from S1"}]}]}
@@ -30,7 +30,7 @@ from pydantic_core import from_json
 from rag_core.prompts import STATUS_ANSWERED, STATUS_INSUFFICIENT
 from rag_core.schemas import Claim, SpanCitation
 
-SCHEMA_VERSION = "claims-1"  # bump when the response schema changes (part of the cache key; recorded in evaluation runs)
+SCHEMA_VERSION = "claims-2"  # claims-2: key order kept on the Snowflake SQL route; placeholder claims rejected. Bump when the response schema changes (part of the cache key; recorded in evaluation runs)
 MIN_QUOTE_WORDS = 3  # a design default, not tuned: a one- or two-word "quote" ("BERT") is found almost anywhere and proves nothing
 MAX_CLAIMS = 10  # hard bound in the schema; the prompt asks for at most five
 
@@ -81,6 +81,17 @@ def locate_quote(quote: str, source_text: str) -> tuple[int, int] | None:
 
 
 # ---- parsing -----------------------------------------------------------------------------------------------------------------------
+def _trivial(value: Any) -> bool:
+    return not isinstance(value, str) or sum(ch.isalnum() for ch in value) < 2
+
+
+def is_placeholder(claim: dict) -> bool:
+    """A raw claim whose "text" AND every quote have fewer than two letters or digits (a claim "x" quoting "x"): a model filling required
+    fields, not a statement. A short text with a real quote is not a placeholder."""
+    citations = claim.get("citations")
+    quotes = [c.get("quote") for c in citations if isinstance(c, dict)] if isinstance(citations, list) else []
+    return _trivial(claim.get("text")) and all(_trivial(q) for q in quotes)
+
 @dataclass
 class ParsedAnswer:
     status: str | None = None
@@ -123,10 +134,15 @@ def parse_answer(text: str, sources: Sequence) -> ParsedAnswer:
     status = obj.get("status")
     out.status = status if status in (STATUS_ANSWERED, STATUS_INSUFFICIENT) else None
     raw_claims = obj.get("claims")
+    placeholders = 0
     for raw in raw_claims if isinstance(raw_claims, list) else []:
         claim_text = raw.get("text") if isinstance(raw, dict) else None
         if not isinstance(claim_text, str) or not claim_text.strip():
             out.malformed_items += 1
+            continue
+        if is_placeholder(raw):
+            out.malformed_items += 1
+            placeholders += 1
             continue
         spans: list[SpanCitation] = []
         raw_cites = raw.get("citations")
@@ -146,6 +162,8 @@ def parse_answer(text: str, sources: Sequence) -> ParsedAnswer:
         out.claims.append(Claim(text=claim_text.strip(), citations=spans))
     if out.status == STATUS_INSUFFICIENT:  # an abstention carries no claims, whatever else the model wrote
         out.claims, out.cited, out.invalid = [], [], []
+    elif placeholders and not out.claims:  # only placeholders: not an answer, and not an abstention either (the service reports invalid_output)
+        out.status = None
     return out
 
 
@@ -200,6 +218,8 @@ class StreamRenderer:
         for i, claim in enumerate(raw):
             raw_text, raw_cites = claim.get("text"), claim.get("citations")
             text = raw_text if isinstance(raw_text, str) else ""
+            if is_placeholder(claim):  # never shown; a real claim that is still arriving appears once it is longer
+                continue
             cites: list = raw_cites if isinstance(raw_cites, list) else []
             labels = [c["source"] for c in cites if isinstance(c, dict) and isinstance(c.get("source"), str)]
             parts.append((text, labels, i < len(raw) - 1))

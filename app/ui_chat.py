@@ -266,7 +266,7 @@ def _details(res, result: AnswerResult) -> None:
             f"- **Prompt:** {'—' if prompt is None else f'{prompt.name} · version {prompt.version} · source {prompt.source}'}",
             f"- **Trace id:** {dash(result.trace_id) if result.trace_id else 'not traced'}",
             f"- **Latency (measured for this answer):** retrieval {ms(lat.retrieve)} · first token {ms(lat.first_token)} · total {ms(lat.total)}",
-            f"- **Tokens:** prompt {dash(u.prompt_tokens)} · completion {dash(u.completion_tokens)} (of which reasoning {dash(u.reasoning_tokens)})",
+            f"- **Tokens:** prompt {dash(u.prompt_tokens)} · completion {dash(u.completion_tokens)} (of which reasoning {dash(u.reasoning_tokens)}) · cached prompt {dash(u.cached_tokens)}",
             f"- **Served from the answer cache:** {'yes' if result.cached else 'no'}",
             f"- **Retrieved / sent to the model:** {len(result.retrieved_sources) or len(result.used_sources)} / {len(result.used_sources)} passages"]))
 

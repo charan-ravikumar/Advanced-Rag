@@ -1,0 +1,20 @@
+{
+  "query_tag": "advrag-eval/v2-20261130-run1-ragas",
+  "statements": 4,
+  "by_model": {
+    "gemini-4-argon": {
+      "statements": 4,
+      "rows": 4,
+      "null_rows": 0,
+      "failed_statements": 0,
+      "statement_seconds": 26.554
+    }
+  },
+  "errors": {},
+  "by_arm": {},
+  "cost_usd": {
+    "judge": 0.015408000000000002,
+    "note": "new judge calls of this session only, from reported tokens; warehouse compute not included"
+  },
+  "langfuse": null
+}

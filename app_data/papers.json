@@ -809,32 +809,32 @@
   }
  ],
  "examples": {
-  "run_folder": "runs/gen/20261122T181541Z_c5fac105_dev_gen_R",
-  "code_fingerprint": "c5fac1051e3f0005bd8dd40408c48b66fbe85d8161a875ea4357d9e44cfc00c0",
+  "run_folder": "runs/gen/20261130T104752Z_d8f7c24a_dev_baseline",
+  "code_fingerprint": "d8f7c24a3999944dd10cf33d8a5a66d61c04ba6f9aef2753a2255a8076a97071",
   "items": [
+   {
+    "question_id": "2002.04181:58c6737070ef559e9220a8d08adc481fdcd53a24",
+    "paper_id": "2002.04181",
+    "paper_title": "Performance Comparison of Crowdworkers and NLP Tools onNamed-Entity Recognition and Sentiment Analysis of Political Tweets",
+    "question": "What measures are used for evaluation?"
+   },
+   {
+    "question_id": "1611.02988:f875337f2ecd686cd7789e111174d0f14972638d",
+    "paper_id": "1611.02988",
+    "paper_title": "Distant supervision for emotion detection using Facebook reactions",
+    "question": "Which existing benchmarks did they compare to?"
+   },
+   {
+    "question_id": "1912.08960:50e80cfa84200717921840fddcf3b051a9216ad8",
+    "paper_id": "1912.08960",
+    "paper_title": "Going Beneath the Surface: Evaluating Image Captioning for Grammaticality, Truthfulness and Diversity",
+    "question": "Are the images from a specific domain?"
+   },
    {
     "question_id": "2001.01269:81d193672090295e687bc4f4ac1b7a9c76ea35df",
     "paper_id": "2001.01269",
     "paper_title": "Generating Word and Document Embeddings for Sentiment Analysis",
     "question": "What baseline method is used?"
-   },
-   {
-    "question_id": "1909.10012:d4db7df65aa4ece63e1de813e5ce98ce1b4dbe7f",
-    "paper_id": "1909.10012",
-    "paper_title": "Is change the only constant? Profile change perspective on #LokSabhaElections2019",
-    "question": "How do profile changes vary for influential leads and their followers over the social movement?"
-   },
-   {
-    "question_id": "1907.06292:53dfcd5d7d2a81855ec1728f0d8e6e24c5638f1e",
-    "paper_id": "1907.06292",
-    "paper_title": "TWEETQA: A Social Media Focused Question Answering Dataset",
-    "question": "What evaluation metrics do they use?"
-   },
-   {
-    "question_id": "1909.01362:88e5d37617e14d6976cc602a168332fc23644f19",
-    "paper_id": "1909.01362",
-    "paper_title": "Trouble on the Horizon: Forecasting the Derailment of Online Conversations as they Develop",
-    "question": "What are two datasets model is applied to?"
    }
   ],
   "rule": "public dev questions whose long answer in the generation run cited a valid source and did not abstain; one per paper, ordered by sha256('examples:' + question id). Chosen because they ANSWERED, so they are not representative of the abstention or error rate."

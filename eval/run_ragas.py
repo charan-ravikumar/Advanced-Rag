@@ -1,24 +1,22 @@
-"""RAGAS scoring of the long answers of a generation run (EXPLORATORY: n=40, one arm, an UNCALIBRATED judge; Phase 4 minimal scope).
+"""RAGAS metrics for a baseline run (DEV/EXPLORATORY; the judge is NOT calibrated against human labels).
 
-    # in the EVALUATION venv (ragas lives only there):
-    & "$env:LOCALAPPDATA\\advrag\\venv_eval\\Scripts\\python.exe" eval/run_ragas.py --run runs/gen/<generation run folder>
+    # in the EVALUATION venv (ragas lives only there; build it from requirements-eval.lock):
+    ~/.venvs/advrag_eval/bin/python eval/run_ragas.py --run runs/gen/<baseline run folder> --tag <name> [--limit 10]
 
-Scores faithfulness and answer relevancy (ragas 0.4.4 collections API) of every NON-ABSTAINED long-mode answer of the generation run. Judge: Gemini ``gemini-3.8-flash`` (``generation.judge.model``; a different model from the generator, the same family) at temperature 0 with
-the thinking budget and output limit from ``config.yaml`` (``generation.judge``), through ``eval/ragas_adapter.py``; answer relevancy uses the local pinned MiniLM embeddings. The answers are scored
-with their ``[S#]`` citation markers removed; the contexts are exactly the passages that were sent to the generator (``used_sources``). Only public Qasper text goes to Gemini.
-
-EVERY judge call is cached on disk (eval/judge_core.py: the key holds the judge model, thinking budget, metric, ragas version and the prompt), so the run is resumable: a quota stop exits cleanly
-(exit code 3, "quota exhausted, resume later") and running the same command again reads what is done from the cache. ``--max-judge-calls`` bounds the network calls of one session.
-
-Outputs a run folder like the other runners (config.json, per_question.jsonl, summary.json, SHA256SUMS) with paper-clustered 95% bootstrap intervals. No human labels exist: the scores are the
-judge's opinion until a calibration against human labels is done (cut from this phase).
-"""
+For the arms with retrieved or oracle passages (B1, B1k10, B4):
+* Faithfulness and AnswerRelevancy of every long answer that was given (not an abstention, not an invalid reply); citation markers removed,
+  contexts = exactly the passages that were sent;
+* ContextPrecision (with reference) and ContextRecall of the passages of every ANSWERABLE question, against one reference answer (the first
+  extractive or abstractive one, else the first usable one).
+The judge is ``generation.judge`` through batched Snowflake AI_COMPLETE; answer relevancy embeds locally with the pinned MiniLM. Every judge
+reply is cached under ``--cache-root/<tag>/ragas``, so an interrupted run resumes. Only public Qasper text is sent."""
 
 from __future__ import annotations
 
 import os
 
 os.environ.setdefault("RAGAS_DO_NOT_TRACK", "true")  # first, before anything can import ragas
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
 import argparse  # noqa: E402
 import hashlib  # noqa: E402
@@ -32,177 +30,192 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from eval.answer_metrics import strip_citation_markers, summarize_metric  # noqa: E402
+from eval.answer_metrics import strip_citation_markers  # noqa: E402
+from eval.baseline_metrics import metric_interval, ratio_interval  # noqa: E402
 from eval.disk_cache import DiskCache  # noqa: E402
-from eval.judge_core import JudgeError, JudgeQuotaExhausted, JudgeSettings, JudgeStats  # noqa: E402
-from eval.quota_plan import Pacer  # noqa: E402
+from eval.gen_arms import usable_references  # noqa: E402
+from eval.judge_core import JudgeSettings, JudgeStats  # noqa: E402
+from eval.ragas_adapter import ANSWER_METRICS, CONTEXT_METRICS  # noqa: E402
+from rag_core.tracing import cost_details  # noqa: E402
 
-LABEL = "EXPLORATORY: n=40 long answers of one arm (R), an UNCALIBRATED LLM judge (no human labels): the scores are the judge's opinion, not a measurement of correctness"
-PREREG_FILE = ROOT / "eval" / "PREREGISTRATION_gen.md"
-PREREG_HASH_FILE = ROOT / "eval" / "PREREGISTRATION_gen.sha256"
-EXIT_QUOTA = 3
-GEMINI_FREE_TIER_RPM = 5  # observed (HTTP 429 named the Free Tier limit) in runs/gen_dryrun/*_quota_dry_run
-METRICS = ("Faithfulness", "AnswerRelevancy")
-
-
-def load_generation_run(run_dir: Path) -> tuple[dict, list[dict]]:
-    from eval.run_retrieval_eval import verify_checksums
-
-    run_dir = Path(run_dir)
-    if not (run_dir / "per_question.jsonl").exists():
-        raise SystemExit(f"REFUSED: {run_dir} is not a generation run folder (no per_question.jsonl).")
-    if not verify_checksums(run_dir):
-        raise SystemExit(f"REFUSED: the checksums of {run_dir} do not match: the run folder was modified.")
-    config = json.loads((run_dir / "config.json").read_text(encoding="utf-8"))
-    rows = [json.loads(line) for line in (run_dir / "per_question.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
-    return config, rows
+LABEL = "DEV/EXPLORATORY: RAGAS metrics of a baseline run, judged by an UNCALIBRATED LLM: the scores are the judge's opinion"
+ARMS = ("B1", "B1k10", "B4")
+PAIRS = (("B1k10", "B1"), ("B4", "B1"))
+JUDGE_VERSION_PREFIX = "ragas"
 
 
-def select_rows(rows: Sequence[dict]) -> tuple[list[dict], dict]:
-    """The long-mode rows that can be scored, and why the others cannot. An abstention (INSUFFICIENT_CONTEXT) is noncommittal by construction and says nothing about faithfulness."""
-    long_rows = [r for r in rows if r.get("mode") == "long"]
-    skipped = {"abstained": 0, "no_contexts": 0, "empty_answer": 0}
-    keep = []
-    for r in long_rows:
-        if r.get("abstained"):
-            skipped["abstained"] += 1
-        elif not r.get("used_sources"):
-            skipped["no_contexts"] += 1
-        elif not strip_citation_markers(r.get("answer")).strip():
-            skipped["empty_answer"] += 1
-        else:
-            keep.append(r)
-    return keep, {"long_mode_rows": len(long_rows), "scored_candidates": len(keep), **{f"skipped_{k}": v for k, v in skipped.items()}}
+def pick_reference(references: Sequence[dict]) -> str | None:
+    usable = usable_references(references)
+    preferred = [r for r in usable if r.get("type") in ("extractive", "abstractive")] or usable
+    return str(preferred[0]["answer"]) if preferred else None
 
 
-def score_rows(rows: Sequence[dict], scorer, *, log: Callable[[str], None] = print) -> dict:
-    """Score each row; a quota stop ends the loop cleanly, a judge error on one answer leaves its metrics None and goes on."""
-    out, errors, stopped = [], [], None
-    for r in rows:
-        contexts = [s["text"] for s in r["used_sources"]]
-        try:
-            metrics = scorer.score(r["question"], strip_citation_markers(r["answer"]), contexts)
-        except JudgeQuotaExhausted as exc:
-            stopped = exc.reason
-            break
-        except JudgeError as exc:
-            errors.append({"question_id": r["question_id"], "error": str(exc)[:200]})
-            metrics = {m: None for m in METRICS}
-        out.append({"question_id": r["question_id"], "paper_id": r["paper_id"], "arm": "R_long", "arm_base": "R", "mode": "long", "n_contexts": len(contexts),
-                    "metrics": metrics})
-        log(f"  scored {r['question_id']}  " + "  ".join(f"{k}={'-' if v is None else round(v, 3)}" for k, v in metrics.items()))
-    return {"rows": out, "errors": errors, "stopped_reason": stopped}
+def build_items(rows: Sequence[dict], golden: dict[str, dict]) -> list[dict]:
+    """One item per (long row) with the metrics that apply to it."""
+    items = []
+    for r in sorted(rows, key=lambda r: (r["arm"], r["question_id"])):
+        if r["mode"] != "long" or r["baseline"] not in ARMS or not r.get("used_sources"):
+            continue
+        q = golden[r["question_id"]]
+        reference = pick_reference(q.get("references") or []) if r["answerable"] else None
+        answer = strip_citation_markers(r.get("answer")).strip()
+        metrics = []
+        if not r["abstained"] and not r["errors"] and answer:
+            metrics += list(ANSWER_METRICS)
+        if reference is not None:
+            metrics += list(CONTEXT_METRICS)
+        if metrics:
+            items.append({"question_id": r["question_id"], "paper_id": r["paper_id"], "baseline": r["baseline"], "answerable": r["answerable"],
+                          "question": r["question"], "answer": answer, "reference": reference, "contexts": [s["text"] for s in r["used_sources"]],
+                          "metrics": metrics})
+    return items
 
 
-def family_note(judge_model: str, generator_model: str | None) -> str:
-    """How the judge relates to the generator that wrote the answers it scores (recorded in config.json)."""
-    calibration = "; NOT calibrated against human labels"
-    if generator_model is None:
-        return "the generator's model is not recorded in the generation run, so the judge's relation to it is unknown" + calibration
-    if judge_model == generator_model:
-        return f"the judge is the SAME model as the generator ({judge_model}): self-preference bias is possible" + calibration
-    if judge_model.split("-")[0] == generator_model.split("-")[0]:
-        return (f"the judge ({judge_model}) is a different model of the SAME family as the generator ({generator_model}): "
-                "family-level self-preference bias is still possible" + calibration)
-    return f"the judge ({judge_model}) and the generator ({generator_model}) are from different model families" + calibration
+def summarize(rows: Sequence[dict]) -> dict:
+    arms = {}
+    for arm in ARMS:
+        v = [r for r in rows if r["baseline"] == arm]
+        arms[arm] = {m: metric_interval(v, m) for m in ANSWER_METRICS + CONTEXT_METRICS} | {
+            f"{m} (answerable only)": metric_interval([r for r in v if r["answerable"]], m) for m in ANSWER_METRICS}
+    index = {(r["baseline"], r["question_id"]): r for r in rows}
+    paired = {}
+    for first, second in PAIRS:
+        for m in ANSWER_METRICS + CONTEXT_METRICS:
+            both = [(index[(first, q)], r) for (b, q), r in index.items() if b == second and (first, q) in index
+                    and index[(first, q)]["metrics"].get(m) is not None and r["metrics"].get(m) is not None]
+            if both:
+                paired[f"{first} - {second} | {m}"] = ratio_interval([(x["metrics"][m] - y["metrics"][m], 1.0) for x, y in both], [x["paper_id"] for x, _ in both])
+    return {"arms": arms, "paired_differences": paired}
 
 
-def summarize(rows: Sequence[dict], selection: dict, result: dict, stats: JudgeStats) -> dict:
-    return {"label": LABEL, "n_scored_rows": len(rows), "selection": selection,
-            "metrics": {m: summarize_metric(rows, m) for m in METRICS},
-            "interval": "95% paper-clustered bootstrap, 5,000 resamples, seed 0 (eval/compare.py::clustered_bootstrap); n is small, the intervals are wide",
-            "judge_usage": stats.as_dict(), "errors": result["errors"], "stopped_reason": result["stopped_reason"]}
+def run(items: Sequence[dict], scorer, log: Callable[[str], None] = print) -> tuple[list[dict], list[dict]]:
+    scores, errors = scorer.score_all(items, log=log)
+    rows = [{"question_id": i["question_id"], "paper_id": i["paper_id"], "baseline": i["baseline"], "arm": f"{i['baseline']}_long", "mode": "long",
+             "answerable": i["answerable"], "n_contexts": len(i["contexts"]), "metrics": s} for i, s in zip(items, scores, strict=True)]
+    return rows, [{"question_id": items[e["item"]]["question_id"], "baseline": items[e["item"]]["baseline"], "metric": e["metric"], "error": e["error"]}
+                  for e in errors]
 
 
-def main(argv=None, *, scorer_factory=None, judge: dict | None = None, log: Callable[[str], None] = print, sleep: Callable[[float], None] | None = None,
-         clock: Callable[[], datetime] | None = None) -> int:
+def claims_rows(folder_name: str, config: dict, summary: dict) -> list[str]:
+    """One claims-log row per (arm, metric) of a complete RAGAS run."""
+    out = []
+    scope = ("DEV/EXPLORATORY (not a published result): RAGAS " + str(config["ragas_version"]) + " on the baseline run runs/gen/" + config["source_run"]["folder"]
+             + "; judge UNCALIBRATED; 95% paper-clustered bootstrap.")
+    for arm, metrics in summary["arms"].items():
+        for name in ANSWER_METRICS + CONTEXT_METRICS:
+            v = metrics.get(name) or {}
+            if v.get("value") is None:
+                continue
+            interval = "" if v["ci_low"] is None else f" [95% CI {v['ci_low']:.3f}, {v['ci_high']:.3f}]"
+            metric = f"DEV/EXPLORATORY {arm} RAGAS {name}; generator {config['source_run']['generator']['model']}, judge {config['judge']['model']} (uncalibrated)"
+            out.append(f"| {metric} | {v['value']:.3f}{interval}, n={v['n']}, {v['n_papers']} papers | `runs/gen/{folder_name}` | `{config['code_fingerprint']}` | {scope} |")
+    return out
+
+
+def append_claims(folder: Path, claims_log: Path = ROOT / "docs" / "CLAIMS_LOG.md") -> int:
+    from eval.run_baseline_eval import load_run
+
+    config, _, summary = load_run(folder)
+    if config.get("pilot") or not config.get("complete"):
+        raise SystemExit("REFUSED: claims are logged only from a complete, non-pilot run")
+    text = claims_log.read_bytes().decode("utf-8")
+    if Path(folder).name in text:
+        raise SystemExit("REFUSED: this run already has rows in the claims log")
+    newline = "\r\n" if "\r\n" in text else "\n"
+    lines = claims_rows(Path(folder).name, config, summary)
+    claims_log.write_bytes((text.rstrip("\r\n") + newline + newline.join(lines) + newline).encode("utf-8"))
+    return len(lines)
+
+
+def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--run", required=True, help="the generation run folder (its long-mode rows are scored)")
+    ap.add_argument("--claims", metavar="RAGAS_RUN", help="append claims-log rows from a complete RAGAS run folder (any environment)")
+    ap.add_argument("--run", help="a baseline run folder")
+    ap.add_argument("--tag", help="names the judge cache and the query tag")
+    ap.add_argument("--limit", type=int, help="a pilot: the first LIMIT questions per arm (never logged as a claim)")
     ap.add_argument("--out", default=str(ROOT / "runs" / "gen"))
-    ap.add_argument("--cache-dir", default=None, help="default: <out>/judge_cache")
-    ap.add_argument("--max-judge-calls", type=int, default=200, help="network calls this session may make (a quota guard; cached replies are free)")
-    ap.add_argument("--limit", type=int, default=None, help="score only the first LIMIT answers (a smoke test)")
-    ap.add_argument("--prereg", default=str(PREREG_FILE))
-    ap.add_argument("--prereg-hash-file", default=str(PREREG_HASH_FILE))
+    ap.add_argument("--cache-root", default=str(Path.home() / ".local" / "share" / "advrag" / "eval_cache"))
+    ap.add_argument("--batch-size", type=int, default=48)
     args = ap.parse_args(argv)
+    if args.claims:
+        print(f"appended {append_claims(Path(args.claims))} rows to docs/CLAIMS_LOG.md")
+        return 0
+    if not args.run or not args.tag:
+        ap.error("--run and --tag are required")
 
+    import logging
+
+    from config import cfg
+    from eval.ragas_adapter import RagasScorer, make_minilm_embedding, package_version
+    from eval.run_baseline_eval import load_run
+    from eval.run_log import RunLog
     from eval.run_retrieval_eval import (
         hardware_info,
         preregistration_info,
         verify_checksums,
         write_run,
     )
-
-    prereg = preregistration_info(Path(args.prereg), Path(args.prereg_hash_file))  # refuses if the pre-registered text changed
-    gen_config, gen_rows = load_generation_run(Path(args.run))
-    candidates, selection = select_rows(gen_rows)
-    todo = candidates[: args.limit] if args.limit else candidates
-
-    if judge is None:
-        from config import cfg
-        from rag_core.config import RagConfig
-
-        judge = RagConfig.from_config(cfg).judge
-    if judge.get("provider") != "gemini":
-        raise SystemExit("REFUSED: the configured judge is not Gemini (generation.judge.provider); only the Gemini judge is supported.")
-    settings = JudgeSettings.from_config(judge)
-
-    out_root = Path(args.out)
-    cache = DiskCache(Path(args.cache_dir) if args.cache_dir else out_root / "judge_cache")
-    stats = JudgeStats(max_calls=args.max_judge_calls)
-    now = clock or (lambda: datetime.now(timezone.utc))
-    pacer = Pacer(rpm=GEMINI_FREE_TIER_RPM, tpm=None, safety=0.8, clock=(lambda: now().timestamp()) if clock else None, sleep=sleep)  # one clock for pacer and report
-    versions: dict = {}
-    if scorer_factory is None:
-        from eval.ragas_adapter import build_real_scorer, package_version
-        from rag_core.env import load_env, present
-
-        load_env()
-        if not present("GEMINI_API_KEY")["GEMINI_API_KEY"]:
-            print("SKIPPED: GEMINI_API_KEY is not available; nothing was sent anywhere.")
-            return 0
-        scorer_factory = build_real_scorer
-        versions = {p: package_version(p) for p in ("ragas", "google-genai", "instructor", "openai", "sentence-transformers")}
-    scorer = scorer_factory(settings, cache, stats, pacer, sleep)
-    ragas_version = versions.get("ragas") or getattr(scorer, "version", None)
-
+    from eval.snowflake_judge import build_snowflake_raw
+    from rag.embedders import SentenceTransformerEmbedder
+    from rag_core.config import RagConfig
+    from rag_core.env import load_env, present
+    from rag_core.gateway import snowflake_base_url
+    from rag_core.snowflake_sql import MicroBatcher, SqlApi
     from utils.fingerprint import code_fingerprint
 
-    started = now()
-    log(f"{LABEL}\nscoring {len(todo)} of {len(candidates)} scorable long answers ({selection}); judge {settings.model} (thinking budget {settings.thinking_budget}, "
-        f"max output {settings.max_output_tokens}, temperature {settings.temperature}); at most {args.max_judge_calls} network calls this session")
-    result = score_rows(todo, scorer, log=log)
-    if hasattr(scorer, "close"):
-        scorer.close()
-    rows = result["rows"]
-    complete = result["stopped_reason"] is None and len(rows) == len(todo)
-    gen_rows_path = Path(args.run) / "per_question.jsonl"
-    config = {
-        "created_utc": started.isoformat(), "label": LABEL, "kind": "ragas_scoring", "preregistration": prereg,
-        "scope_note": "Phase 4 minimal scope: faithfulness and answer relevancy only; no context precision/recall, no calibration (see the dated Deviations in eval/PREREGISTRATION_gen.md)",
-        "generation_run": {"path": str(args.run), "per_question_sha256": hashlib.sha256(gen_rows_path.read_bytes()).hexdigest(), "label": gen_config.get("label"),
-                           "sample": {k: gen_config.get("sample", {}).get(k) for k in ("seed", "n_drawn", "question_ids")},
-                           "generator": gen_config.get("generator"), "code_fingerprint": gen_config.get("code_fingerprint")},
-        "judge": {**settings.as_dict(), "provider": "gemini", "family_note": family_note(settings.model, (gen_config.get("generator") or {}).get("model")),
-                  "strictness": 1, "strictness_note": "answer relevancy asks for one generated question (at temperature 0 more would be near-identical)"},
-        "ragas_version": ragas_version, "libraries": versions,
-        "embeddings": "local sentence-transformers/all-MiniLM-L6-v2 at its pinned revision (local cache only), used by answer relevancy",
-        "judge_input_preprocessing": "the answer is scored with [S#] citation markers removed; contexts = the passages sent to the generator (used_sources), in order",
-        "judge_cache": {"dir": str(cache.dir), "key": "sha256(judge model, temperature, thinking budget, output limit, API version, metric, ragas version, prompt, response schema)"},
-        "max_judge_calls_this_session": args.max_judge_calls, "n_candidates": len(candidates), "n_attempted_this_session": len(todo),
-        "code_fingerprint": code_fingerprint(), "hardware": hardware_info(), "complete": complete,
-    }
-    summary = summarize(rows, selection, result, stats)
-    run_dir = write_run(out_root, config, rows, summary, started=started, split=gen_config.get("split", "dev"), eval_mode="gen_ragas")
-    log(f"wrote {run_dir}  (checksums ok: {verify_checksums(run_dir)})")
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    prereg = preregistration_info(ROOT / "eval" / "PREREGISTRATION_gen.md", ROOT / "eval" / "PREREGISTRATION_gen.sha256")
+    source_config, source_rows, _ = load_run(Path(args.run))
+    golden_path = ROOT / "eval" / "datasets" / "qasper_dev" / "golden_set_v2.json"
+    golden = {q["id"]: q for q in json.loads(golden_path.read_text(encoding="utf-8"))["questions"]}
+    items = build_items(source_rows, golden)
+    if args.limit:
+        keep = set()
+        for arm in ARMS:
+            keep |= {(arm, q) for q in sorted({i["question_id"] for i in items if i["baseline"] == arm})[: args.limit]}
+        items = [i for i in items if (i["baseline"], i["question_id"]) in keep]
+    load_env()
+    if not all(present("SNOWFLAKE_ACCOUNT_URL", "SNOWFLAKE_PAT").values()):
+        raise SystemExit("REFUSED: SNOWFLAKE_ACCOUNT_URL and SNOWFLAKE_PAT are needed; nothing was sent anywhere.")
+    rag_cfg = RagConfig.from_config(cfg)
+    settings = JudgeSettings.from_config(rag_cfg.judge)
+    run_log = RunLog(query_tag=f"advrag-eval/{args.tag}-ragas")
+    api = SqlApi(snowflake_base_url(os.environ["SNOWFLAKE_ACCOUNT_URL"]), os.environ["SNOWFLAKE_PAT"], query_tag=run_log.query_tag)
+    batcher = MicroBatcher(api, max_batch=args.batch_size, warehouse=os.environ.get("SNOWFLAKE_WAREHOUSE"), on_statement=run_log.statement)
+    cache = DiskCache(Path(args.cache_root) / args.tag / "ragas")
+    stats = JudgeStats()
+    version = f"{JUDGE_VERSION_PREFIX}-{package_version('ragas')}"
+    embedder = SentenceTransformerEmbedder.from_config(cfg)
+    scorer = RagasScorer(build_snowflake_raw(settings, batcher=batcher), cache, settings, stats, make_minilm_embedding(embedder), version=version,
+                         concurrency=2 * args.batch_size)
+    started, fingerprint = datetime.now(timezone.utc), code_fingerprint()
+    print(f"{LABEL}\n{len(items)} items, {sum(len(i['metrics']) for i in items)} scores")
+    try:
+        rows, errors = run(items, scorer)
+    finally:
+        batcher.close()
     usage = stats.as_dict()
-    log(f"SESSION REPORT: scored {len(rows)} of {len(todo)}; judge network calls {usage['_total_network_calls']} (budget {args.max_judge_calls}); remaining {len(todo) - len(rows)}")
-    if result["errors"]:
-        log(f"JUDGE ERRORS (metrics left empty): {result['errors']}")
-    if result["stopped_reason"]:
-        log(f"STOPPED: {result['stopped_reason']}. Quota exhausted, resume later: run the same command again (finished judge calls are cached).")
-        return EXIT_QUOTA
-    return 0 if complete else EXIT_QUOTA
+    totals = {k: sum(v[k] for name, v in usage.items() if not name.startswith("_")) for k in ("calls", "cache_hits", "prompt_tokens", "output_tokens")}
+    cost = cost_details(rag_cfg.prices, settings.model, totals["prompt_tokens"], totals["output_tokens"])
+    summary = {"label": LABEL, **summarize(rows), "n_items": len(rows), "errors": errors, "judge_usage": usage,
+               "cost_usd": {"judge": None if cost is None else cost["input"] + cost["output"],
+                            "note": "new judge calls of this session only, from reported tokens; warehouse compute not included"},
+               "interval": "95% paper-clustered bootstrap, 5,000 resamples, seed 0"}
+    config = {"created_utc": started.isoformat(), "label": LABEL, "kind": "ragas_scoring", "pilot": bool(args.limit), "complete": not args.limit and not errors,
+              "preregistration": prereg | {"path": "eval/PREREGISTRATION_gen.md"},
+              "source_run": {"folder": Path(args.run).name, "per_question_sha256": hashlib.sha256((Path(args.run) / "per_question.jsonl").read_bytes()).hexdigest(),
+                             "generator": source_config.get("generator"), "code_fingerprint": source_config.get("code_fingerprint")},
+              "judge": {**settings.as_dict(), "provider": rag_cfg.judge["provider"], "calibration": "NOT calibrated against human labels", "strictness": 1},
+              "ragas_version": package_version("ragas"), "metrics": list(ANSWER_METRICS + CONTEXT_METRICS),
+              "reference_rule": "first extractive or abstractive reference, else the first usable one",
+              "embeddings": "local all-MiniLM-L6-v2 at its pinned revision (answer relevancy)", "query_tag": run_log.query_tag, "batch_size": args.batch_size,
+              "code_fingerprint": fingerprint, "hardware": hardware_info()}
+    if code_fingerprint() != fingerprint:
+        raise SystemExit("REFUSED: .py or .yaml files changed during the run; nothing was written (the cache is kept).")
+    folder = write_run(Path(args.out), config, rows, summary, started=started, split="dev", eval_mode="ragas_pilot" if args.limit else "ragas")
+    run_log.write(folder, [], summary)
+    print(f"wrote {folder}  (checksums ok: {verify_checksums(folder)}); items {len(rows)}; metric errors {len(errors)}; judge cost USD {summary['cost_usd']['judge']}")
+    return 0 if not errors else 3
 
 
 if __name__ == "__main__":

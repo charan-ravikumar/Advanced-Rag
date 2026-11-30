@@ -38,7 +38,7 @@ def test_the_chunking_section_is_loaded_exactly_as_written():
 
 # ---- unknown keys are errors --------------------------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("section", ["pipeline", "embedding", "embedding_gemini", "store", "chunking", "generation", "prompts", "tracing", "app"])
+@pytest.mark.parametrize("section", ["pipeline", "embedding", "store", "chunking", "generation", "prompts", "tracing", "app"])
 def test_an_unknown_key_in_any_section_of_the_file_is_an_error_that_names_the_section_and_the_key(tmp_path, section):
     raw = copy.deepcopy(RAW)
     raw[section]["tpo_k"] = 3  # a typo
@@ -111,7 +111,7 @@ def test_the_retriever_defaults_the_answer_path_and_the_code_defaults_agree_for_
         assert retr[knob] == getattr(rc, knob) == getattr(defaults, knob), knob
     assert retr["lexical_weight"] == rc.lexical_weight == defaults.lexical_weight == cfg.pipeline.bm25_weight
     assert (rc.retrieval_mode, rc.fusion) == (defaults.retrieval_mode, defaults.fusion) == (cfg.pipeline.retrieval, cfg.pipeline.fusion) == ("hybrid", "rrf")
-    assert rc.as_dict() == defaults.as_dict()
+    assert rc.as_dict() | {"prices": {}} == defaults.as_dict()  # prices exist only in config.yaml (scripts/fetch_prices.py)
 
 
 def test_rerank_k_is_twenty_the_value_the_service_and_the_reranked_arms_use():

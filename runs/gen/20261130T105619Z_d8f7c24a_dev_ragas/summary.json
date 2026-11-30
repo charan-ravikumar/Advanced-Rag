@@ -1,0 +1,238 @@
+{
+  "label": "DEV/EXPLORATORY: RAGAS metrics of a baseline run, judged by an UNCALIBRATED LLM: the scores are the judge's opinion",
+  "arms": {
+    "B1": {
+      "Faithfulness": {
+        "value": 0.9255597836618925,
+        "ci_low": 0.8943808588444526,
+        "ci_high": 0.9523037630855948,
+        "n": 159,
+        "n_papers": 77
+      },
+      "AnswerRelevancy": {
+        "value": 0.5834540580784324,
+        "ci_low": 0.5507864433733326,
+        "ci_high": 0.6162543261451026,
+        "n": 159,
+        "n_papers": 77
+      },
+      "ContextPrecision": {
+        "value": 0.5395035120948517,
+        "ci_low": 0.4875738459092883,
+        "ci_high": 0.5908881477005423,
+        "n": 174,
+        "n_papers": 71
+      },
+      "ContextRecall": {
+        "value": 0.6547229590333039,
+        "ci_low": 0.5871469057323346,
+        "ci_high": 0.7180378037029389,
+        "n": 174,
+        "n_papers": 71
+      },
+      "Faithfulness (answerable only)": {
+        "value": 0.9311124449779912,
+        "ci_low": 0.8993570253719657,
+        "ci_high": 0.9577080362360173,
+        "n": 147,
+        "n_papers": 70
+      },
+      "AnswerRelevancy (answerable only)": {
+        "value": 0.5893764923075819,
+        "ci_low": 0.5557961502395216,
+        "ci_high": 0.62077615908214,
+        "n": 147,
+        "n_papers": 70
+      }
+    },
+    "B1k10": {
+      "Faithfulness": {
+        "value": 0.9440041650268923,
+        "ci_low": 0.9242111810442819,
+        "ci_high": 0.9623282974944609,
+        "n": 176,
+        "n_papers": 80
+      },
+      "AnswerRelevancy": {
+        "value": 0.5877878141726369,
+        "ci_low": 0.5567041943275117,
+        "ci_high": 0.6175083922009351,
+        "n": 176,
+        "n_papers": 80
+      },
+      "ContextPrecision": {
+        "value": 0.5051815171825811,
+        "ci_low": 0.46138823595679596,
+        "ci_high": 0.5491358462355098,
+        "n": 174,
+        "n_papers": 71
+      },
+      "ContextRecall": {
+        "value": 0.7984011199528439,
+        "ci_low": 0.7493053957516024,
+        "ci_high": 0.8445368432128301,
+        "n": 174,
+        "n_papers": 71
+      },
+      "Faithfulness (answerable only)": {
+        "value": 0.944316053166985,
+        "ci_low": 0.9236942472667989,
+        "ci_high": 0.9629571514885933,
+        "n": 161,
+        "n_papers": 70
+      },
+      "AnswerRelevancy (answerable only)": {
+        "value": 0.5905880878651988,
+        "ci_low": 0.5581089624049659,
+        "ci_high": 0.6212628201838261,
+        "n": 161,
+        "n_papers": 70
+      }
+    },
+    "B4": {
+      "Faithfulness": {
+        "value": 0.9057634495134497,
+        "ci_low": 0.876413879785047,
+        "ci_high": 0.9320217745714244,
+        "n": 156,
+        "n_papers": 71
+      },
+      "AnswerRelevancy": {
+        "value": 0.5845024285040678,
+        "ci_low": 0.5541496135829136,
+        "ci_high": 0.6145405866591384,
+        "n": 156,
+        "n_papers": 71
+      },
+      "ContextPrecision": {
+        "value": 0.8663952745093558,
+        "ci_low": 0.824290117180935,
+        "ci_high": 0.9073533080513226,
+        "n": 174,
+        "n_papers": 71
+      },
+      "ContextRecall": {
+        "value": 0.8510536398467433,
+        "ci_low": 0.8087050461511668,
+        "ci_high": 0.8927237274220031,
+        "n": 174,
+        "n_papers": 71
+      },
+      "Faithfulness (answerable only)": {
+        "value": 0.9057634495134497,
+        "ci_low": 0.876413879785047,
+        "ci_high": 0.9320217745714244,
+        "n": 156,
+        "n_papers": 71
+      },
+      "AnswerRelevancy (answerable only)": {
+        "value": 0.5845024285040678,
+        "ci_low": 0.5541496135829136,
+        "ci_high": 0.6145405866591384,
+        "n": 156,
+        "n_papers": 71
+      }
+    }
+  },
+  "paired_differences": {
+    "B1k10 - B1 | Faithfulness": {
+      "value": 0.021583846818016922,
+      "ci_low": -0.004268125798152676,
+      "ci_high": 0.04843661631319193,
+      "n": 157,
+      "n_papers": 77
+    },
+    "B1k10 - B1 | AnswerRelevancy": {
+      "value": 0.012280621280352476,
+      "ci_low": -0.010472303060811943,
+      "ci_high": 0.03580645542344306,
+      "n": 157,
+      "n_papers": 77
+    },
+    "B1k10 - B1 | ContextPrecision": {
+      "value": -0.034321994912270504,
+      "ci_low": -0.05329515941886583,
+      "ci_high": -0.015525223671714822,
+      "n": 174,
+      "n_papers": 71
+    },
+    "B1k10 - B1 | ContextRecall": {
+      "value": 0.14367816091954022,
+      "ci_low": 0.08984052096107553,
+      "ci_high": 0.19923425158928917,
+      "n": 174,
+      "n_papers": 71
+    },
+    "B4 - B1 | Faithfulness": {
+      "value": -0.01594886046853885,
+      "ci_low": -0.0492566265733584,
+      "ci_high": 0.01747799870532917,
+      "n": 139,
+      "n_papers": 70
+    },
+    "B4 - B1 | AnswerRelevancy": {
+      "value": 0.002826869736247184,
+      "ci_low": -0.029979885172525512,
+      "ci_high": 0.034354054200693894,
+      "n": 139,
+      "n_papers": 70
+    },
+    "B4 - B1 | ContextPrecision": {
+      "value": 0.32689176241450413,
+      "ci_low": 0.2651780504322591,
+      "ci_high": 0.38833486688412605,
+      "n": 174,
+      "n_papers": 71
+    },
+    "B4 - B1 | ContextRecall": {
+      "value": 0.19633068081343943,
+      "ci_low": 0.12871044183881167,
+      "ci_high": 0.2672802921455938,
+      "n": 174,
+      "n_papers": 71
+    }
+  },
+  "n_items": 549,
+  "errors": [],
+  "judge_usage": {
+    "answer_relevancy": {
+      "calls": 1,
+      "cache_hits": 490,
+      "retries": 0,
+      "prompt_tokens": 765,
+      "output_tokens": 46,
+      "thinking_tokens": 0
+    },
+    "context_precision": {
+      "calls": 3,
+      "cache_hits": 2910,
+      "retries": 0,
+      "prompt_tokens": 4155,
+      "output_tokens": 254,
+      "thinking_tokens": 0
+    },
+    "context_recall": {
+      "calls": 0,
+      "cache_hits": 522,
+      "retries": 0,
+      "prompt_tokens": 0,
+      "output_tokens": 0,
+      "thinking_tokens": 0
+    },
+    "faithfulness": {
+      "calls": 0,
+      "cache_hits": 982,
+      "retries": 0,
+      "prompt_tokens": 0,
+      "output_tokens": 0,
+      "thinking_tokens": 0
+    },
+    "_total_network_calls": 4,
+    "_max_calls": null
+  },
+  "cost_usd": {
+    "judge": 0.015408000000000002,
+    "note": "new judge calls of this session only, from reported tokens; warehouse compute not included"
+  },
+  "interval": "95% paper-clustered bootstrap, 5,000 resamples, seed 0"
+}

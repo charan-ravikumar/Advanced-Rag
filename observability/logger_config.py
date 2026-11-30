@@ -8,6 +8,9 @@ import logging
 # LOGGER CONFIG
 # ============================================
 
+# httpx logs every request URL at INFO, and a Snowflake URL contains the account identifier: warnings only
+logging.getLogger("httpx").setLevel(logging.WARNING)
+
 logging.basicConfig(
 
     level=logging.INFO,

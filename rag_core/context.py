@@ -1,6 +1,6 @@
 """Context builder: which retrieved chunks go into the prompt, in relevance order, within a token budget.
 
-Budget accounting. The generator (Gemini) uses a tokenizer we do not load here, so the budget is measured with
+Budget accounting. The generator uses a tokenizer we do not load here, so the budget is measured with
 ``rag.tokens.estimate_token_count``: a deliberately conservative WordPiece estimate (about one token per three characters of a
 word plus one per punctuation mark), which overestimates ordinary English for BPE tokenizers (roughly four characters per token).
 Over-counting only means fewer chunks fit; it never lets the prompt exceed the context window. Each source also pays a fixed

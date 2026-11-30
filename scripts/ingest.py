@@ -35,9 +35,6 @@ def main(argv=None) -> int:
     ap.add_argument("--corpus", default=DEFAULT_CORPUS)
     ap.add_argument("--strategy", required=True, choices=STRATEGIES)
     ap.add_argument("--limit-docs", type=int, default=None)
-    ap.add_argument("--vectors", choices=["minilm", "gemini"], default="minilm",
-                    help="model for the STORED vectors; the chunks are always cut with the pinned MiniLM tokenizer. gemini needs "
-                         "CHROMA_LOCAL_PATH pointing at a separate store and GEMINI_API_KEY in the environment")
     args = ap.parse_args(argv)
 
     corpus_path = Path(args.corpus)
@@ -45,23 +42,13 @@ def main(argv=None) -> int:
         corpus_path = ROOT / corpus_path
     corpus = json.loads(corpus_path.read_text(encoding="utf-8"))
 
-    vector_embedder = None
-    if args.vectors == "gemini":
-        from rag.gemini_embedder import GeminiEmbedder, GeminiError, QuotaExhausted
-
-        if not os.environ.get("CHROMA_LOCAL_PATH"):
-            print("REFUSED: --vectors gemini needs CHROMA_LOCAL_PATH to point at its own store (for example "
-                  "%LOCALAPPDATA%\\advrag\\chroma_gemini)", file=sys.stderr)
-            return 2
-        vector_embedder = GeminiEmbedder.from_config(cfg)
-
     store = build_store(cfg, args.strategy)
     lexical = SqliteFtsIndex(lexical_index_path(cfg, args.strategy))
     location = str(resolve_store_path(os.environ.get("CHROMA_LOCAL_PATH") or cfg.store.chroma_dir))
     embedder = SentenceTransformerEmbedder.from_config(cfg)
 
     print(f"strategy={args.strategy} docs={len(corpus)} store={location} collection={store.name} "
-          f"existing_chunks={store.count()} lexical_index={lexical.path} existing_lexical_rows={lexical.count()} vectors={args.vectors}")
+          f"existing_chunks={store.count()} lexical_index={lexical.path} existing_lexical_rows={lexical.count()}")
     try:
         manifest = ingest_corpus(
             corpus,
@@ -76,7 +63,6 @@ def main(argv=None) -> int:
             code_fingerprint=code_fingerprint(),
             store_location=location,
             run_root=ROOT / "runs" / "ingest",
-            vector_embedder=vector_embedder,
         )
     except IngestConfigMismatch as exc:
         print(f"REFUSED: {exc}", file=sys.stderr)
@@ -85,13 +71,6 @@ def main(argv=None) -> int:
         print("VERIFICATION FAILED", file=sys.stderr)
         print(exc, file=sys.stderr)
         return 1
-    except Exception as exc:
-        if args.vectors == "gemini" and isinstance(exc, (QuotaExhausted, GeminiError)):
-            kind = "QUOTA EXHAUSTED" if isinstance(exc, QuotaExhausted) else "GEMINI ERROR"
-            print(f"{kind}: {exc}\nEverything embedded so far is cached on disk and every finished document is stored; "
-                  f"run the same command again later to resume.\nstats: {json.dumps(vector_embedder.stats())}", file=sys.stderr)
-            return 75
-        raise
     print(json.dumps(manifest, indent=2))
     return 0
 
