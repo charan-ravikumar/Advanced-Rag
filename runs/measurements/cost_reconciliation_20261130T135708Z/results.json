@@ -1,0 +1,684 @@
+{
+  "usd_per_ai_credit": 2.0,
+  "rates": [
+    {
+      "date": "2026-11-30",
+      "service": "AI_FUNCTIONS",
+      "currency": "USD",
+      "per_credit": 2.0
+    },
+    {
+      "date": "2026-11-30",
+      "service": "WAREHOUSE_METERING",
+      "currency": "USD",
+      "per_credit": 3.6
+    }
+  ],
+  "token_keys_billed": [
+    "input",
+    "output",
+    "total"
+  ],
+  "runs": {
+    "20261130T050457Z_12c7c06b_dev_baseline": {
+      "selected_by": {
+        "window_utc": [
+          "2026-11-30T05:04:57",
+          "2026-11-30T05:24:31"
+        ]
+      },
+      "questions": 222,
+      "gateway_usd": 6.493367999999999,
+      "billed_calls": 1646,
+      "billed_ai_credits": 3.2498904,
+      "billed_ai_usd": 6.499781,
+      "billed_minus_gateway_usd": 0.006413,
+      "billed_by_model": {
+        "claude-sonnet-5-5": {
+          "calls": 1016,
+          "tokens": {
+            "input": 1215578,
+            "output": 178195
+          },
+          "ai_credits": 2.5278636
+        },
+        "gemini-4-argon": {
+          "calls": 630,
+          "tokens": {
+            "input": 448384,
+            "output": 30661
+          },
+          "ai_credits": 0.7220268
+        }
+      },
+      "largest_per_call_difference_from_table_credits": 1.734723475976807e-18,
+      "warehouse_credits_attributed": 0.39586875,
+      "queries_without_warehouse_attribution": 0,
+      "per_call": {
+        "gateway_calls": 1650,
+        "matched": 1644,
+        "billed_but_not_counted": [
+          {
+            "model": "claude-sonnet-5-5",
+            "input": 180,
+            "output": 512
+          },
+          {
+            "model": "claude-sonnet-5-5",
+            "input": 196,
+            "output": 512
+          }
+        ],
+        "billed_but_not_counted_usd": {
+          "claude-sonnet-5-5": 0.01319,
+          "gemini-4-argon": 0
+        },
+        "counted_but_not_billed": 6,
+        "counted_but_not_billed_usd": {
+          "claude-sonnet-5-5": 0,
+          "gemini-4-argon": 0.006778
+        }
+      },
+      "unit_costs": {
+        "B0_short": {
+          "generator_calls": 222,
+          "generator_input": 38183,
+          "generator_output": 10579,
+          "judge_calls": 18,
+          "judge_input": 6901,
+          "judge_output": 420,
+          "ai_credits": 0.1200948,
+          "ai_credits_per_question": 0.000540968
+        },
+        "B1_long": {
+          "generator_calls": 222,
+          "generator_input": 483950,
+          "generator_output": 75805,
+          "judge_calls": 164,
+          "judge_input": 213426,
+          "judge_output": 12381,
+          "ai_credits": 1.3659672,
+          "ai_credits_per_question": 0.006153005
+        },
+        "B1_short": {
+          "generator_calls": 222,
+          "generator_input": 347198,
+          "generator_output": 19825,
+          "judge_calls": 142,
+          "judge_input": 53156,
+          "judge_output": 3376,
+          "ai_credits": 0.6196308,
+          "ai_credits_per_question": 0.00279113
+        },
+        "B4_long": {
+          "generator_calls": 174,
+          "generator_input": 224543,
+          "generator_output": 56985,
+          "judge_calls": 156,
+          "judge_input": 118951,
+          "judge_output": 10975,
+          "ai_credits": 0.8199528,
+          "ai_credits_per_question": 0.004712372
+        },
+        "B4_short": {
+          "generator_calls": 174,
+          "generator_input": 121328,
+          "generator_output": 13977,
+          "judge_calls": 156,
+          "judge_input": 58084,
+          "judge_output": 3647,
+          "ai_credits": 0.3210384,
+          "ai_credits_per_question": 0.001845048
+        }
+      },
+      "estimate_gap": {
+        "assumed": {
+          "estimate_usd": 0.18,
+          "price_per_million": [
+            0.1,
+            0.5
+          ],
+          "class_price_per_million": [
+            2.0,
+            10.0
+          ]
+        },
+        "estimate_at_class_price_usd": 3.6,
+        "generator_billed_tokens_at_class_price_usd": 4.213106,
+        "generator_billed_usd": 5.055727,
+        "judge_billed_usd": 1.444054,
+        "generator_calls": 1016,
+        "generator_mean_tokens_per_call": {
+          "input": 1196.4,
+          "output": 175.4,
+          "total": 1371.8
+        },
+        "parts_usd": {
+          "model_price_class": 3.42,
+          "generator_tokens_beyond_estimate": 0.613106,
+          "billed_rate_above_class_price": 0.842621,
+          "judge_calls": 1.444054
+        },
+        "gap_usd": 6.319781
+      },
+      "per_question": {
+        "ai_credits": 0.014639146,
+        "warehouse_credits_attributed": 0.001783193
+      }
+    },
+    "20261130T052431Z_12c7c06b_dev_baseline": {
+      "selected_by": {
+        "window_utc": [
+          "2026-11-30T05:24:31",
+          "2026-11-30T05:41:04"
+        ]
+      },
+      "questions": 222,
+      "gateway_usd": 6.462216,
+      "billed_calls": 1645,
+      "billed_ai_credits": 3.2375892,
+      "billed_ai_usd": 6.475178,
+      "billed_minus_gateway_usd": 0.012962,
+      "billed_by_model": {
+        "claude-sonnet-5-5": {
+          "calls": 1016,
+          "tokens": {
+            "input": 1215915,
+            "output": 176587
+          },
+          "ai_credits": 2.51862
+        },
+        "gemini-4-argon": {
+          "calls": 629,
+          "tokens": {
+            "input": 446911,
+            "output": 30446
+          },
+          "ai_credits": 0.7189692
+        }
+      },
+      "largest_per_call_difference_from_table_credits": 1.734723475976807e-18,
+      "warehouse_credits_attributed": 0.352794269,
+      "queries_without_warehouse_attribution": 0,
+      "per_call": {
+        "gateway_calls": 1644,
+        "matched": 1643,
+        "billed_but_not_counted": [
+          {
+            "model": "claude-sonnet-5-5",
+            "input": 188,
+            "output": 512
+          },
+          {
+            "model": "claude-sonnet-5-5",
+            "input": 525,
+            "output": 512
+          }
+        ],
+        "billed_but_not_counted_usd": {
+          "claude-sonnet-5-5": 0.013999,
+          "gemini-4-argon": 0
+        },
+        "counted_but_not_billed": 1,
+        "counted_but_not_billed_usd": {
+          "claude-sonnet-5-5": 0,
+          "gemini-4-argon": 0.001037
+        }
+      },
+      "unit_costs": {
+        "B0_short": {
+          "generator_calls": 222,
+          "generator_input": 38183,
+          "generator_output": 9406,
+          "judge_calls": 15,
+          "judge_input": 5959,
+          "judge_output": 351,
+          "ai_credits": 0.1115124,
+          "ai_credits_per_question": 0.000502308
+        },
+        "B1_long": {
+          "generator_calls": 222,
+          "generator_input": 483950,
+          "generator_output": 74346,
+          "judge_calls": 163,
+          "judge_input": 211526,
+          "judge_output": 12251,
+          "ai_credits": 1.3541532,
+          "ai_credits_per_question": 0.006099789
+        },
+        "B1_short": {
+          "generator_calls": 222,
+          "generator_input": 347198,
+          "generator_output": 19921,
+          "judge_calls": 140,
+          "judge_input": 52232,
+          "judge_output": 3316,
+          "ai_credits": 0.618738,
+          "ai_credits_per_question": 0.002787108
+        },
+        "B4_long": {
+          "generator_calls": 174,
+          "generator_input": 224543,
+          "generator_output": 57501,
+          "judge_calls": 158,
+          "judge_input": 120382,
+          "judge_output": 10950,
+          "ai_credits": 0.824616,
+          "ai_credits_per_question": 0.004739172
+        },
+        "B4_short": {
+          "generator_calls": 174,
+          "generator_input": 121328,
+          "generator_output": 14389,
+          "judge_calls": 154,
+          "judge_input": 57129,
+          "judge_output": 3601,
+          "ai_credits": 0.3220884,
+          "ai_credits_per_question": 0.001851083
+        }
+      },
+      "estimate_gap": {
+        "assumed": {
+          "estimate_usd": 0.18,
+          "price_per_million": [
+            0.1,
+            0.5
+          ],
+          "class_price_per_million": [
+            2.0,
+            10.0
+          ]
+        },
+        "estimate_at_class_price_usd": 3.6,
+        "generator_billed_tokens_at_class_price_usd": 4.1977,
+        "generator_billed_usd": 5.03724,
+        "judge_billed_usd": 1.437938,
+        "generator_calls": 1016,
+        "generator_mean_tokens_per_call": {
+          "input": 1196.8,
+          "output": 173.8,
+          "total": 1370.6
+        },
+        "parts_usd": {
+          "model_price_class": 3.42,
+          "generator_tokens_beyond_estimate": 0.5977,
+          "billed_rate_above_class_price": 0.83954,
+          "judge_calls": 1.437938
+        },
+        "gap_usd": 6.295178
+      },
+      "per_question": {
+        "ai_credits": 0.014583735,
+        "warehouse_credits_attributed": 0.001589163
+      }
+    },
+    "20261130T104752Z_d8f7c24a_dev_baseline": {
+      "selected_by": {
+        "query_tag": "advrag-eval/v2-20261130-run1"
+      },
+      "questions": 222,
+      "gateway_usd": 12.7357344,
+      "billed_calls": 1313,
+      "billed_ai_credits": 6.3673776,
+      "billed_ai_usd": 12.734755,
+      "billed_minus_gateway_usd": -0.000979,
+      "billed_by_model": {
+        "claude-sonnet-5-5": {
+          "calls": 978,
+          "tokens": {
+            "input": 2659566,
+            "output": 303979
+          },
+          "ai_credits": 5.0153532
+        },
+        "gemini-4-argon": {
+          "calls": 335,
+          "tokens": {
+            "input": 876817,
+            "output": 49974
+          },
+          "ai_credits": 1.3520244
+        }
+      },
+      "largest_per_call_difference_from_table_credits": 6.938893903907228e-18,
+      "warehouse_credits_attributed": 0.68703436,
+      "queries_without_warehouse_attribution": 0,
+      "unit_costs": {
+        "B0_short": {
+          "generator_calls": 222,
+          "generator_input": 38183,
+          "generator_output": 9098,
+          "judge_calls": 15,
+          "judge_input": 5841,
+          "judge_output": 351,
+          "ai_credits": 0.1095228,
+          "ai_credits_per_question": 0.000493346
+        },
+        "B1_long": {
+          "generator_calls": 222,
+          "generator_input": 489278,
+          "generator_output": 79314,
+          "judge_calls": 159,
+          "judge_input": 207895,
+          "judge_output": 13031,
+          "ai_credits": 1.3906776,
+          "ai_credits_per_question": 0.006264314
+        },
+        "B1_short": {
+          "generator_calls": 222,
+          "generator_input": 347198,
+          "generator_output": 20863,
+          "judge_calls": 141,
+          "judge_input": 52765,
+          "judge_output": 3341,
+          "ai_credits": 0.6251796,
+          "ai_credits_per_question": 0.002816124
+        },
+        "B1k10_long": {
+          "generator_calls": 222,
+          "generator_input": 792355,
+          "generator_output": 95581,
+          "judge_calls": 176,
+          "judge_input": 374048,
+          "judge_output": 14475,
+          "ai_credits": 2.0600196,
+          "ai_credits_per_question": 0.009279368
+        },
+        "B1k10_short": {
+          "generator_calls": 222,
+          "generator_input": 642505,
+          "generator_output": 21134,
+          "judge_calls": 160,
+          "judge_input": 59829,
+          "judge_output": 3784,
+          "ai_credits": 0.9923088,
+          "ai_credits_per_question": 0.004469859
+        },
+        "B4_long": {
+          "generator_calls": 174,
+          "generator_input": 228719,
+          "generator_output": 63970,
+          "judge_calls": 156,
+          "judge_input": 119891,
+          "judge_output": 11432,
+          "ai_credits": 0.870744,
+          "ai_credits_per_question": 0.005004276
+        },
+        "B4_short": {
+          "generator_calls": 174,
+          "generator_input": 121328,
+          "generator_output": 14019,
+          "judge_calls": 153,
+          "judge_input": 56866,
+          "judge_output": 3578,
+          "ai_credits": 0.3194148,
+          "ai_credits_per_question": 0.001835717
+        }
+      },
+      "per_question": {
+        "ai_credits": 0.028681881,
+        "warehouse_credits_attributed": 0.003094749
+      }
+    },
+    "20261130T083006Z_d8f7c24a_dev_baseline": {
+      "selected_by": {
+        "query_tag": "advrag-eval/v2-20261130-repeat50"
+      },
+      "questions": 50,
+      "gateway_usd": 2.8374504,
+      "billed_calls": 96,
+      "billed_ai_credits": 1.4168952,
+      "billed_ai_usd": 2.83379,
+      "billed_minus_gateway_usd": -0.00366,
+      "billed_by_model": {
+        "claude-sonnet-5-5": {
+          "calls": 79,
+          "tokens": {
+            "input": 603133,
+            "output": 64857
+          },
+          "ai_credits": 1.1129016
+        },
+        "gemini-4-argon": {
+          "calls": 17,
+          "tokens": {
+            "input": 199008,
+            "output": 10864
+          },
+          "ai_credits": 0.3039936
+        }
+      },
+      "largest_per_call_difference_from_table_credits": 1.3877787807814457e-17,
+      "warehouse_credits_attributed": 0.10072875,
+      "queries_without_warehouse_attribution": 0,
+      "unit_costs": {
+        "B0_short": {
+          "generator_calls": 50,
+          "generator_input": 8619,
+          "generator_output": 2279,
+          "judge_calls": 5,
+          "judge_input": 1960,
+          "judge_output": 117,
+          "ai_credits": 0.0270708,
+          "ai_credits_per_question": 0.000541416
+        },
+        "B1_long": {
+          "generator_calls": 50,
+          "generator_input": 112042,
+          "generator_output": 16442,
+          "judge_calls": 35,
+          "judge_input": 46727,
+          "judge_output": 2577,
+          "ai_credits": 0.3046368,
+          "ai_credits_per_question": 0.006092736
+        },
+        "B1_short": {
+          "generator_calls": 50,
+          "generator_input": 80042,
+          "generator_output": 4286,
+          "judge_calls": 33,
+          "judge_input": 12221,
+          "judge_output": 785,
+          "ai_credits": 0.1411416,
+          "ai_credits_per_question": 0.002822832
+        },
+        "B1k10_long": {
+          "generator_calls": 50,
+          "generator_input": 179911,
+          "generator_output": 19938,
+          "judge_calls": 40,
+          "judge_input": 85245,
+          "judge_output": 3104,
+          "ai_credits": 0.4564392,
+          "ai_credits_per_question": 0.009128784
+        },
+        "B1k10_short": {
+          "generator_calls": 50,
+          "generator_input": 146161,
+          "generator_output": 4663,
+          "judge_calls": 37,
+          "judge_input": 13702,
+          "judge_output": 875,
+          "ai_credits": 0.2250636,
+          "ai_credits_per_question": 0.004501272
+        },
+        "B4_long": {
+          "generator_calls": 39,
+          "generator_input": 50183,
+          "generator_output": 14002,
+          "judge_calls": 36,
+          "judge_input": 26916,
+          "judge_output": 2645,
+          "ai_credits": 0.1924008,
+          "ai_credits_per_question": 0.004933354
+        },
+        "B4_short": {
+          "generator_calls": 39,
+          "generator_input": 26175,
+          "generator_output": 3247,
+          "judge_calls": 36,
+          "judge_input": 13367,
+          "judge_output": 840,
+          "ai_credits": 0.0719724,
+          "ai_credits_per_question": 0.001845446
+        }
+      },
+      "per_question": {
+        "ai_credits": 0.028337904,
+        "warehouse_credits_attributed": 0.002014575
+      }
+    },
+    "20261130T105619Z_d8f7c24a_dev_ragas": {
+      "selected_by": {
+        "query_tag": "advrag-eval/v2-20261130-run1-ragas"
+      },
+      "questions": 222,
+      "billed_calls": 3019,
+      "billed_ai_credits": 10.0679844,
+      "billed_ai_usd": 20.135969,
+      "billed_by_model": {
+        "gemini-4-argon": {
+          "calls": 3019,
+          "tokens": {
+            "input": 5672482,
+            "output": 543501
+          },
+          "ai_credits": 10.0679844
+        }
+      },
+      "warehouse_credits_attributed": 3.077220668,
+      "this_folders_gateway_usd": 0.015408000000000002,
+      "note": "a resumed run: the folder's cost covers its own new calls",
+      "per_question": {
+        "ai_credits": 0.045351281,
+        "warehouse_credits_attributed": 0.013861354
+      }
+    }
+  },
+  "by_query_tag": {
+    "(untagged)": {
+      "calls": 4036,
+      "ai_credits": 10.3977561,
+      "warehouse_credits_attributed": 1.036956448
+    },
+    "advrag-eval/pilot-20261130b": {
+      "calls": 9,
+      "ai_credits": 0.3330132,
+      "warehouse_credits_attributed": 0.016297062
+    },
+    "advrag-eval/pilot-20261130b-ragas": {
+      "calls": 14,
+      "ai_credits": 0.3402984,
+      "warehouse_credits_attributed": 0.075127499
+    },
+    "advrag-eval/v2-20261130-repeat50": {
+      "calls": 96,
+      "ai_credits": 1.4168952,
+      "warehouse_credits_attributed": 0.100728752
+    },
+    "advrag-eval/v2-20261130-run1": {
+      "calls": 1313,
+      "ai_credits": 6.3673776,
+      "warehouse_credits_attributed": 0.687034357
+    },
+    "advrag-eval/v2-20261130-run1-ragas": {
+      "calls": 3019,
+      "ai_credits": 10.0679844,
+      "warehouse_credits_attributed": 3.077220667
+    }
+  },
+  "ai_credits_total": 28.9233249,
+  "warehouse_metered_credits_total": 7.255125,
+  "warehouse_metering": [
+    {
+      "hour_utc": "2026-11-30T03:00:00.000",
+      "warehouse": "CLOUD_SERVICES_ONLY",
+      "credits": 0.0
+    },
+    {
+      "hour_utc": "2026-11-30T03:00:00.000",
+      "warehouse": "COMPUTE_WH",
+      "credits": 0.588
+    },
+    {
+      "hour_utc": "2026-11-30T04:00:00.000",
+      "warehouse": "COMPUTE_WH",
+      "credits": 0.4815
+    },
+    {
+      "hour_utc": "2026-11-30T05:00:00.000",
+      "warehouse": "CLOUD_SERVICES_ONLY",
+      "credits": 0.0
+    },
+    {
+      "hour_utc": "2026-11-30T05:00:00.000",
+      "warehouse": "COMPUTE_WH",
+      "credits": 1.029
+    },
+    {
+      "hour_utc": "2026-11-30T06:00:00.000",
+      "warehouse": "COMPUTE_WH",
+      "credits": 0.354
+    },
+    {
+      "hour_utc": "2026-11-30T07:00:00.000",
+      "warehouse": "CLOUD_SERVICES_ONLY",
+      "credits": 0.0
+    },
+    {
+      "hour_utc": "2026-11-30T07:00:00.000",
+      "warehouse": "COMPUTE_WH",
+      "credits": 0.510375
+    },
+    {
+      "hour_utc": "2026-11-30T08:00:00.000",
+      "warehouse": "COMPUTE_WH",
+      "credits": 1.35
+    },
+    {
+      "hour_utc": "2026-11-30T09:00:00.000",
+      "warehouse": "CLOUD_SERVICES_ONLY",
+      "credits": 0.0
+    },
+    {
+      "hour_utc": "2026-11-30T09:00:00.000",
+      "warehouse": "COMPUTE_WH",
+      "credits": 1.35
+    },
+    {
+      "hour_utc": "2026-11-30T10:00:00.000",
+      "warehouse": "COMPUTE_WH",
+      "credits": 1.35
+    },
+    {
+      "hour_utc": "2026-11-30T11:00:00.000",
+      "warehouse": "CLOUD_SERVICES_ONLY",
+      "credits": 0.0
+    },
+    {
+      "hour_utc": "2026-11-30T11:00:00.000",
+      "warehouse": "COMPUTE_WH",
+      "credits": 0.129
+    },
+    {
+      "hour_utc": "2026-11-30T12:00:00.000",
+      "warehouse": "CLOUD_SERVICES_ONLY",
+      "credits": 0.0
+    },
+    {
+      "hour_utc": "2026-11-30T12:00:00.000",
+      "warehouse": "COMPUTE_WH",
+      "credits": 0.0
+    },
+    {
+      "hour_utc": "2026-11-30T13:00:00.000",
+      "warehouse": "CLOUD_SERVICES_ONLY",
+      "credits": 0.0
+    },
+    {
+      "hour_utc": "2026-11-30T13:00:00.000",
+      "warehouse": "COMPUTE_WH",
+      "credits": 0.11325
+    }
+  ]
+}

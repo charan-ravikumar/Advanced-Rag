@@ -1,0 +1,20 @@
+{
+  "created_utc": "2026-11-30T13:57:08.191622+00:00",
+  "kind": "cost_reconciliation",
+  "since": "2026-11-30",
+  "looked_up_utc": "2026-11-30T13:57:07+00:00",
+  "from_saved_billing": null,
+  "prices_usd_per_million": {
+    "claude-sonnet-5-5": {
+      "input": 2.4,
+      "output": 12.0,
+      "cached_input": 0.12
+    },
+    "gemini-4-argon": {
+      "input": 2.4,
+      "output": 12.0,
+      "cached_input": 0.12
+    }
+  },
+  "code_fingerprint": "3c60bb560ced5c4bcf2a1502c1c979df2306f880b4034c4d8751e54593286afd"
+}

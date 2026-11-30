@@ -269,6 +269,10 @@
     delete the evaluation caches without asking** (they hold paid work). Do not edit
     `.py`/`.yaml` files while a run is in progress. The older Phase 4 runner (Gemini,
     Groq) was removed; its run folders under `runs/gen/` are history.
+    Billed cost: `scripts/reconcile_costs.py` (read only) saves per-call billed tokens and AI credits, warehouse credits and a
+    reconciliation under `runs/measurements/`; estimate paid tasks from it (`docs/TODO.md`). The gateway's cost figure leaves out
+    truncated calls and warehouse compute. `calls.jsonl` records each batched call's reported usage; on 2026-11-30 `AI_COMPLETE`
+    reported only prompt, completion and total tokens for both models (no cached or reasoning counts).
 27. **API server and Streamlit client (Phase 5, local only).** Two processes. The answer
     pipeline runs ONLY in the FastAPI server (`api/`); the Streamlit app is a CLIENT of it
     and does not run `rag_core` in-process.
