@@ -1,0 +1,109 @@
+{
+  "rates": [
+    {
+      "date": "2026-11-30",
+      "service": "AI_FUNCTIONS",
+      "currency": "USD",
+      "per_credit": 2.0
+    },
+    {
+      "date": "2026-11-30",
+      "service": "WAREHOUSE_METERING",
+      "currency": "USD",
+      "per_credit": 3.6
+    }
+  ],
+  "metering": [
+    {
+      "hour_utc": "2026-11-30T03:00:00.000",
+      "warehouse": "CLOUD_SERVICES_ONLY",
+      "credits": 0.0
+    },
+    {
+      "hour_utc": "2026-11-30T03:00:00.000",
+      "warehouse": "COMPUTE_WH",
+      "credits": 0.588
+    },
+    {
+      "hour_utc": "2026-11-30T04:00:00.000",
+      "warehouse": "COMPUTE_WH",
+      "credits": 0.4815
+    },
+    {
+      "hour_utc": "2026-11-30T05:00:00.000",
+      "warehouse": "CLOUD_SERVICES_ONLY",
+      "credits": 0.0
+    },
+    {
+      "hour_utc": "2026-11-30T05:00:00.000",
+      "warehouse": "COMPUTE_WH",
+      "credits": 1.029
+    },
+    {
+      "hour_utc": "2026-11-30T06:00:00.000",
+      "warehouse": "COMPUTE_WH",
+      "credits": 0.354
+    },
+    {
+      "hour_utc": "2026-11-30T07:00:00.000",
+      "warehouse": "CLOUD_SERVICES_ONLY",
+      "credits": 0.0
+    },
+    {
+      "hour_utc": "2026-11-30T07:00:00.000",
+      "warehouse": "COMPUTE_WH",
+      "credits": 0.510375
+    },
+    {
+      "hour_utc": "2026-11-30T08:00:00.000",
+      "warehouse": "COMPUTE_WH",
+      "credits": 1.35
+    },
+    {
+      "hour_utc": "2026-11-30T09:00:00.000",
+      "warehouse": "CLOUD_SERVICES_ONLY",
+      "credits": 0.0
+    },
+    {
+      "hour_utc": "2026-11-30T09:00:00.000",
+      "warehouse": "COMPUTE_WH",
+      "credits": 1.35
+    },
+    {
+      "hour_utc": "2026-11-30T10:00:00.000",
+      "warehouse": "COMPUTE_WH",
+      "credits": 1.35
+    },
+    {
+      "hour_utc": "2026-11-30T11:00:00.000",
+      "warehouse": "CLOUD_SERVICES_ONLY",
+      "credits": 0.0
+    },
+    {
+      "hour_utc": "2026-11-30T11:00:00.000",
+      "warehouse": "COMPUTE_WH",
+      "credits": 0.129
+    },
+    {
+      "hour_utc": "2026-11-30T12:00:00.000",
+      "warehouse": "CLOUD_SERVICES_ONLY",
+      "credits": 0.0
+    },
+    {
+      "hour_utc": "2026-11-30T12:00:00.000",
+      "warehouse": "COMPUTE_WH",
+      "credits": 0.0
+    },
+    {
+      "hour_utc": "2026-11-30T13:00:00.000",
+      "warehouse": "CLOUD_SERVICES_ONLY",
+      "credits": 0.0
+    },
+    {
+      "hour_utc": "2026-11-30T13:00:00.000",
+      "warehouse": "COMPUTE_WH",
+      "credits": 0.11325
+    }
+  ],
+  "looked_up_utc": "2026-11-30T13:57:07+00:00"
+}
