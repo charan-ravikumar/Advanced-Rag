@@ -74,14 +74,26 @@ def dev_questions() -> list[str]:
     return [q["question"] for q in golden if q["id"] in ids and q["answerable"]]
 
 
+def error_code(response) -> str:
+    """The API's error code from a refused request; "unknown" when the body is not the API's error shape."""
+    try:
+        body = response.json()
+        return str((body.get("error") or body)["code"])
+    except Exception:  # noqa: BLE001: a body that cannot be read is still a failed request
+        return "unknown"
+
+
 async def one(client, url: str, question: str, scheduled: float, out: list[dict]) -> None:
     sent = time.perf_counter()
+    extra: dict = {}
     try:
         response = await client.post(url, json={"question": question}, headers={"X-Session-Id": uuid.uuid4().hex})
         status: int | str = response.status_code
+        if status != 200:  # tells a full queue (overloaded) from a failed search (retrieval_failed)
+            extra = {"error_code": error_code(response)}
     except Exception as exc:  # noqa: BLE001: a timeout or a refused connection is a failed request, recorded by its class
         status = type(exc).__name__
-    out.append({"status": status, "latency_ms": (time.perf_counter() - scheduled) * 1000, "send_lag_ms": (sent - scheduled) * 1000})
+    out.append({"status": status, "latency_ms": (time.perf_counter() - scheduled) * 1000, "send_lag_ms": (sent - scheduled) * 1000, **extra})
 
 
 async def step(client, url: str, rate: float, duration: float, questions: list[str], rng: random.Random) -> list[dict]:
@@ -98,12 +110,12 @@ async def step(client, url: str, rate: float, duration: float, questions: list[s
     return records
 
 
-async def drain(client, url: str, question: str) -> None:
+async def drain(client, url: str, question: str, under_ms: float) -> None:
     """Wait until the server answers a single request quickly again, so one step's backlog does not spill into the next."""
     for _ in range(120):
         records: list[dict] = []
         await one(client, url, question, time.perf_counter(), records)
-        if records[0]["status"] == 200 and records[0]["latency_ms"] < 200:
+        if records[0]["status"] == 200 and records[0]["latency_ms"] < under_ms:
             break
         await asyncio.sleep(1)
     await asyncio.sleep(2)
@@ -119,7 +131,7 @@ async def run(args, rates: list[float]) -> tuple[dict, list[dict], list[dict]]:
     async with httpx.AsyncClient(timeout=args.timeout, limits=limits, trust_env=False) as client:
         meta = (await client.get(args.url.rstrip("/") + "/v1/meta")).raise_for_status().json()
         await step(client, url, args.warmup_rate, args.warmup, questions, rng)  # discarded
-        await drain(client, url, questions[0])
+        await drain(client, url, questions[0], args.drain_ms)
         steps, rows = [], []
         for rate in rates:
             records = await step(client, url, rate, args.duration, questions, rng)
@@ -128,7 +140,7 @@ async def run(args, rates: list[float]) -> tuple[dict, list[dict], list[dict]]:
             rows += [{"offered_qps": rate, **r} for r in records]
             print(f"rate={rate:g} sent={summary['sent']} status={summary['status']} p50={summary['p50_ms'] or 0:.0f}ms p95={summary['p95_ms'] or 0:.0f}ms "
                   f"lag_p95={summary['generator_lag_p95_ms']:.1f}ms passed={summary['passed']}", flush=True)
-            await drain(client, url, questions[0])
+            await drain(client, url, questions[0], args.drain_ms)
     return {"server_meta": meta, "n_questions": len(questions)}, steps, rows
 
 
@@ -142,6 +154,7 @@ def main(argv=None) -> int:
     ap.add_argument("--warmup-rate", type=float, default=5.0)
     ap.add_argument("--timeout", type=float, default=30.0)
     ap.add_argument("--slo-ms", type=float, default=300.0)
+    ap.add_argument("--drain-ms", type=float, default=200.0, help="between steps, wait for one reply faster than this; raise it for a remote store")
     ap.add_argument("--max-failed", type=float, default=0.01)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--note", default="", help="recorded in config.json")
@@ -159,7 +172,7 @@ def main(argv=None) -> int:
     config = {"created_utc": started.isoformat(), "code_fingerprint": fingerprint, "split": "dev", "label": args.label, "note": args.note,
               "endpoint": "/v1/retrieve", "method": "open loop, latency from the scheduled send time; a new X-Session-Id per request",
               "rates": rates, "duration_s": args.duration, "warmup_s": args.warmup, "warmup_rate": args.warmup_rate, "timeout_s": args.timeout,
-              "slo_ms": args.slo_ms, "max_failed_fraction": args.max_failed, "max_generator_lag_ms": MAX_GENERATOR_LAG_MS, "seed": args.seed,
+              "slo_ms": args.slo_ms, "drain_ms": args.drain_ms, "max_failed_fraction": args.max_failed, "max_generator_lag_ms": MAX_GENERATOR_LAG_MS, "seed": args.seed,
               "n_questions": info["n_questions"], "golden_set_sha256": hashlib.sha256(GOLDEN.read_bytes()).hexdigest(),
               "server": {"version_info": meta.get("version_info"), "reranker_available": meta.get("flags", {}).get("reranker_available")},
               "hardware": {"machine": platform.machine(), "system": platform.system(), "cpus": os.cpu_count(),

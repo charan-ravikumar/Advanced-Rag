@@ -382,7 +382,8 @@
     test numbers were measured on Chroma: never present them as measured on Qdrant.
     **Qwen3** (`rag/cloudflare_embedder.py`, 10,000 free neurons a day) was NOT adopted (**H13**); it is not on the answer
     path. If a remote embedder fails, hybrid retrieval returns keyword results flagged `lexical_only` (never cached).
-    Query vectors are cached in memory. `.github/workflows/qdrant-ping.yml` searches every collection every 2 days.
+    Query vectors are cached in memory. The app's searches use the
+    short `serving_timeout_s` / `serving_attempts` and `serving_db_workers` database workers (builds and evaluation keep `timeout_s` and 4 attempts). `.github/workflows/qdrant-ping.yml` searches every collection every 2 days.
     **Hosted copy** (`app/cloud_app.py`, Streamlit Community Cloud, `docs/deploy_streamlit.md`): starts the API on the loopback address and serves
     `dev200_qwen3` through `ADVRAG_SERVING` (the owner's choice of 2026-12-01 although H13 did not pass; the configured default stays MiniLM).
     It installs `app/requirements.txt`, a subset of `requirements.lock` without PyTorch or Chroma: keep the two in step (a test checks).
