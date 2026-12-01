@@ -126,7 +126,7 @@ def record_stages(latency_ms: Mapping[str, float]) -> None:
             _observe("stage.duration", ms / 1000.0, stage="retrieval_total" if stage == "total" else stage)
 
 
-def record_answer(result: Any, prices: Mapping) -> None:
+def record_answer(result: Any, prices: dict) -> None:
     """One finished ``AnswerResult``. A cached answer made no model call: no tokens, cost or provider errors. Cost uses the price table and leaves
     out calls that reported no usage (truncated or failed) and warehouse compute."""
     if _active is None or result is None:
