@@ -30,6 +30,10 @@ APP_VARIABLES = (
     "QDRANT_API_KEY",
     "CLOUDFLARE_ACCOUNT_ID",  # rag/cloudflare_embedder.py (Qwen3 embeddings)
     "CLOUDFLARE_WORKERS_AI_TOKEN",
+    "OTEL_EXPORTER_OTLP_ENDPOINT",  # metrics and text-free traces over OTLP (rag_core/metrics.py); the OpenTelemetry SDK reads these
+    "OTEL_EXPORTER_OTLP_HEADERS",  # carries a token
+    "OTEL_EXPORTER_OTLP_PROTOCOL",
+    "OTEL_SERVICE_NAME",
 )
 
 
