@@ -167,6 +167,29 @@ def parse_answer(text: str, sources: Sequence) -> ParsedAnswer:
     return out
 
 
+# ---- the one retry ---------------------------------------------------------------------------------------------------------------
+def validation_error(text: str, parsed: ParsedAnswer) -> str | None:
+    """Why the reply ``text`` (parsed as ``parsed``) is not a valid structured answer, or None. Fixed wording plus the JSON parser's own
+    message: never the reply or a source. An unverified quote is not a validation error (it is reported on the citation)."""
+    try:
+        obj = from_json(text.strip())
+    except ValueError as exc:
+        return f"the reply is not valid JSON ({exc})"
+    if not isinstance(obj, dict):
+        return "the reply is JSON but not an object"
+    if obj.get("status") not in (STATUS_ANSWERED, STATUS_INSUFFICIENT):
+        return f'"status" must be "{STATUS_ANSWERED}" or "{STATUS_INSUFFICIENT}"'
+    if parsed.status is None and not parsed.claims:
+        return "every claim was a placeholder: each claim needs a full statement and a quote copied from its source"
+    return None
+
+
+def retry_message(error: str) -> dict:
+    """The message appended to the original ones for the single retry."""
+    return {"role": "user", "content": f"Your previous reply to this request was rejected: {error}. Reply again with only the JSON object in "
+                                       "the required format, answering the same question from the same sources."}
+
+
 # ---- rendering ---------------------------------------------------------------------------------------------------------------------
 def _markers(labels: Sequence[str]) -> str:
     seen: list[str] = []

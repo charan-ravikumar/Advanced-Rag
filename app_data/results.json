@@ -1,9 +1,9 @@
 {
  "schema": 1,
- "built_utc": "2026-12-01T06:42:29+00:00",
+ "built_utc": "2026-12-01T09:49:48+00:00",
  "sources": {
-  "claims_log_sha256": "264b72d19dbc5da429152859e133d32f937f92d0fcae1728179052441ac494b0",
-  "claims_log_rows": 104
+  "claims_log_sha256": "188365e81f59e9441c8c1fa39bae0280a2c05133f47bac414df47d9214384222",
+  "claims_log_rows": 116
  },
  "retrieval_test": {
   "scope": {
@@ -2244,6 +2244,114 @@
    ],
    "code_fingerprint": "bd78caf6b40203f9ff9f7d56ed777b8d93510a8fa5c0c8a1296f912805c245c3",
    "scope_note": "DEV/EXPLORATORY (not a published result): 174 answerable and 19 unanswerable dev questions; H = mean/pool of two Haiku repeats, S = the saved single Sonnet run; 95% paper-clustered bootstrap; uncalibrated judge; pre-registered in eval/PREREGISTRATION_h11.md."
+  },
+  {
+   "metric": "DEV/EXPLORATORY citations (20261130T050457Z): invalid-reply rate (error invalid_output, truncated or answer_too_long)",
+   "value": "0.00% (0 of 396)",
+   "run_folders": [
+    "runs/measurements/citation_checks_20261201T094239Z"
+   ],
+   "code_fingerprint": "96ac8c43552cc07b660f896f86c3befa6da66eeb3d61b26d830316feadba6d37",
+   "scope_note": "DEV/EXPLORATORY (not a published result): saved long answers of `runs/gen/20261130T050457Z_12c7c06b_dev_baseline` (claims-1), all long arms pooled; computed from the saved rows, no model call."
+  },
+  {
+   "metric": "DEV/EXPLORATORY citations (20261130T050457Z): answers made only of placeholder claims",
+   "value": "5.05% (20 of 396)",
+   "run_folders": [
+    "runs/measurements/citation_checks_20261201T094239Z"
+   ],
+   "code_fingerprint": "96ac8c43552cc07b660f896f86c3befa6da66eeb3d61b26d830316feadba6d37",
+   "scope_note": "DEV/EXPLORATORY (not a published result): saved long answers of `runs/gen/20261130T050457Z_12c7c06b_dev_baseline` (claims-1), all long arms pooled; computed from the saved rows, no model call."
+  },
+  {
+   "metric": "DEV/EXPLORATORY citations (20261130T050457Z): quote-mismatch rate, the code's rule",
+   "value": "1.91% (20 of 1047)",
+   "run_folders": [
+    "runs/measurements/citation_checks_20261201T094239Z"
+   ],
+   "code_fingerprint": "96ac8c43552cc07b660f896f86c3befa6da66eeb3d61b26d830316feadba6d37",
+   "scope_note": "DEV/EXPLORATORY (not a published result): saved long answers of `runs/gen/20261130T050457Z_12c7c06b_dev_baseline` (claims-1), all long arms pooled; computed from the saved rows, no model call."
+  },
+  {
+   "metric": "DEV/EXPLORATORY citations (20261130T050457Z): quote-mismatch rate, character-exact substring",
+   "value": "0.38% (4 of 1047)",
+   "run_folders": [
+    "runs/measurements/citation_checks_20261201T094239Z"
+   ],
+   "code_fingerprint": "96ac8c43552cc07b660f896f86c3befa6da66eeb3d61b26d830316feadba6d37",
+   "scope_note": "DEV/EXPLORATORY (not a published result): saved long answers of `runs/gen/20261130T050457Z_12c7c06b_dev_baseline` (claims-1), all long arms pooled; computed from the saved rows, no model call."
+  },
+  {
+   "metric": "DEV/EXPLORATORY citations (20261130T052431Z): invalid-reply rate (error invalid_output, truncated or answer_too_long)",
+   "value": "0.00% (0 of 396)",
+   "run_folders": [
+    "runs/measurements/citation_checks_20261201T094239Z"
+   ],
+   "code_fingerprint": "96ac8c43552cc07b660f896f86c3befa6da66eeb3d61b26d830316feadba6d37",
+   "scope_note": "DEV/EXPLORATORY (not a published result): saved long answers of `runs/gen/20261130T052431Z_12c7c06b_dev_baseline` (claims-1), all long arms pooled; computed from the saved rows, no model call."
+  },
+  {
+   "metric": "DEV/EXPLORATORY citations (20261130T052431Z): answers made only of placeholder claims",
+   "value": "4.29% (17 of 396)",
+   "run_folders": [
+    "runs/measurements/citation_checks_20261201T094239Z"
+   ],
+   "code_fingerprint": "96ac8c43552cc07b660f896f86c3befa6da66eeb3d61b26d830316feadba6d37",
+   "scope_note": "DEV/EXPLORATORY (not a published result): saved long answers of `runs/gen/20261130T052431Z_12c7c06b_dev_baseline` (claims-1), all long arms pooled; computed from the saved rows, no model call."
+  },
+  {
+   "metric": "DEV/EXPLORATORY citations (20261130T052431Z): quote-mismatch rate, the code's rule",
+   "value": "1.63% (17 of 1043)",
+   "run_folders": [
+    "runs/measurements/citation_checks_20261201T094239Z"
+   ],
+   "code_fingerprint": "96ac8c43552cc07b660f896f86c3befa6da66eeb3d61b26d830316feadba6d37",
+   "scope_note": "DEV/EXPLORATORY (not a published result): saved long answers of `runs/gen/20261130T052431Z_12c7c06b_dev_baseline` (claims-1), all long arms pooled; computed from the saved rows, no model call."
+  },
+  {
+   "metric": "DEV/EXPLORATORY citations (20261130T052431Z): quote-mismatch rate, character-exact substring",
+   "value": "0.48% (5 of 1043)",
+   "run_folders": [
+    "runs/measurements/citation_checks_20261201T094239Z"
+   ],
+   "code_fingerprint": "96ac8c43552cc07b660f896f86c3befa6da66eeb3d61b26d830316feadba6d37",
+   "scope_note": "DEV/EXPLORATORY (not a published result): saved long answers of `runs/gen/20261130T052431Z_12c7c06b_dev_baseline` (claims-1), all long arms pooled; computed from the saved rows, no model call."
+  },
+  {
+   "metric": "DEV/EXPLORATORY citations (20261130T104752Z): invalid-reply rate (error invalid_output, truncated or answer_too_long)",
+   "value": "0.00% (0 of 618)",
+   "run_folders": [
+    "runs/measurements/citation_checks_20261201T094239Z"
+   ],
+   "code_fingerprint": "96ac8c43552cc07b660f896f86c3befa6da66eeb3d61b26d830316feadba6d37",
+   "scope_note": "DEV/EXPLORATORY (not a published result): saved long answers of `runs/gen/20261130T104752Z_d8f7c24a_dev_baseline` (claims-2), all long arms pooled; computed from the saved rows, no model call."
+  },
+  {
+   "metric": "DEV/EXPLORATORY citations (20261130T104752Z): answers made only of placeholder claims",
+   "value": "0.00% (0 of 618)",
+   "run_folders": [
+    "runs/measurements/citation_checks_20261201T094239Z"
+   ],
+   "code_fingerprint": "96ac8c43552cc07b660f896f86c3befa6da66eeb3d61b26d830316feadba6d37",
+   "scope_note": "DEV/EXPLORATORY (not a published result): saved long answers of `runs/gen/20261130T104752Z_d8f7c24a_dev_baseline` (claims-2), all long arms pooled; computed from the saved rows, no model call."
+  },
+  {
+   "metric": "DEV/EXPLORATORY citations (20261130T104752Z): quote-mismatch rate, the code's rule",
+   "value": "0.00% (0 of 1829)",
+   "run_folders": [
+    "runs/measurements/citation_checks_20261201T094239Z"
+   ],
+   "code_fingerprint": "96ac8c43552cc07b660f896f86c3befa6da66eeb3d61b26d830316feadba6d37",
+   "scope_note": "DEV/EXPLORATORY (not a published result): saved long answers of `runs/gen/20261130T104752Z_d8f7c24a_dev_baseline` (claims-2), all long arms pooled; computed from the saved rows, no model call."
+  },
+  {
+   "metric": "DEV/EXPLORATORY citations (20261130T104752Z): quote-mismatch rate, character-exact substring",
+   "value": "0.38% (7 of 1829)",
+   "run_folders": [
+    "runs/measurements/citation_checks_20261201T094239Z"
+   ],
+   "code_fingerprint": "96ac8c43552cc07b660f896f86c3befa6da66eeb3d61b26d830316feadba6d37",
+   "scope_note": "DEV/EXPLORATORY (not a published result): saved long answers of `runs/gen/20261130T104752Z_d8f7c24a_dev_baseline` (claims-2), all long arms pooled; computed from the saved rows, no model call."
   }
  ]
 }
