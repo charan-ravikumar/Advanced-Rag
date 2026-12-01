@@ -1683,3 +1683,14 @@ after each task, using the template below. (The older free-form diary lives in
 - **Likely interview questions and strong answers:**
   - *"Your gate saved most of the latency. Why not ship it?"* - "Reranking did not beat no reranking on the primary metric, so there was no gain to preserve, and the gated arm was indistinguishable from not reranking."
 - **Honest limitations:** 174 dev questions, low power. Latency from one Mac (arm64) on battery with a load average of about 5; why int8 was slower was not investigated, and x86 was not measured. The query embedder ran on the Mac GPU (mps), the rerankers on CPU.
+
+---
+
+### One retry for invalid structured replies, and citation rates from saved runs (2026-12-01)
+- **What we did:** The claims schema with quoted spans on Snowflake `AI_COMPLETE` already existed (`claims-2`). Added the missing piece: an invalid reply is requested once more with the validation error. Added `scripts/measure_citations.py` and ran it on three saved Sonnet baseline runs, with no model call.
+- **Why (the problem it solves):** A single malformed reply made the app show passages instead of an answer.
+- **Alternatives considered and why rejected:** Requiring a character-exact quote (it would reject quotes that differ only by the prompt's HTML escaping). Retrying on an unverified quote (not asked; it is already reported per citation). Retrying after text was shown (it would replace what the reader sees). Adding an `answer` field to the schema (the code renders the answer from the claims).
+- **Trade-offs / what it costs:** An invalid reply costs a second generation and its latency. The daily cap counts it once.
+- **Evidence it works (test or measurement, with file path):** `tests/unit/test_rag_core_service.py`, `tests/unit/test_measure_citations.py`. `runs/measurements/citation_checks_20261201T094239Z` (DEV): claims-1 run `20261130T050457Z`: invalid replies 0 of 396, quote mismatches 20 of 1,047, and 20 answers made only of placeholders. claims-2 run `20261130T104752Z`: invalid 0 of 618, mismatches 0 of 1,829 by the code's rule, 7 of 1,829 character-exact.
+- **Honest limitations:** The retry has run only against fake providers; no saved reply would have triggered it in the claims-2 run. Saved rows hold no raw reply text. The two claims-1 and claims-2 runs differ in more than the schema (output limits too). A found quote does not show that the passage supports the claim.
+
