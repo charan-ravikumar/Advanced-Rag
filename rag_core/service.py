@@ -30,6 +30,7 @@ import threading
 import time
 import uuid
 from collections.abc import Callable, Iterator, Sequence
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -44,6 +45,8 @@ from rag_core.claims import (
     answer_schema,
     parse_answer,
     render_answer,
+    retry_message,
+    validation_error,
 )
 from rag_core.config import RagConfig, TracingConfig
 from rag_core.context import build_context
@@ -116,6 +119,16 @@ def clean_question(question, max_chars: int) -> str:
     if len(cleaned) > max_chars:
         raise InvalidQuestion("too_long", f"The question is too long ({len(cleaned)} characters; the limit is {max_chars}).")
     return cleaned
+
+
+def _combine(first: StreamDone, second: StreamDone) -> StreamDone:
+    """The second reply's final event, billed for both calls. A count that either call did not report stays unknown."""
+    def total(name: str) -> int | None:
+        a, b = getattr(first, name), getattr(second, name)
+        return None if a is None or b is None else a + b
+
+    return replace(second, attempts=[*first.attempts, *second.attempts],
+                   **{n: total(n) for n in ("prompt_tokens", "completion_tokens", "reasoning_tokens", "cached_tokens")})
 
 
 def to_sources(hits) -> list[Source]:
@@ -280,6 +293,19 @@ class RagService:
         result.answer = ABSTAIN_MESSAGE if abstained else render_answer(parsed.claims)
         result.citations, result.invalid_citations = ([], []) if abstained else (parsed.cited, parsed.invalid)
         return abstained
+
+    def _retry_structured(self, messages: list[dict], max_out: int, schema: dict | None) -> tuple[str, StreamDone] | None:
+        """The whole text and the final event of one more structured generation, or None if the providers failed."""
+        parts: list[str] = []
+        try:
+            for event in self.gateway.stream(messages, max_output_tokens=max_out, temperature=self.cfg.temperature, response_schema=schema):
+                if isinstance(event, Delta):
+                    parts.append(event.text)
+                elif isinstance(event, StreamDone):
+                    return "".join(parts), event
+        except (MidStreamError, AnswerTooLong, AllProvidersFailed):
+            return None
+        return None
 
     # ---- the pipeline -------------------------------------------------------------------------------------------
     def _run(self, question: str, doc_ids, rerank: bool, mode: str, session_id, traced: bool) -> Iterator[dict]:
@@ -479,6 +505,16 @@ class RagService:
             assert done is not None  # the gateway ends a successful stream with StreamDone
             result.provider, result.model, result.finish_reason = done.provider, done.model, done.finish_reason
             parsed: ParsedAnswer | None = None
+            if renderer is not None and not renderer.shown:  # an invalid reply is asked for ONCE more, unless some of it is already on screen
+                problem = validation_error(text, parse_answer(text, ctx.sources))
+                if problem is not None:
+                    result.validation_error = problem
+                    trace.event("generation.validation_retry", level="WARNING", status_message=problem[:200])
+                    retried = self._retry_structured([*messages, retry_message(problem)], max_out, schema)
+                    if retried is not None:  # the retry failed at the provider: the first reply stands
+                        text, done = retried[0], _combine(done, retried[1])
+                        renderer = StreamRenderer()
+                        result.provider, result.model, result.finish_reason = done.provider, done.model, done.finish_reason
             if renderer is not None:  # structured
                 parsed = parse_answer(text, ctx.sources)
                 abstained = self._apply_claims(result, parsed)

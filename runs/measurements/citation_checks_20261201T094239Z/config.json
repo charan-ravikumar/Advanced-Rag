@@ -1,0 +1,32 @@
+{
+  "created_utc": "2026-12-01T09:42:39.844505+00:00",
+  "label": "DEV/EXPLORATORY",
+  "split": "dev",
+  "code_fingerprint": "96ac8c43552cc07b660f896f86c3befa6da66eeb3d61b26d830316feadba6d37",
+  "inputs": [
+    {
+      "run": "20261130T050457Z_12c7c06b_dev_baseline",
+      "per_question_sha256": "26ed7b2d1a29c8bc695f35e0e8ce32ded8cce93dc04050bd49ab6bb7b335b455",
+      "claims_schema_version": "claims-1",
+      "cache_tag": "baseline-20261130-run1",
+      "from_cache_rows": 0,
+      "rows": 1014
+    },
+    {
+      "run": "20261130T052431Z_12c7c06b_dev_baseline",
+      "per_question_sha256": "ce877c53f5808de7fe78d2cda7ce6c8675b669d15cef3c67158dd2861b670500",
+      "claims_schema_version": "claims-1",
+      "cache_tag": "baseline-20261130-run2",
+      "from_cache_rows": 0,
+      "rows": 1014
+    },
+    {
+      "run": "20261130T104752Z_d8f7c24a_dev_baseline",
+      "per_question_sha256": "a19d663c7d2e4994d1c60fbdb765c3db6e68330fece81ca5d62350e1388bfd5e",
+      "claims_schema_version": "claims-2",
+      "cache_tag": "v2-20261130-run1",
+      "from_cache_rows": 1458,
+      "rows": 1458
+    }
+  ]
+}
