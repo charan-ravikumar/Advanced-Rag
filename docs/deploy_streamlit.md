@@ -1,0 +1,48 @@
+# Deploy on Streamlit Community Cloud
+
+The host runs one script, `app/cloud_app.py`. It starts the API as a second process on `127.0.0.1:8000` (not reachable from outside) and runs
+the ordinary page, which calls it. The hosted copy embeds questions with **Qwen3 on Cloudflare** and searches `rag_dev200_recursive_qwen3`
+(the 200 evaluation papers). It needs no model file and no PyTorch: `app/requirements.txt` is what the host installs.
+
+H13 did not support Qwen3 over MiniLM; serving it here is the owner's choice (2026-12-01). Local runs and evaluation still use MiniLM.
+
+## Create the app
+
+1. At <https://share.streamlit.io>, sign in with GitHub and choose **Create app**.
+2. Repository `charan-ravikumar/Advanced-Rag`, branch `main`, **Main file path** `app/cloud_app.py`.
+3. **Advanced settings**: Python **3.13**. Paste the secrets below with your own values, then deploy.
+
+```toml
+APP_ACCESS_CODE = ""                 # set one: without it anyone with the link spends your Snowflake credits
+SNOWFLAKE_ACCOUNT_URL = ""
+SNOWFLAKE_PAT = ""
+SNOWFLAKE_WAREHOUSE = ""             # optional: otherwise the user's default warehouse
+QDRANT_CLUSTER_ENDPOINT = ""
+QDRANT_API_KEY = ""
+CLOUDFLARE_ACCOUNT_ID = ""
+CLOUDFLARE_WORKERS_AI_TOKEN = ""
+```
+
+Optional: `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` (tracing). Enter secrets only in the host's settings, never in the
+repository.
+
+## Check it
+
+Open the app, ask an example question, and open **About**: the system check must be green and the embedding model must name `qwen3`.
+
+## Limits
+
+- The app sleeps after a period without visitors; waking it takes a while.
+- Saved thumbs, the answer cache, the rate limits and the daily answer cap are lost on every restart. The cap is `app.daily_request_cap`.
+- The reranker is unavailable (no model).
+- If Cloudflare cannot be reached or its daily allowance is used up, search uses keywords only and the answer says so.
+- Snowflake must accept connections from the host; if its network policy restricts addresses, answers fail and the passages are still shown.
+- The API is private to the app, so the keep-alive cannot check its `/v1/ready`; leave `DEMO_URL` unset. It still searches both served collections.
+- Secrets are read when the API process starts: after changing one, reboot the app.
+
+## Run the same thing locally
+
+```bash
+python -m venv /tmp/hosted && /tmp/hosted/bin/pip install -r app/requirements.txt
+/tmp/hosted/bin/python -m streamlit run app/cloud_app.py
+```
