@@ -1671,3 +1671,15 @@ after each task, using the template below. (The older free-form diary lives in
 - **Likely interview questions and strong answers:**
   - *"Why serve the model that failed your test?"* - "For deployment weight: no model and no PyTorch on a small free host. The measured cost is written down, and the About tab says it."
 - **Honest limitations:** Not yet run on Streamlit's servers: install, memory limit and Snowflake network access there are untested. One question is not an evaluation; no generation quality was measured with Qwen3 retrieval.
+
+---
+
+### H1: adaptive and ONNX int8 reranking, neither adopted (2026-12-01)
+- **What we did:** Pre-registered H1 (`eval/PREREGISTRATION_h1.md`), added an optional rerank gate to the Retriever (`rag/rerank_gate.py`), an ONNX int8 export and reranker, and `eval/run_h1.py`. Ran D, G, G-adaptive and G-onnx on dev, paper mode. **Decision: keep D (no reranker).** The generation arm was not run, as pre-registered, so no Snowflake credit was spent.
+- **Why (the problem it solves):** Always reranking adds latency; the question was whether a gate or an int8 model keeps its benefit more cheaply.
+- **Alternatives considered and why rejected:** Adopting G-adaptive on its latency alone (it was not shown non-inferior to G or better than D). Tuning the threshold on all dev questions (5-fold cross-fitting by paper instead). Re-running latency until int8 looked faster (not pre-registered).
+- **Trade-offs / what it costs:** New `onnx` extra (`onnx`, `ml_dtypes`) in the lock, added by hand. The gate and the ONNX reranker are in the code but nothing serves them.
+- **Evidence it works (test or measurement, with file path):** `tests/unit/test_h1.py`. Quality `runs/eval/20261201T081006Z_6f4afc6d_dev_paper`, latency `runs/measurements/h1_latency_20261201T081348Z`, decision `runs/analysis/20261201T081856Z_6f4afc6d_h1_decision` (DEV only). nDCG@10: D 0.500, G 0.481, G-adaptive 0.499, G-onnx 0.492. G-adaptive reranked 22 of 174 questions (none skipped for the budget), with 12.5% of G's mean added latency; against G the interval was [-0.023, +0.060] (limit -0.015), against D [-0.010, +0.009]. G-onnx passed non-inferiority but was slower: mean rerank 446 ms against 301 ms. fp32 export parity: largest score difference 8.6e-06 on 200 pairs. int8 file 23.0 MB against 91.0 MB fp32.
+- **Likely interview questions and strong answers:**
+  - *"Your gate saved most of the latency. Why not ship it?"* - "Reranking did not beat no reranking on the primary metric, so there was no gain to preserve, and the gated arm was indistinguishable from not reranking."
+- **Honest limitations:** 174 dev questions, low power. Latency from one Mac (arm64) on battery with a load average of about 5; why int8 was slower was not investigated, and x86 was not measured. The query embedder ran on the Mac GPU (mps), the rerankers on CPU.

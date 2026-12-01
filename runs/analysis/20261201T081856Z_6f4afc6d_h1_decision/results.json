@@ -1,0 +1,66 @@
+{
+  "metric": "nDCG@10",
+  "comparisons": {
+    "G-adaptive - G": {
+      "mean_diff": 0.01881976177973107,
+      "ci_low": -0.02333829675230196,
+      "ci_high": 0.060301530435158616,
+      "p_value": 0.3687262547490502,
+      "n_clusters": 71,
+      "n": 174,
+      "mean_x": 0.4994850932786566,
+      "mean_y": 0.48066533149892554,
+      "holm_significant": false
+    },
+    "G-adaptive - D": {
+      "mean_diff": -0.0006548868869256838,
+      "ci_low": -0.009642164921596055,
+      "ci_high": 0.008606955280737778,
+      "p_value": 0.8926214757048591,
+      "n_clusters": 71,
+      "n": 174,
+      "mean_x": 0.4994850932786566,
+      "mean_y": 0.5001399801655824,
+      "holm_significant": false
+    },
+    "G-onnx - G": {
+      "mean_diff": 0.011099412531124108,
+      "ci_low": 0.0018592843298205059,
+      "ci_high": 0.02104312537396947,
+      "p_value": 0.017196560687862426,
+      "n_clusters": 71,
+      "n": 174,
+      "mean_x": 0.4917647440300497,
+      "mean_y": 0.48066533149892554,
+      "holm_significant": false
+    },
+    "D - G": {
+      "mean_diff": 0.01947464866665675,
+      "ci_low": -0.023467865696402187,
+      "ci_high": 0.06059183849757953,
+      "p_value": 0.355128974205159,
+      "n_clusters": 71,
+      "n": 174,
+      "mean_x": 0.5001399801655824,
+      "mean_y": 0.48066533149892554,
+      "holm_significant": false
+    }
+  },
+  "added_latency_share": 0.12523950949389445,
+  "conditions": {
+    "non_inferior_to_G": false,
+    "latency_share_at_most_40pct": true,
+    "above_D": false
+  },
+  "adopt_adaptive": false,
+  "retained_gain": null,
+  "hypothesis": "not testable (G - D <= 0)",
+  "onnx_conditions": {
+    "non_inferior_to_G": true,
+    "faster_rerank": false
+  },
+  "adopt_onnx": false,
+  "quality_run": "20261201T081006Z_6f4afc6d_dev_paper",
+  "latency_run": "h1_latency_20261201T081348Z",
+  "code_fingerprint": "6f4afc6da6b0e936aca774e6219761936af3b2380e8ed9e09fc5f4e5f134e543"
+}
