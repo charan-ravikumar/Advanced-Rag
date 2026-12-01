@@ -1,0 +1,464 @@
+{
+  "20261130T050457Z_12c7c06b_dev_baseline": {
+    "all": {
+      "long_answers": 396,
+      "abstained": 76,
+      "answers_with_more_than_one_attempt": null,
+      "invalid_reply_rate": {
+        "value": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n": 396,
+        "n_papers": 99
+      },
+      "invalid_replies": 0,
+      "claims": 912,
+      "placeholder_claims": 20,
+      "placeholder_only_answers": 20,
+      "citations": 1047,
+      "unknown_source_labels": 0,
+      "quote_mismatch": {
+        "exact": {
+          "count": 4,
+          "value": 0.0038204393505253103,
+          "ci_low": 0.000868036733882625,
+          "ci_high": 0.00796450511945391,
+          "n": 1047,
+          "n_papers": 79
+        },
+        "unescaped": {
+          "count": 3,
+          "value": 0.0028653295128939827,
+          "ci_low": 0.0,
+          "ci_high": 0.006571767222539325,
+          "n": 1047,
+          "n_papers": 79
+        },
+        "verified": {
+          "count": 20,
+          "value": 0.019102196752626553,
+          "ci_low": 0.011049469623425007,
+          "ci_high": 0.028169356273696596,
+          "n": 1047,
+          "n_papers": 79
+        }
+      },
+      "verified_differs_from_saved_flag": 0
+    },
+    "by_baseline": {
+      "B1": {
+        "long_answers": 222,
+        "abstained": 58,
+        "answers_with_more_than_one_attempt": null,
+        "invalid_reply_rate": {
+          "value": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "n": 222,
+          "n_papers": 99
+        },
+        "invalid_replies": 0,
+        "claims": 493,
+        "placeholder_claims": 9,
+        "placeholder_only_answers": 9,
+        "citations": 576,
+        "unknown_source_labels": 0,
+        "quote_mismatch": {
+          "exact": {
+            "count": 2,
+            "value": 0.003472222222222222,
+            "ci_low": 0.0,
+            "ci_high": 0.009208103130755065,
+            "n": 576,
+            "n_papers": 78
+          },
+          "unescaped": {
+            "count": 1,
+            "value": 0.001736111111111111,
+            "ci_low": 0.0,
+            "ci_high": 0.005736412386540952,
+            "n": 576,
+            "n_papers": 78
+          },
+          "verified": {
+            "count": 9,
+            "value": 0.015625,
+            "ci_low": 0.006644242794884933,
+            "ci_high": 0.026785714285714284,
+            "n": 576,
+            "n_papers": 78
+          }
+        },
+        "verified_differs_from_saved_flag": 0
+      },
+      "B4": {
+        "long_answers": 174,
+        "abstained": 18,
+        "answers_with_more_than_one_attempt": null,
+        "invalid_reply_rate": {
+          "value": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "n": 174,
+          "n_papers": 71
+        },
+        "invalid_replies": 0,
+        "claims": 419,
+        "placeholder_claims": 11,
+        "placeholder_only_answers": 11,
+        "citations": 471,
+        "unknown_source_labels": 0,
+        "quote_mismatch": {
+          "exact": {
+            "count": 2,
+            "value": 0.004246284501061571,
+            "ci_low": 0.0,
+            "ci_high": 0.011338512677798382,
+            "n": 471,
+            "n_papers": 71
+          },
+          "unescaped": {
+            "count": 2,
+            "value": 0.004246284501061571,
+            "ci_low": 0.0,
+            "ci_high": 0.011338512677798382,
+            "n": 471,
+            "n_papers": 71
+          },
+          "verified": {
+            "count": 11,
+            "value": 0.02335456475583864,
+            "ci_low": 0.01144821304649549,
+            "ci_high": 0.037736897274633106,
+            "n": 471,
+            "n_papers": 71
+          }
+        },
+        "verified_differs_from_saved_flag": 0
+      }
+    }
+  },
+  "20261130T052431Z_12c7c06b_dev_baseline": {
+    "all": {
+      "long_answers": 396,
+      "abstained": 75,
+      "answers_with_more_than_one_attempt": null,
+      "invalid_reply_rate": {
+        "value": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n": 396,
+        "n_papers": 99
+      },
+      "invalid_replies": 0,
+      "claims": 920,
+      "placeholder_claims": 17,
+      "placeholder_only_answers": 17,
+      "citations": 1043,
+      "unknown_source_labels": 0,
+      "quote_mismatch": {
+        "exact": {
+          "count": 5,
+          "value": 0.004793863854266539,
+          "ci_low": 0.0009569149276807524,
+          "ci_high": 0.009560331041993891,
+          "n": 1043,
+          "n_papers": 79
+        },
+        "unescaped": {
+          "count": 2,
+          "value": 0.0019175455417066154,
+          "ci_low": 0.0,
+          "ci_high": 0.005240174672489083,
+          "n": 1043,
+          "n_papers": 79
+        },
+        "verified": {
+          "count": 17,
+          "value": 0.016299137104506232,
+          "ci_low": 0.008403361344537815,
+          "ci_high": 0.026617872534769643,
+          "n": 1043,
+          "n_papers": 79
+        }
+      },
+      "verified_differs_from_saved_flag": 0
+    },
+    "by_baseline": {
+      "B1": {
+        "long_answers": 222,
+        "abstained": 59,
+        "answers_with_more_than_one_attempt": null,
+        "invalid_reply_rate": {
+          "value": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "n": 222,
+          "n_papers": 99
+        },
+        "invalid_replies": 0,
+        "claims": 493,
+        "placeholder_claims": 10,
+        "placeholder_only_answers": 10,
+        "citations": 566,
+        "unknown_source_labels": 0,
+        "quote_mismatch": {
+          "exact": {
+            "count": 4,
+            "value": 0.007067137809187279,
+            "ci_low": 0.00155994109126729,
+            "ci_high": 0.015037593984962405,
+            "n": 566,
+            "n_papers": 77
+          },
+          "unescaped": {
+            "count": 1,
+            "value": 0.0017667844522968198,
+            "ci_low": 0.0,
+            "ci_high": 0.006024096385542169,
+            "n": 566,
+            "n_papers": 77
+          },
+          "verified": {
+            "count": 10,
+            "value": 0.0176678445229682,
+            "ci_low": 0.007298276524434671,
+            "ci_high": 0.03169014084507042,
+            "n": 566,
+            "n_papers": 77
+          }
+        },
+        "verified_differs_from_saved_flag": 0
+      },
+      "B4": {
+        "long_answers": 174,
+        "abstained": 16,
+        "answers_with_more_than_one_attempt": null,
+        "invalid_reply_rate": {
+          "value": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "n": 174,
+          "n_papers": 71
+        },
+        "invalid_replies": 0,
+        "claims": 427,
+        "placeholder_claims": 7,
+        "placeholder_only_answers": 7,
+        "citations": 477,
+        "unknown_source_labels": 0,
+        "quote_mismatch": {
+          "exact": {
+            "count": 1,
+            "value": 0.0020964360587002098,
+            "ci_low": 0.0,
+            "ci_high": 0.007042253521126761,
+            "n": 477,
+            "n_papers": 71
+          },
+          "unescaped": {
+            "count": 1,
+            "value": 0.0020964360587002098,
+            "ci_low": 0.0,
+            "ci_high": 0.007042253521126761,
+            "n": 477,
+            "n_papers": 71
+          },
+          "verified": {
+            "count": 7,
+            "value": 0.014675052410901468,
+            "ci_low": 0.005735591368478558,
+            "ci_high": 0.02691531294792164,
+            "n": 477,
+            "n_papers": 71
+          }
+        },
+        "verified_differs_from_saved_flag": 0
+      }
+    }
+  },
+  "20261130T104752Z_d8f7c24a_dev_baseline": {
+    "all": {
+      "long_answers": 618,
+      "abstained": 127,
+      "answers_with_more_than_one_attempt": null,
+      "invalid_reply_rate": {
+        "value": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n": 618,
+        "n_papers": 99
+      },
+      "invalid_replies": 0,
+      "claims": 1590,
+      "placeholder_claims": 0,
+      "placeholder_only_answers": 0,
+      "citations": 1829,
+      "unknown_source_labels": 0,
+      "quote_mismatch": {
+        "exact": {
+          "count": 7,
+          "value": 0.0038272279934390375,
+          "ci_low": 0.0005189211935113508,
+          "ci_high": 0.008561801026139734,
+          "n": 1829,
+          "n_papers": 81
+        },
+        "unescaped": {
+          "count": 0,
+          "value": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "n": 1829,
+          "n_papers": 81
+        },
+        "verified": {
+          "count": 0,
+          "value": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "n": 1829,
+          "n_papers": 81
+        }
+      },
+      "verified_differs_from_saved_flag": 0
+    },
+    "by_baseline": {
+      "B1": {
+        "long_answers": 222,
+        "abstained": 63,
+        "answers_with_more_than_one_attempt": null,
+        "invalid_reply_rate": {
+          "value": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "n": 222,
+          "n_papers": 99
+        },
+        "invalid_replies": 0,
+        "claims": 517,
+        "placeholder_claims": 0,
+        "placeholder_only_answers": 0,
+        "citations": 603,
+        "unknown_source_labels": 0,
+        "quote_mismatch": {
+          "exact": {
+            "count": 3,
+            "value": 0.004975124378109453,
+            "ci_low": 0.0,
+            "ci_high": 0.011342231604231708,
+            "n": 603,
+            "n_papers": 77
+          },
+          "unescaped": {
+            "count": 0,
+            "value": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.0,
+            "n": 603,
+            "n_papers": 77
+          },
+          "verified": {
+            "count": 0,
+            "value": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.0,
+            "n": 603,
+            "n_papers": 77
+          }
+        },
+        "verified_differs_from_saved_flag": 0
+      },
+      "B1k10": {
+        "long_answers": 222,
+        "abstained": 46,
+        "answers_with_more_than_one_attempt": null,
+        "invalid_reply_rate": {
+          "value": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "n": 222,
+          "n_papers": 99
+        },
+        "invalid_replies": 0,
+        "claims": 621,
+        "placeholder_claims": 0,
+        "placeholder_only_answers": 0,
+        "citations": 738,
+        "unknown_source_labels": 0,
+        "quote_mismatch": {
+          "exact": {
+            "count": 2,
+            "value": 0.0027100271002710027,
+            "ci_low": 0.0,
+            "ci_high": 0.0068775790921595595,
+            "n": 738,
+            "n_papers": 80
+          },
+          "unescaped": {
+            "count": 0,
+            "value": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.0,
+            "n": 738,
+            "n_papers": 80
+          },
+          "verified": {
+            "count": 0,
+            "value": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.0,
+            "n": 738,
+            "n_papers": 80
+          }
+        },
+        "verified_differs_from_saved_flag": 0
+      },
+      "B4": {
+        "long_answers": 174,
+        "abstained": 18,
+        "answers_with_more_than_one_attempt": null,
+        "invalid_reply_rate": {
+          "value": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "n": 174,
+          "n_papers": 71
+        },
+        "invalid_replies": 0,
+        "claims": 452,
+        "placeholder_claims": 0,
+        "placeholder_only_answers": 0,
+        "citations": 488,
+        "unknown_source_labels": 0,
+        "quote_mismatch": {
+          "exact": {
+            "count": 2,
+            "value": 0.004098360655737705,
+            "ci_low": 0.0,
+            "ci_high": 0.013334075723830725,
+            "n": 488,
+            "n_papers": 71
+          },
+          "unescaped": {
+            "count": 0,
+            "value": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.0,
+            "n": 488,
+            "n_papers": 71
+          },
+          "verified": {
+            "count": 0,
+            "value": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.0,
+            "n": 488,
+            "n_papers": 71
+          }
+        },
+        "verified_differs_from_saved_flag": 0
+      }
+    }
+  }
+}

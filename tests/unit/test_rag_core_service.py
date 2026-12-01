@@ -610,3 +610,46 @@ def test_a_keyword_only_search_is_flagged_on_the_answer_and_never_cached():
         result = list(service.answer_stream("What does attention do?"))[-1]["result"]
         assert result.lexical_only is True and result.cached is False and result.answer
     assert service.passages_only("What does attention do?").lexical_only is True
+
+
+# ---- the one retry on an invalid structured reply ------------------------------------------------------------------------
+
+def test_an_invalid_reply_is_asked_for_once_more_with_the_reason_and_both_calls_are_counted():
+    good = answer_json(("Attention weighs the tokens.", ["S1"]))
+    svc, _, a, _, cache, _ = make([ok("not json at all"), ok(good)])
+    evs = events(svc)
+    r = done_of(evs)
+    assert not r.errors and not r.degraded and r.answer == text_of(evs) == "Attention weighs the tokens. [S1]"
+    assert r.validation_error.startswith("the reply is not valid JSON") and len(r.attempts) == 2 and len(cache) == 1
+    first, second = (call["messages"] for call in a.calls)
+    assert second[:-1] == first and r.validation_error in second[-1]["content"] and "not json at all" not in second[-1]["content"]
+    one = done_of(events(make([ok(good)])[0]))
+    assert r.usage.prompt_tokens == 2 * one.usage.prompt_tokens and r.usage.completion_tokens == 2 * one.usage.completion_tokens
+
+
+def test_a_second_invalid_reply_is_not_retried_again():
+    svc, _, a, _, cache, _ = make([ok("nope"), ok("still nope"), ok(answer_json(("Never asked.", ["S1"])))])
+    r = done_of(events(svc))
+    assert [e.code for e in r.errors] == ["invalid_output"] and r.degraded and len(a.calls) == 2 and len(cache) == 0
+
+
+def test_a_provider_failure_on_the_retry_leaves_the_first_outcome():
+    svc, _, _, _, _, _ = make([ok("nope"), fail("auth")], [fail("auth")])
+    r = done_of(events(svc))
+    assert [e.code for e in r.errors] == ["invalid_output"] and r.validation_error and len(r.attempts) == 1
+
+
+def test_a_valid_reply_and_a_partly_shown_reply_are_not_retried():
+    good = answer_json(("First claim.", ["S1"]), ("Second claim that never", ["S2"]))
+    for script in (ok(good), ok(good[: good.index("never") + 5], finish="length")):
+        svc, _, a, _, _, _ = make([script])
+        r = done_of(events(svc))
+        assert len(a.calls) == 1 and r.validation_error is None
+
+
+@pytest.mark.parametrize(("reply", "reason"), [("[1]", "not an object"), ('{"status": "maybe", "claims": []}', '"status" must be'),
+                                              ('{"status": "answered", "claims": [{"text": "x", "citations": []}]}', "placeholder")])
+def test_each_validation_failure_names_its_reason(reply, reason):
+    svc, *_ = make([ok(reply), ok(answer_json(("Fine now.", ["S1"])))])
+    r = done_of(events(svc))
+    assert reason in r.validation_error and r.answer == "Fine now. [S1]"
