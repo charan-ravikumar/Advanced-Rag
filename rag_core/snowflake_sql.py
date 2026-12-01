@@ -14,6 +14,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Any
 from urllib.parse import urlsplit
 
+from rag_core import metrics
 from rag_core.errors import ProviderError
 
 POLL_SECONDS = 1.0
@@ -108,6 +109,7 @@ class SqlApi:
             out = out.replace(secret, label) if secret else out
         return out
 
+    @metrics.dependency("snowflake")
     def rows(self, body: dict, *, timeout_s: float, info: dict | None = None) -> list[list]:
         """Run the statement and return ALL rows (every result partition). Raises a typed, scrubbed ``ProviderError``. ``info`` (if given)
         receives the ``statement_handle``."""

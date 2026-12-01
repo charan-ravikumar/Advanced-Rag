@@ -81,7 +81,8 @@ def make_gate(settings: AppConfig, env: Mapping | None = None) -> AccessGate:
 
 # ---- one-process hosting (app/cloud_app.py) ----------------------------------------------------------------------------------------
 
-SERVER_SECRET_NAMES = ("SNOWFLAKE_WAREHOUSE", "QDRANT_CLUSTER_ENDPOINT", "QDRANT_API_KEY", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_WORKERS_AI_TOKEN")
+SERVER_SECRET_NAMES = ("SNOWFLAKE_WAREHOUSE", "QDRANT_CLUSTER_ENDPOINT", "QDRANT_API_KEY", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_WORKERS_AI_TOKEN",
+                       "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_HEADERS", "OTEL_EXPORTER_OTLP_PROTOCOL", "OTEL_SERVICE_NAME")
 # A hosted copy serves the Qwen3 collection (the owner's choice of 2026-12-01 although H13 did not pass): no model file and no PyTorch needed.
 HOSTED_DEFAULTS = {"ADVRAG_STORE": "qdrant", "ADVRAG_SERVING": "dev200_qwen3"}
 HOSTED_API_PORT = 8000
