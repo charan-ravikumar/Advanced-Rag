@@ -1704,3 +1704,12 @@ after each task, using the template below. (The older free-form diary lives in
 - **Evidence it works (test or measurement, with file path):** `tests/unit/test_metrics.py`. One test metric and one test span were accepted by the Grafana OTLP endpoint (exporter result SUCCESS; not saved as a run).
 - **Honest limitations:** Prometheus metric names in the dashboard are assumed from the OTLP naming convention and unverified in Grafana. Alert thresholds are untuned; the spend limit is assumed.
 
+---
+
+### Grafana dashboard applied, one alert seen firing, load screenshot (2026-12-01)
+- **What we did:** Applied the dashboard and five rules, ran the Qdrant chaos script, ran a retrieval load test against the local API and saved the rendered dashboard.
+- **Why (the problem it solves):** Committed alert files prove nothing until Grafana evaluates them on real metrics.
+- **Alternatives considered and why rejected:** A token with more rights for the provisioning API (the ruler API works with the Editor role). A load run with model calls (costs credits; not approved).
+- **Trade-offs / what it costs:** The apply script depends on the ruler API, which the Grafana UI uses.
+- **Evidence it works (test or measurement, with file path):** `runs/measurements/alert_chaos_20261201T180651Z` ("Qdrant unreachable" firing, active since 18:05:20Z; chaos started 18:03:09Z). `runs/load/20261201T180732Z_76ff7318_grafana` and `runs/measurements/dashboard_load_20261201T181446Z`.
+- **Honest limitations:** The chaos run was a closed local port, not an outage of Qdrant Cloud. It overlapped the first load step. Four alerts have not been seen firing; delivery of a notification was not checked. The answer, token and cost-per-answer panels had no data. The 10 USD daily spend limit is still an assumption.
