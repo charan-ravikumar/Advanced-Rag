@@ -1648,3 +1648,15 @@ after each task, using the template below. (The older free-form diary lives in
 - **Likely interview questions and strong answers:**
   - *"Does the full corpus fit the free tier?"* - "Yes, as measured: about 247 MB resident with all four collections, without quantization."
 - **Honest limitations:** No retrieval quality or latency was measured on the train+dev collections. Memory is one reading just after the upload. Token and neuron figures are estimates.
+
+---
+
+### A hosted copy for Streamlit Community Cloud, serving Qwen3 (2026-12-01)
+- **What we did:** `app/cloud_app.py` starts the API as a second process on the loopback address and runs the ordinary page (`app/bootstrap.py::ensure_hosted_api`). It serves `rag_dev200_recursive_qwen3` through the new `ADVRAG_SERVING` variable; the configured default stays MiniLM. Added `app/requirements.txt` (a subset of the lock, no PyTorch or Chroma), let the thread setting pass without PyTorch, made the About tab name the embedder in use, required both served collections in the keep-alive, and wrote `docs/deploy_streamlit.md`. **The app is not deployed yet:** the owner creates it and enters the secrets.
+- **Why (the problem it solves):** One free host that runs one script. With Cloudflare embedding the question, the host needs no model file and no PyTorch. The owner asked for Qwen3, **which overrides H13's decision to keep MiniLM.**
+- **Alternatives considered and why rejected:** MiniLM on the host (the owner chose Qwen3; it also needs PyTorch and a model download). Running the pipeline inside the Streamlit process (breaks the client and server split). Making Qwen3 the configured default (would change local runs and evaluation, which nobody asked for).
+- **Trade-offs / what it costs:** H13 did not show Qwen3 better on either primary metric, and its p95 total retrieval time was 1,552.5 ms against 765.6 ms for MiniLM (`runs/measurements/20261130T193041Z_16aa3d1e_dev_h13_latency`). Every question now also goes to Cloudflare. The reranker is unavailable. The API is private, so its readiness is not checked from outside.
+- **Evidence it works (test or measurement, with file path):** `tests/unit/test_cloud_app.py`. A local run in a fresh virtualenv holding only `app/requirements.txt`, with an empty model cache: the self-check passed and one example question asked in a headless browser returned an answer whose 3 quotes were all found (not saved as a run).
+- **Likely interview questions and strong answers:**
+  - *"Why serve the model that failed your test?"* - "For deployment weight: no model and no PyTorch on a small free host. The measured cost is written down, and the About tab says it."
+- **Honest limitations:** Not yet run on Streamlit's servers: install, memory limit and Snowflake network access there are untested. One question is not an evaluation; no generation quality was measured with Qwen3 retrieval.
