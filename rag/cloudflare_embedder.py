@@ -22,6 +22,7 @@ from typing import Any
 from rag.embedders import EmbeddingUnavailable
 from rag.rate_limit import QuotaExhausted
 from rag.tokens import estimate_token_count
+from rag_core import metrics
 
 ACCOUNT_VARIABLE, TOKEN_VARIABLE = "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_WORKERS_AI_TOKEN"
 BASE_URL = "https://api.cloudflare.com"
@@ -77,6 +78,7 @@ class CloudflareEmbedder:
             raise CloudflareError(f"{ACCOUNT_VARIABLE} is not a 32-character account id")
         return f"/client/v4/accounts/{account}/ai/run/{self.name}", {"Authorization": f"Bearer {token}"}
 
+    @metrics.dependency("cloudflare")
     def _post(self, body: dict, expected: int, *, query: bool = False) -> Any:
         import numpy as np
 

@@ -28,6 +28,7 @@ from urllib.parse import urlsplit
 
 from rag import sparse
 from rag.schemas_ingest import Chunk
+from rag_core import metrics
 
 URL_VARIABLE, KEY_VARIABLE = "QDRANT_CLUSTER_ENDPOINT", "QDRANT_API_KEY"
 DENSE, SPARSE = "dense", "bm25"
@@ -171,7 +172,7 @@ class QdrantStore:
         self._avglen: float | None = None
 
     def _call(self, fn: Callable[[], Any]) -> Any:
-        return call(fn, attempts=self.attempts, wait_s=self.retry_wait_s)
+        return metrics.dependency("qdrant")(call)(fn, attempts=self.attempts, wait_s=self.retry_wait_s)
 
     @property
     def name(self) -> str:

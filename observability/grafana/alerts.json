@@ -1,0 +1,287 @@
+{
+  "title": "advrag",
+  "folderUid": "advrag",
+  "interval": 60,
+  "rules": [
+    {
+      "uid": "advrag-high-p95",
+      "title": "High p95 answer latency",
+      "condition": "C",
+      "for": "5m",
+      "noDataState": "OK",
+      "execErrState": "Error",
+      "labels": {
+        "service": "advrag"
+      },
+      "annotations": {
+        "summary": "p95 of /v1/ask and /v1/answer above 15 s"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          },
+          "datasourceUid": "grafanacloud-prom",
+          "model": {
+            "refId": "A",
+            "expr": "histogram_quantile(0.95, sum by (le) (rate(advrag_http_duration_seconds_bucket{route=~\"/v1/(ask|answer)\"}[10m])))",
+            "instant": true,
+            "range": false
+          }
+        },
+        {
+          "refId": "C",
+          "relativeTimeRange": {
+            "from": 0,
+            "to": 0
+          },
+          "datasourceUid": "__expr__",
+          "model": {
+            "refId": "C",
+            "type": "threshold",
+            "expression": "A",
+            "conditions": [
+              {
+                "evaluator": {
+                  "type": "gt",
+                  "params": [
+                    15
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "ruleGroup": "advrag",
+      "folderUID": "advrag",
+      "orgID": 1
+    },
+    {
+      "uid": "advrag-error-ratio",
+      "title": "High error ratio",
+      "condition": "C",
+      "for": "5m",
+      "noDataState": "OK",
+      "execErrState": "Error",
+      "labels": {
+        "service": "advrag"
+      },
+      "annotations": {
+        "summary": "More than 5% of answers degraded or incomplete"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          },
+          "datasourceUid": "grafanacloud-prom",
+          "model": {
+            "refId": "A",
+            "expr": "(sum(increase(advrag_answers_total{outcome=~\"error|partial\"}[10m])) or vector(0)) / sum(increase(advrag_answers_total[10m]))",
+            "instant": true,
+            "range": false
+          }
+        },
+        {
+          "refId": "C",
+          "relativeTimeRange": {
+            "from": 0,
+            "to": 0
+          },
+          "datasourceUid": "__expr__",
+          "model": {
+            "refId": "C",
+            "type": "threshold",
+            "expression": "A",
+            "conditions": [
+              {
+                "evaluator": {
+                  "type": "gt",
+                  "params": [
+                    0.05
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "ruleGroup": "advrag",
+      "folderUID": "advrag",
+      "orgID": 1
+    },
+    {
+      "uid": "advrag-provider-errors",
+      "title": "Model provider errors",
+      "condition": "C",
+      "for": "0s",
+      "noDataState": "OK",
+      "execErrState": "Error",
+      "labels": {
+        "service": "advrag"
+      },
+      "annotations": {
+        "summary": "More than 2 failed model attempts in 10 minutes"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          },
+          "datasourceUid": "grafanacloud-prom",
+          "model": {
+            "refId": "A",
+            "expr": "sum(increase(advrag_provider_errors_total[10m]))",
+            "instant": true,
+            "range": false
+          }
+        },
+        {
+          "refId": "C",
+          "relativeTimeRange": {
+            "from": 0,
+            "to": 0
+          },
+          "datasourceUid": "__expr__",
+          "model": {
+            "refId": "C",
+            "type": "threshold",
+            "expression": "A",
+            "conditions": [
+              {
+                "evaluator": {
+                  "type": "gt",
+                  "params": [
+                    2
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "ruleGroup": "advrag",
+      "folderUID": "advrag",
+      "orgID": 1
+    },
+    {
+      "uid": "advrag-qdrant-unreachable",
+      "title": "Qdrant unreachable",
+      "condition": "C",
+      "for": "1m",
+      "noDataState": "OK",
+      "execErrState": "Error",
+      "labels": {
+        "service": "advrag"
+      },
+      "annotations": {
+        "summary": "Qdrant calls are failing and none succeeded in 5 minutes"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          },
+          "datasourceUid": "grafanacloud-prom",
+          "model": {
+            "refId": "A",
+            "expr": "(sum(increase(advrag_dependency_errors_total{dependency=\"qdrant\"}[5m])) > 0) unless (sum(increase(advrag_dependency_duration_seconds_count{dependency=\"qdrant\",outcome=\"ok\"}[5m])) > 0)",
+            "instant": true,
+            "range": false
+          }
+        },
+        {
+          "refId": "C",
+          "relativeTimeRange": {
+            "from": 0,
+            "to": 0
+          },
+          "datasourceUid": "__expr__",
+          "model": {
+            "refId": "C",
+            "type": "threshold",
+            "expression": "A",
+            "conditions": [
+              {
+                "evaluator": {
+                  "type": "gt",
+                  "params": [
+                    0
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "ruleGroup": "advrag",
+      "folderUID": "advrag",
+      "orgID": 1
+    },
+    {
+      "uid": "advrag-daily-spend",
+      "title": "Daily model spend near the credit limit",
+      "condition": "C",
+      "for": "0s",
+      "noDataState": "OK",
+      "execErrState": "Error",
+      "labels": {
+        "service": "advrag"
+      },
+      "annotations": {
+        "summary": "Estimated model spend above 8 USD in 24 hours (80% of an assumed 10 USD daily limit)"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "relativeTimeRange": {
+            "from": 86400,
+            "to": 0
+          },
+          "datasourceUid": "grafanacloud-prom",
+          "model": {
+            "refId": "A",
+            "expr": "sum(increase(advrag_cost_usd_total[24h]))",
+            "instant": true,
+            "range": false
+          }
+        },
+        {
+          "refId": "C",
+          "relativeTimeRange": {
+            "from": 0,
+            "to": 0
+          },
+          "datasourceUid": "__expr__",
+          "model": {
+            "refId": "C",
+            "type": "threshold",
+            "expression": "A",
+            "conditions": [
+              {
+                "evaluator": {
+                  "type": "gt",
+                  "params": [
+                    8
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "ruleGroup": "advrag",
+      "folderUID": "advrag",
+      "orgID": 1
+    }
+  ]
+}

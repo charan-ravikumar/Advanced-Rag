@@ -12,9 +12,10 @@ two vocabularies:
   compares them with the installed SDK, so a rename there fails here.
 
 Where spans go (``tracing.exporters``): ``langfuse`` (OTLP/HTTP to ``<LANGFUSE_BASE_URL>/api/public/otel/v1/traces`` with Basic auth; built in
-``rag_core.langfuse_client``, the only module that reads the Langfuse keys) and ``otlp`` (a plain ``OTLPSpanExporter()``: the OpenTelemetry SDK
-reads the standard ``OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`` / ``OTEL_EXPORTER_OTLP_ENDPOINT`` / ``..._HEADERS`` variables itself). Both receive
-the same attributes, after ``tracing.Capture`` (masked by default) has decided what may leave the process.
+``rag_core.langfuse_client``, the only module that reads the Langfuse keys) and ``otlp`` (an ``OTLPSpanExporter()`` that first removes every text attribute, see
+``without_text``; the OpenTelemetry SDK
+reads the standard ``OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`` / ``OTEL_EXPORTER_OTLP_ENDPOINT`` / ``..._HEADERS`` variables itself). Both come
+after ``tracing.Capture`` (masked by default) has decided what may leave the process.
 
 Design rules (unchanged from the SDK tracer): explicit parent context for every child, never the ambient "current span" (the pipeline is a
 generator that yields between spans, so a context-local current span would leak across requests); the tracer owns a PRIVATE
@@ -260,8 +261,41 @@ class OtelTracer:
             self.stats.bump("flush_timeouts")
 
 
-def otlp_exporter() -> Any:
-    """A plain OTLP/HTTP exporter configured by the standard OTEL_EXPORTER_OTLP_* variables (read by the SDK, not by this code)."""
-    from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+# Attributes that can hold text (questions, passages, answers, metadata, messages) or identify a session: never sent to the generic backend.
+_TEXT_ATTRIBUTES = (LF_INPUT, LF_OUTPUT, LF_METADATA, LF_STATUS_MESSAGE, LF_SESSION_ID)
 
-    return OTLPSpanExporter()
+
+def without_text(span: Any) -> Any:
+    """A copy of a finished span with only names, timings, models, usage and cost: no text attribute, status description or span event."""
+    from opentelemetry.sdk.trace import ReadableSpan
+    from opentelemetry.trace import Status
+
+    kept = {k: v for k, v in (span.attributes or {}).items() if not k.startswith(_TEXT_ATTRIBUTES)}
+    return ReadableSpan(name=span.name, context=span.context, parent=span.parent, resource=span.resource, attributes=kept, kind=span.kind,
+                        status=Status(span.status.status_code), start_time=span.start_time, end_time=span.end_time,
+                        instrumentation_scope=span.instrumentation_scope)
+
+
+def otlp_exporter(inner: Any = None) -> Any:
+    """An OTLP/HTTP exporter configured by the standard OTEL_EXPORTER_OTLP_* variables (read by the SDK, not by this code), behind
+    ``without_text``. ``inner`` replaces the OTLP exporter (tests)."""
+    from opentelemetry.sdk.trace.export import SpanExporter
+
+    if inner is None:
+        from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+
+        inner = OTLPSpanExporter()
+
+    class TextFreeExporter(SpanExporter):
+        wrapped = inner
+
+        def export(self, spans):
+            return inner.export([without_text(s) for s in spans])
+
+        def shutdown(self) -> None:
+            inner.shutdown()
+
+        def force_flush(self, timeout_millis: int = 30000) -> bool:
+            return inner.force_flush(timeout_millis)
+
+    return TextFreeExporter()
