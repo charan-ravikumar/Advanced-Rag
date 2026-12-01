@@ -14,11 +14,14 @@ copied from the stack's OpenTelemetry setup page. To create dashboards and alert
 ## Free plan limits
 Read from https://grafana.com/pricing/ on 2026-12-01: 10,000 active metric series, 50 GB of traces and 50 GB of logs a month, 14 days
 retention, 3 monthly active users. The page did not state an alert-rule limit or what happens above a limit. The series this app creates have
-not been counted in Grafana yet.
+not been followed over time: check the stack's cardinality page.
 
 ## Dashboard and alerts
     python scripts/grafana_apply.py apply
     python scripts/grafana_apply.py status
+`apply` uses the ruler API, which an Editor may write. Right after the folder is first created, Grafana can answer 403 until the new
+permissions take effect: wait a minute and run it again.
+
 Files: `observability/grafana/dashboard.json`, `alerts.json` (data source `grafanacloud-prom`). Edit the files and apply again; edits made in the
 UI are overwritten. Notifications go to the stack's default notification policy: check its contact point.
 
@@ -38,4 +41,11 @@ or failed calls and warehouse compute, so billed spend is higher; keep Snowflake
     python scripts/grafana_apply.py status          # expect "firing  Qdrant unreachable"
 
 ## Load run for the dashboard screenshot
-Start the API, then `scripts/load_test.py` (see its help), and screenshot the "Advanced RAG" dashboard over that time range.
+Start the API, then `scripts/load_test.py` (see its help; retrieval only, no model call), and screenshot the "Advanced RAG" dashboard over that
+time range (`/render/d/advrag-overview` with the token returns a PNG). Let a chaos run finish first: successful Qdrant calls resolve its alert.
+
+## Seen working (2026-12-01)
+- `runs/measurements/alert_chaos_20261201T180651Z`: "Qdrant unreachable" firing during a chaos run.
+- `runs/measurements/dashboard_load_20261201T181446Z/dashboard.png`: the dashboard over a load run (`runs/load/20261201T180732Z_76ff7318_grafana`).
+
+The other four alerts have not been seen firing. A route `other` is any request to a path the API does not have.

@@ -11,7 +11,7 @@ import pytest
 from rag_core import metrics
 from rag_core.gateway import AttemptRecord
 from rag_core.schemas import AnswerResult, ErrorInfo, Latency, Usage
-from scripts.grafana_apply import FILES, check_url
+from scripts.grafana_apply import FILES, check_url, ruler_group
 
 PRICES = {"m": {"input": 2.0, "output": 10.0}}
 
@@ -124,3 +124,11 @@ def test_the_dashboard_and_alerts_use_only_metrics_the_code_records():
 def test_the_grafana_token_only_goes_to_a_grafana_cloud_host(url):
     with pytest.raises(SystemExit):
         check_url(url)
+
+
+def test_the_ruler_form_keeps_the_uid_of_an_existing_rule_and_sends_none_for_a_new_one():
+    group = json.loads((FILES / "alerts.json").read_text(encoding="utf-8"))
+    out = ruler_group(group, {"Qdrant unreachable": "abc"})
+    alerts = [r["grafana_alert"] for r in out["rules"]]
+    assert out["interval"] == "60s" and [a.get("uid") for a in alerts] == [None, None, None, "abc", None]
+    assert all(a["data"] and a["condition"] == "C" for a in alerts)

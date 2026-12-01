@@ -1,0 +1,12 @@
+{
+  "created_utc": "2026-12-01T18:14:46.141424+00:00",
+  "code_fingerprint": "76ff73180540a74bcb1c8e5f31aa8587d40baede23de0501653a3019d0a45f35",
+  "dashboard": "observability/grafana/dashboard.json",
+  "window_utc": [
+    "2026-12-01T18:00Z",
+    "2026-12-01T18:16Z"
+  ],
+  "load_run": "runs/load/20261201T180732Z_76ff7318_grafana",
+  "overlap": "the chaos run (runs/measurements/alert_chaos_20261201T180651Z) ran until 18:10:10Z, into the first load step",
+  "cropped": "the top bar (data source name) is cut off; no model call was made, so the answer, token and cost-per-answer panels are empty"
+}

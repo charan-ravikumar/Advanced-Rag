@@ -1,0 +1,58 @@
+{
+  "slo_ms": 1500.0,
+  "max_failed_fraction": 0.01,
+  "sustained_qps": 10.0,
+  "steps": [
+    {
+      "offered_qps": 2.0,
+      "duration_s": 90.0,
+      "sent": 180,
+      "ok": 180,
+      "failed_fraction": 0.0,
+      "status": {
+        "200": 180
+      },
+      "ok_qps": 2.0,
+      "p50_ms": 315.17587500002264,
+      "p95_ms": 870.1027499996599,
+      "p99_ms": 1543.1302909996703,
+      "rejected_p95_ms": null,
+      "generator_lag_p95_ms": 1.4134999996713304,
+      "passed": true
+    },
+    {
+      "offered_qps": 5.0,
+      "duration_s": 90.0,
+      "sent": 450,
+      "ok": 450,
+      "failed_fraction": 0.0,
+      "status": {
+        "200": 450
+      },
+      "ok_qps": 5.0,
+      "p50_ms": 278.79983299999367,
+      "p95_ms": 774.4947920000413,
+      "p99_ms": 886.7589999999836,
+      "rejected_p95_ms": null,
+      "generator_lag_p95_ms": 1.4492919999611331,
+      "passed": true
+    },
+    {
+      "offered_qps": 10.0,
+      "duration_s": 90.0,
+      "sent": 900,
+      "ok": 900,
+      "failed_fraction": 0.0,
+      "status": {
+        "200": 900
+      },
+      "ok_qps": 10.0,
+      "p50_ms": 275.8934999997109,
+      "p95_ms": 798.7886669998261,
+      "p99_ms": 1337.4722499997915,
+      "rejected_p95_ms": null,
+      "generator_lag_p95_ms": 1.434499999959371,
+      "passed": true
+    }
+  ]
+}
