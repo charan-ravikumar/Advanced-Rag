@@ -630,7 +630,7 @@ def test_the_system_check_panel_lists_every_check_with_a_status_icon_and_no_key_
 
 # ---- import rules ----------------------------------------------------------------------------------------------------------------------------
 
-APP_MODULES = ["guards", "artifacts", "bootstrap", "ui_chat", "ui_observability", "ui_evaluation", "ui_about", "streamlit_app"]
+APP_MODULES = ["guards", "artifacts", "bootstrap", "ui_chat", "ui_observability", "ui_evaluation", "ui_about", "streamlit_app", "cloud_app"]
 FORBIDDEN = {"openai", "groq", "google", "langfuse", "httpx", "requests", "chromadb", "torch", "sentence_transformers", "ragas", "instructor", "anthropic", "dotenv", "tiktoken"}
 
 

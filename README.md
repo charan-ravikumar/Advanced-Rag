@@ -221,6 +221,8 @@ The comparison of the two stores is pre-registered in [eval/PREREGISTRATION_h7.m
 | [docs/](docs) | the claims log and working notes |
 | [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) | decision log: why each choice was made and what it costs |
 
+A hosted copy can run on Streamlit Community Cloud from `app/cloud_app.py`; it embeds questions with Qwen3 on Cloudflare (not the configured MiniLM): see [docs/deploy_streamlit.md](docs/deploy_streamlit.md).
+
 ## Limitations
 
 - **Generation is not validated.** It has been measured on the development split only, with an LLM judge that has not been compared with human labels. Repeating a run does not reproduce the answers exactly.

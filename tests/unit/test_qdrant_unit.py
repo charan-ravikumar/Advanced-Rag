@@ -235,7 +235,8 @@ def test_the_workflow_runs_every_two_days_and_requires_the_configured_collection
     workflow = yaml.safe_load(text)
     on = workflow.get("on") or workflow[True]  # YAML 1.1 reads the key "on" as true
     assert on["schedule"][0]["cron"].split()[2] == "*/2" and "workflow_dispatch" in on
-    assert f"--require {cfg.store.qdrant.collections.dev200_minilm}" in text
+    for served in (cfg.store.qdrant.collections.dev200_minilm, cfg.store.qdrant.collections.dev200_qwen3):
+        assert f"--require {served}" in text
     for secret in ("QDRANT_CLUSTER_ENDPOINT", "QDRANT_API_KEY", "DEMO_URL"):
         assert "secrets." + secret in text
 
