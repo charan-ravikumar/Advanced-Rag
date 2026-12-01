@@ -71,7 +71,7 @@ class RetrievalResult:
 
 class Retriever:
     def __init__(self, store, embedder, lexical, reranker: Callable[[str, list[str]], Sequence[float]] | None = None, cfg=None,
-                 executors: RetrievalExecutors | None = None):
+                 executors: RetrievalExecutors | None = None, rerank_gate: Callable[[list[float], float], bool] | None = None):
         """``executors``: run the legs concurrently. ``lexical`` and ``store`` must then be safe to call from several threads
         (``rag.lexical.PooledFtsIndex``); a plain ``SqliteFtsIndex`` is one connection and is not."""
         self.executors = executors
@@ -79,6 +79,7 @@ class Retriever:
         self.embedder = embedder
         self.lexical = lexical
         self.reranker = reranker
+        self.rerank_gate = rerank_gate  # None: rerank=True always reranks; otherwise gate(fused scores, elapsed ms) decides
         self.cfg = cfg
         p = getattr(cfg, "pipeline", None)
         self._defaults = {
@@ -256,7 +257,8 @@ class Retriever:
 
         # ---- optional rerank ----------------------------------------------------------------
         rerank_scores: dict[str, float] = {}
-        if rerank and fused:
+        if rerank and fused and (self.rerank_gate is None
+                                 or self.rerank_gate([s for _, s in fused], (time.perf_counter() - t_total) * 1000)):
             texts = [known[cid][0] for cid, _ in fused]
             reranker = self.reranker
             assert reranker is not None  # checked above
