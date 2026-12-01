@@ -1,0 +1,68 @@
+{
+  "created_utc": "2026-12-01T06:35:37.750934+00:00",
+  "code_fingerprint": "840b9837d256f73f0bb97c7cd590cdbb3b4d637da200b9c13b8e4af958556b24",
+  "split": "dev",
+  "label": "qdrant_final",
+  "note": "Qdrant Cloud dev200_minilm; API native (no Docker) on Apple M1, load generator on the same machine, home network to the cloud cluster; serving_db_workers 16, embed_workers 4, queue limit 16, serving timeout 5 s x 2 attempts; query-embedding cache on, server restarted for each run; records error codes; repeat 1 of 2",
+  "endpoint": "/v1/retrieve",
+  "method": "open loop, latency from the scheduled send time; a new X-Session-Id per request",
+  "rates": [
+    5.0,
+    10.0,
+    20.0,
+    30.0,
+    40.0
+  ],
+  "duration_s": 30.0,
+  "warmup_s": 10.0,
+  "warmup_rate": 5.0,
+  "timeout_s": 30.0,
+  "slo_ms": 1000.0,
+  "drain_ms": 600.0,
+  "max_failed_fraction": 0.01,
+  "max_generator_lag_ms": 20.0,
+  "seed": 0,
+  "n_questions": 174,
+  "golden_set_sha256": "31ff6c7a656378042364fea140ee8f4012f2c71cf510cd9878680855d14bd715",
+  "server": {
+    "version_info": {
+      "chunk_count": 7255,
+      "index_version": "7255:4eef450f0b2c74fc",
+      "ingest_signature": "4eef450f0b2c74fc",
+      "manifest": null,
+      "manifest_sha256": null,
+      "embedder": {
+        "name": "sentence-transformers/all-MiniLM-L6-v2",
+        "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+      },
+      "reranker": {
+        "name": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+        "revision": "233902d25c440f23af6f7d6e94d2946bac0bee0a",
+        "cached": false
+      },
+      "prompt_version": "2026-11-27.1",
+      "prompt_mode": "langfuse",
+      "generator": {
+        "model": "claude-sonnet-5-5",
+        "reasoning_effort": null
+      },
+      "retrieval": {
+        "mode": "hybrid",
+        "fusion": "rrf",
+        "rrf_k": 60,
+        "vector_weight": 1.0,
+        "lexical_weight": 0.7,
+        "top_k": 5
+      }
+    },
+    "reranker_available": false
+  },
+  "hardware": {
+    "machine": "arm64",
+    "system": "Darwin",
+    "cpus": 8,
+    "python": "3.13.5",
+    "note": "load generator and server on the same machine"
+  },
+  "complete": true
+}
