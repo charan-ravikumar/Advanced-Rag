@@ -56,7 +56,11 @@ store:
     ts_rank_normalization: 1      # ts_rank_cd normalisation flag: 1 = divide by 1 + log(document length)
   qdrant:                         # db/qdrant.py (Qdrant Cloud, free tier). URL and key ONLY from QDRANT_CLUSTER_ENDPOINT and QDRANT_API_KEY
     upsert_batch_size: 128
-    timeout_s: 60
+    timeout_s: 60                 # builds and evaluation runs: 4 attempts, waiting 2, 4, 8 s
+    serving_timeout_s: 5          # the app's searches (db/serving.py), so that an outage cannot hold the database workers for minutes
+    serving_attempts: 2
+    serving_retry_wait_s: 0.5
+    serving_db_workers: 16        # replaces app.db_workers when the app serves Qdrant: a worker waits on the network (runs/load/*qdrant*)
     hnsw_m: 16                    # the three HNSW settings equal Chroma's defaults, so a comparison changes the store, not the graph settings
     hnsw_ef_construction: 100
     hnsw_ef_search: 100           # raised to k for deeper searches

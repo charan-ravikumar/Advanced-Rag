@@ -1,0 +1,95 @@
+{
+  "slo_ms": 1000.0,
+  "max_failed_fraction": 0.01,
+  "sustained_qps": 10.0,
+  "steps": [
+    {
+      "offered_qps": 5.0,
+      "duration_s": 30.0,
+      "sent": 150,
+      "ok": 150,
+      "failed_fraction": 0.0,
+      "status": {
+        "200": 150
+      },
+      "ok_qps": 5.0,
+      "p50_ms": 284.9465003237128,
+      "p95_ms": 754.058875143528,
+      "p99_ms": 836.6585420444608,
+      "rejected_p95_ms": null,
+      "generator_lag_p95_ms": 1.438249833881855,
+      "passed": true
+    },
+    {
+      "offered_qps": 10.0,
+      "duration_s": 30.0,
+      "sent": 300,
+      "ok": 300,
+      "failed_fraction": 0.0,
+      "status": {
+        "200": 300
+      },
+      "ok_qps": 10.0,
+      "p50_ms": 273.9252499304712,
+      "p95_ms": 769.8245840147138,
+      "p99_ms": 875.0503747723997,
+      "rejected_p95_ms": null,
+      "generator_lag_p95_ms": 1.4118747785687447,
+      "passed": true
+    },
+    {
+      "offered_qps": 20.0,
+      "duration_s": 30.0,
+      "sent": 600,
+      "ok": 550,
+      "failed_fraction": 0.08333333333333333,
+      "status": {
+        "200": 550,
+        "503": 50
+      },
+      "ok_qps": 18.333333333333332,
+      "p50_ms": 272.22166676074266,
+      "p95_ms": 1241.750500164926,
+      "p99_ms": 3032.0024588145316,
+      "rejected_p95_ms": 128.03649995476007,
+      "generator_lag_p95_ms": 1.4024586416780949,
+      "passed": false
+    },
+    {
+      "offered_qps": 30.0,
+      "duration_s": 30.0,
+      "sent": 900,
+      "ok": 382,
+      "failed_fraction": 0.5755555555555556,
+      "status": {
+        "200": 382,
+        "503": 518
+      },
+      "ok_qps": 12.733333333333333,
+      "p50_ms": 782.3702916502953,
+      "p95_ms": 5136.018208693713,
+      "p99_ms": 7578.467500396073,
+      "rejected_p95_ms": 960.7921247370541,
+      "generator_lag_p95_ms": 2.2689998149871826,
+      "passed": false
+    },
+    {
+      "offered_qps": 40.0,
+      "duration_s": 30.0,
+      "sent": 1200,
+      "ok": 473,
+      "failed_fraction": 0.6058333333333333,
+      "status": {
+        "200": 473,
+        "503": 727
+      },
+      "ok_qps": 15.766666666666667,
+      "p50_ms": 818.5521671548486,
+      "p95_ms": 1868.395458906889,
+      "p99_ms": 7222.205249592662,
+      "rejected_p95_ms": 11.309167370200157,
+      "generator_lag_p95_ms": 2.279791980981827,
+      "passed": false
+    }
+  ]
+}

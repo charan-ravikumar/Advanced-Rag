@@ -501,6 +501,9 @@ def test_the_qdrant_backend_needs_no_local_index_and_caches_query_vectors(tmp_pa
     assert {"Qdrant settings present", "Chunk count equals the verified build", "Collection holds this embedder's vectors"} <= names
     assert res.version_info["index_dir"].startswith("qdrant:") and res.version_info["manifest"] is None and res.version_info["index_version"].startswith("8:")
     assert not any("secret-key-value" in c.detail for c in res.selfcheck.checks)
+    from config import cfg
+
+    assert res.executors.workers["db"] == cfg.store.qdrant.serving_db_workers  # the Chroma store keeps app.db_workers
 
 
 @pytest.mark.parametrize("env,fac,expect", [

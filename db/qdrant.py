@@ -80,9 +80,9 @@ def build_qdrant_client(url: str | None = None, api_key: str | None = None, *, t
     return QdrantClient(url=url, api_key=api_key, timeout=timeout, check_compatibility=False)
 
 
-def call(fn: Callable[[], Any], *, attempts: int = 4, sleep: Callable[[float], None] = time.sleep) -> Any:
-    """``fn()``, retried on transport failures, 429 and 5xx (every operation of this module is idempotent). Errors are re-raised as
-    ``QdrantStoreError`` without the server address."""
+def call(fn: Callable[[], Any], *, attempts: int = 4, wait_s: float | None = None, sleep: Callable[[float], None] = time.sleep) -> Any:
+    """``fn()``, retried on transport failures, 429 and 5xx (every operation of this module is idempotent). The wait before a retry is
+    ``wait_s``, or 2, 4, 8 ... seconds without it. Errors are re-raised as ``QdrantStoreError`` without the server address."""
     from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
 
     for attempt in range(1, attempts + 1):
@@ -95,7 +95,7 @@ def call(fn: Callable[[], Any], *, attempts: int = 4, sleep: Callable[[float], N
             reason, retry = f"HTTP {status}: {bytes(exc.content or b'')[:200].decode('utf-8', 'replace')}", status == 429 or (status or 0) >= 500
         if not retry or attempt == attempts:
             raise QdrantStoreError(f"Qdrant request failed ({reason})") from None
-        sleep(2.0**attempt)
+        sleep(2.0**attempt if wait_s is None else wait_s)
     raise AssertionError("unreachable")
 
 
@@ -162,17 +162,23 @@ def _chunk(payload: dict) -> Chunk:
 class QdrantStore:
     """VectorStore over one Qdrant collection (made by ``ensure_collection``)."""
 
-    def __init__(self, client, collection: str, *, batch_size: int = 128, ef_search: int = 100, embed_model: str | None = None):
-        """``embed_model`` names the model of the vectors this store writes; it is stored on every point."""
+    def __init__(self, client, collection: str, *, batch_size: int = 128, ef_search: int = 100, embed_model: str | None = None,
+                 attempts: int = 4, retry_wait_s: float | None = None):
+        """``embed_model`` names the model of the vectors this store writes; it is stored on every point. ``attempts`` and
+        ``retry_wait_s`` are those of ``call`` for every request of this store and its lexical index (the defaults suit a build)."""
+        self.attempts, self.retry_wait_s = attempts, retry_wait_s
         self.client, self._name, self._batch, self.ef_search, self.embed_model = client, collection, batch_size, ef_search, embed_model
         self._avglen: float | None = None
+
+    def _call(self, fn: Callable[[], Any]) -> Any:
+        return call(fn, attempts=self.attempts, wait_s=self.retry_wait_s)
 
     @property
     def name(self) -> str:
         return self._name
 
     def info(self):
-        return call(lambda: self.client.get_collection(self._name))
+        return self._call(lambda: self.client.get_collection(self._name))
 
     def _metadata(self) -> dict:
         return dict(self.info().config.metadata or {})
@@ -191,7 +197,7 @@ class QdrantStore:
 
     def _set_metadata(self, values: dict) -> None:
         metadata = self._metadata() | values
-        call(lambda: self.client.update_collection(self._name, metadata=metadata))
+        self._call(lambda: self.client.update_collection(self._name, metadata=metadata))
 
     def get_embed_model(self) -> str | None:
         return self._metadata().get(MODEL_KEY)
@@ -218,7 +224,7 @@ class QdrantStore:
             raise QdrantStoreError(f"collection {self._name!r} holds vectors of {current!r}, not {model!r}")
         missing = models.Filter(must=[models.IsEmptyCondition(is_empty=models.PayloadField(key=MODEL_KEY))])
         if self.count_where(missing):
-            call(lambda: self.client.set_payload(self._name, payload={MODEL_KEY: model}, points=models.FilterSelector(filter=missing), wait=True))
+            self._call(lambda: self.client.set_payload(self._name, payload={MODEL_KEY: model}, points=models.FilterSelector(filter=missing), wait=True))
         if self.count_embed_model(model) != self.count():
             raise QdrantStoreError(f"collection {self._name!r} holds points of another embedding model")
         self._set_metadata({MODEL_KEY: model})
@@ -237,7 +243,7 @@ class QdrantStore:
                                          vector={DENSE: [float(x) for x in e], SPARSE: models.SparseVector(indices=ids, values=values)},
                                          payload=c.to_metadata() | {"text": c.text} | ({} if self.embed_model is None else {MODEL_KEY: self.embed_model}))
                       for c, e, (ids, values) in zip(part, embeddings[i : i + self._batch], terms, strict=True)]
-            call(lambda points=points: self.client.upsert(self._name, points=points, wait=True))
+            self._call(lambda points=points: self.client.upsert(self._name, points=points, wait=True))
 
     def delete_by_doc(self, doc_id: str) -> int:
         from qdrant_client import models
@@ -245,7 +251,7 @@ class QdrantStore:
         selector = to_filter({"doc_id": doc_id})
         n = self.count_where(selector)
         if n:
-            call(lambda: self.client.delete(self._name, points_selector=models.FilterSelector(filter=selector), wait=True))
+            self._call(lambda: self.client.delete(self._name, points_selector=models.FilterSelector(filter=selector), wait=True))
         return n
 
     # -- reads -----------------------------------------------------------------------------
@@ -253,7 +259,7 @@ class QdrantStore:
                batch_size: int = 256) -> Iterator[Any]:
         offset = None
         while True:
-            points, offset = call(lambda offset=offset: self.client.scroll(
+            points, offset = self._call(lambda offset=offset: self.client.scroll(
                 self._name, scroll_filter=scroll_filter, limit=batch_size, offset=offset,
                 with_payload=fields if isinstance(fields, bool) else list(fields),
                 with_vectors=vectors if isinstance(vectors, bool) else list(vectors)))
@@ -262,7 +268,7 @@ class QdrantStore:
                 return
 
     def count_where(self, count_filter=None) -> int:
-        return call(lambda: self.client.count(self._name, count_filter=count_filter, exact=True)).count
+        return self._call(lambda: self.client.count(self._name, count_filter=count_filter, exact=True)).count
 
     def count(self) -> int:
         return self.count_where()
@@ -270,7 +276,7 @@ class QdrantStore:
     def query(self, embedding: Sequence[float], k: int, where: dict | None = None) -> list[dict[str, Any]]:
         from qdrant_client import models
 
-        reply = call(lambda: self.client.query_points(
+        reply = self._call(lambda: self.client.query_points(
             self._name, query=[float(x) for x in embedding], using=DENSE, query_filter=to_filter(where), limit=k, with_payload=True,
             search_params=models.SearchParams(hnsw_ef=max(self.ef_search, k))))
         out = []
@@ -309,7 +315,7 @@ class QdrantStore:
         ids = list(ids)
         for i in range(0, len(ids), self._batch):
             part = [point_id(c) for c in ids[i : i + self._batch]]
-            yield from call(lambda part=part: self.client.retrieve(
+            yield from self._call(lambda part=part: self.client.retrieve(
                 self._name, ids=part, with_payload=True, with_vectors=[DENSE] if vectors else False))
 
     def get_chunks(self, ids: Sequence[str]) -> list[Chunk]:
@@ -352,7 +358,7 @@ class QdrantLexicalIndex:
             terms = sparse.document_vectors([c.text for c in part], self.store.avglen)
             points = [models.PointVectors(id=point_id(c.chunk_id), vector={SPARSE: models.SparseVector(indices=ids, values=values)})
                       for c, (ids, values) in zip(part, terms, strict=True)]
-            call(lambda points=points: self.store.client.update_vectors(self.store.name, points=points, wait=True))
+            self.store._call(lambda points=points: self.store.client.update_vectors(self.store.name, points=points, wait=True))
 
     def delete_by_doc(self, doc_id: str) -> int:
         from qdrant_client import models
@@ -360,7 +366,7 @@ class QdrantLexicalIndex:
         selector = self._filter([doc_id])
         n = self.store.count_where(selector)
         if n:
-            call(lambda: self.store.client.delete_vectors(self.store.name, vectors=[SPARSE], points=models.FilterSelector(filter=selector),
+            self.store._call(lambda: self.store.client.delete_vectors(self.store.name, vectors=[SPARSE], points=models.FilterSelector(filter=selector),
                                                           wait=True))
         return n
 
@@ -372,7 +378,7 @@ class QdrantLexicalIndex:
         if not ids or k <= 0 or (doc_ids is not None and not doc_ids):
             return []
         where = None if doc_ids is None else to_filter({"doc_id": {"$in": list(dict.fromkeys(doc_ids))}})
-        reply = call(lambda: self.store.client.query_points(
+        reply = self.store._call(lambda: self.store.client.query_points(
             self.store.name, query=models.SparseVector(indices=ids, values=values), using=SPARSE, query_filter=where, limit=k + TIE_MARGIN,
             with_payload=["chunk_id"]))
         hits = sorted(((p.payload["chunk_id"], float(p.score)) for p in reply.points if p.score > 0), key=lambda h: (-h[1], h[0]))
