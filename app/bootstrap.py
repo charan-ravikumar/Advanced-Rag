@@ -19,10 +19,13 @@ reranking run in bounded worker pools (``rag.concurrency``; sizes in ``config.ya
 
 from __future__ import annotations
 
+import atexit
 import hashlib
 import json
 import os
 import sqlite3
+import subprocess
+import sys
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -74,6 +77,80 @@ def prepare_environment() -> list[str]:
 def make_gate(settings: AppConfig, env: Mapping | None = None) -> AccessGate:
     env = os.environ if env is None else env
     return AccessGate(env.get("APP_ACCESS_CODE"), max_attempts=settings.access_code_attempts, lockout_s=settings.access_code_lockout_seconds)
+
+
+# ---- one-process hosting (app/cloud_app.py) ----------------------------------------------------------------------------------------
+
+SERVER_SECRET_NAMES = ("SNOWFLAKE_WAREHOUSE", "QDRANT_CLUSTER_ENDPOINT", "QDRANT_API_KEY", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_WORKERS_AI_TOKEN")
+# A hosted copy serves the Qwen3 collection (the owner's choice of 2026-12-01 although H13 did not pass): no model file and no PyTorch needed.
+HOSTED_DEFAULTS = {"ADVRAG_STORE": "qdrant", "ADVRAG_SERVING": "dev200_qwen3"}
+HOSTED_API_PORT = 8000
+
+
+def hosted_api_environment(env: Mapping) -> dict:
+    """The environment of the API process: ``env``, with ``HOSTED_DEFAULTS`` where a variable is unset or empty."""
+    return dict(env) | {k: env.get(k) or v for k, v in HOSTED_DEFAULTS.items()}
+
+
+def _api_answers(url: str) -> bool:
+    from api.client import ApiClient, ApiError, ApiUnavailable
+
+    try:
+        ApiClient(url, token=os.environ.get("ADVRAG_API_TOKEN"), timeout_s=2.0).ready()
+    except (ApiError, ApiUnavailable):
+        return False
+    return True
+
+
+def start_api_process(env: Mapping, *, popen: Callable = subprocess.Popen, answers: Callable[[str], bool] = _api_answers,
+                      sleep: Callable[[float], None] = time.sleep, timeout_s: float = 180.0) -> Any:
+    """Start the API on the loopback address of this machine and wait until it answers. None when nothing was started: ``ADVRAG_API_URL`` names
+    an API elsewhere, or one already answers here. A process that ends or stays silent raises ``RuntimeError``; its output is in the host's log."""
+    if (env.get("ADVRAG_API_URL") or "").strip():
+        return None
+    if answers(DEFAULT_API_URL):
+        return None
+    command = [sys.executable, "-m", "uvicorn", "api.main:app", "--host", "127.0.0.1", "--port", str(HOSTED_API_PORT)]
+    process = popen(command, cwd=str(ROOT), env=hosted_api_environment(env))
+    waited = 0.0
+    while waited < timeout_s:
+        if process.poll() is not None:
+            raise RuntimeError(f"the answer API stopped while starting (exit code {process.returncode})")
+        if answers(DEFAULT_API_URL):
+            return process
+        sleep(1.0)
+        waited += 1.0
+    process.terminate()
+    raise RuntimeError(f"the answer API did not answer within {timeout_s:.0f} s")
+
+
+def ensure_hosted_api() -> str | None:
+    """One API process per Streamlit process, started again if it ended. Returns what went wrong, else None; never raises."""
+    import streamlit as st
+
+    prepare_environment()
+    try:
+        secrets = st.secrets
+    except Exception:  # noqa: BLE001
+        secrets = None
+    copy_secrets_to_env(secrets, names=SERVER_SECRET_NAMES)
+    if not _HOSTED:
+        @st.cache_resource(show_spinner="Starting the answer service…", validate=lambda process: process is None or process.poll() is None)
+        def start():
+            process = start_api_process(os.environ)
+            if process is not None:
+                atexit.register(process.terminate)
+            return process
+
+        _HOSTED.append(start)
+    try:
+        _HOSTED[0]()
+    except Exception as exc:  # noqa: BLE001: the page then shows its own "API cannot be reached" screen
+        return str(exc) if isinstance(exc, RuntimeError) else type(exc).__name__
+    return None
+
+
+_HOSTED: list = []
 
 
 # ---- the self-check ---------------------------------------------------------------------------------------------------------------
@@ -270,7 +347,7 @@ def _open_qdrant_index(cfg, env, f: Factories, settings, res: Resources, check: 
     if not check.ok:
         return None
     try:
-        remote = serving.uses_remote_embedder(cfg)
+        remote = serving.uses_remote_embedder(cfg, env)
         store, lexical = f.open_qdrant(cfg, env)
         n_store, n_lex = store.count(), lexical.count()
         verified, model = store.verified_chunks(), store.get_embed_model()
