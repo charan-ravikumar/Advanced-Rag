@@ -72,7 +72,10 @@ def run_chain(executors: RetrievalExecutors, stages: Sequence[Stage]) -> Future:
 def set_torch_threads(threads: int) -> None:
     """The threads PyTorch uses inside one model call. PROCESS-WIDE (embedder and reranker alike); 0 keeps PyTorch's default."""
     if threads > 0:
-        import torch
+        try:
+            import torch
+        except ImportError:  # a host that embeds through an API installs no PyTorch: there is nothing to set
+            return
 
         torch.set_num_threads(threads)
 
