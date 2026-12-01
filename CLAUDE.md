@@ -190,6 +190,11 @@
     `INSUFFICIENT_CONTEXT` sentinel helpers. Short answers stay plain text
     with no schema. A verified quote proves the words are in the passage, not
     that the passage supports the claim.
+    **One retry on an invalid structured reply** (`rag_core/claims.py::validation_error`, 2026-12-01): a reply that is not a complete JSON object,
+    has no valid `status` or holds only placeholders is asked for ONCE more, with the reason appended as a message (never the reply), unless claim
+    text was already shown. Usage and attempts cover both calls, `AnswerResult.validation_error` records the reason, and a retry that fails at the
+    provider leaves the first outcome. The daily request cap counts the answer once. An unverified quote is never retried.
+    `scripts/measure_citations.py` computes invalid-reply and quote-mismatch rates from saved runs.
 22. **Secrets and `.env`.** NEVER open, cat, print, echo, grep the values of, or
     otherwise display `.env` or any API key. Check presence by name only, printing
     booleans (`rag_core.env.present`). `.env` is read ONLY by `rag_core/env.py::
