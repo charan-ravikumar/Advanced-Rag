@@ -40,17 +40,19 @@ def uses_remote_embedder(cfg, env: Mapping | None = None) -> bool:
 
 
 def open_qdrant(cfg, env: Mapping | None = None, *, client: Any = None):
-    """``(store, lexical index)`` of the served collection, which must exist. URL and key come from ``env`` (default: the environment)."""
+    """``(store, lexical index)`` of the served collection, which must exist. URL and key come from ``env`` (default: the environment).
+    A search must not wait as long as a build, so the timeout and retries are the ``serving_*`` settings."""
     from db import qdrant
 
     env = os.environ if env is None else env
     q = cfg.store.qdrant
     name = getattr(q.collections, serving_target(cfg, env))
     if client is None:
-        client = qdrant.build_qdrant_client(env.get(qdrant.URL_VARIABLE), env.get(qdrant.KEY_VARIABLE), timeout=q.timeout_s)
-    if not qdrant.call(lambda: client.collection_exists(name)):
+        client = qdrant.build_qdrant_client(env.get(qdrant.URL_VARIABLE), env.get(qdrant.KEY_VARIABLE), timeout=q.serving_timeout_s)
+    if not qdrant.call(lambda: client.collection_exists(name), attempts=q.serving_attempts, wait_s=q.serving_retry_wait_s):
         raise qdrant.QdrantStoreError(f"collection {name!r} does not exist: build it with scripts/build_qdrant.py (docs/runbook_qdrant.md)")
-    store = qdrant.QdrantStore(client, name, batch_size=q.upsert_batch_size, ef_search=q.hnsw_ef_search)
+    store = qdrant.QdrantStore(client, name, batch_size=q.upsert_batch_size, ef_search=q.hnsw_ef_search,
+                               attempts=q.serving_attempts, retry_wait_s=q.serving_retry_wait_s)
     return store, qdrant.QdrantLexicalIndex(store)
 
 

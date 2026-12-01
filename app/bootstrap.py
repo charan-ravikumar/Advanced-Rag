@@ -421,7 +421,8 @@ def build_resources(cfg, env: Mapping | None = None, *, factories: Factories | N
     from rag.concurrency import RetrievalExecutors
 
     f.set_torch_threads(settings.torch_threads)
-    res.executors = RetrievalExecutors(embed_workers=settings.embed_workers, db_workers=settings.db_workers, rerank_workers=settings.rerank_workers)
+    res.executors = RetrievalExecutors(embed_workers=settings.embed_workers, rerank_workers=settings.rerank_workers,
+                                       db_workers=cfg.store.qdrant.serving_db_workers if kind == "qdrant" else settings.db_workers)
     retriever = f.make_retriever(store, embedder, lexical, reranker, cfg, res.executors)
     t0 = time.perf_counter()
     try:  # warm the embedder with one dummy query: the first real question must not pay the model load

@@ -1,0 +1,94 @@
+{
+  "slo_ms": 1000.0,
+  "max_failed_fraction": 0.01,
+  "sustained_qps": 20.0,
+  "steps": [
+    {
+      "offered_qps": 5.0,
+      "duration_s": 30.0,
+      "sent": 150,
+      "ok": 150,
+      "failed_fraction": 0.0,
+      "status": {
+        "200": 150
+      },
+      "ok_qps": 5.0,
+      "p50_ms": 286.36099956929684,
+      "p95_ms": 793.4304997324944,
+      "p99_ms": 1046.1703329347074,
+      "rejected_p95_ms": null,
+      "generator_lag_p95_ms": 2.43216659873724,
+      "passed": true
+    },
+    {
+      "offered_qps": 10.0,
+      "duration_s": 30.0,
+      "sent": 300,
+      "ok": 300,
+      "failed_fraction": 0.0,
+      "status": {
+        "200": 300
+      },
+      "ok_qps": 10.0,
+      "p50_ms": 274.39154079183936,
+      "p95_ms": 731.9056247361004,
+      "p99_ms": 856.333457864821,
+      "rejected_p95_ms": null,
+      "generator_lag_p95_ms": 1.4304579235613346,
+      "passed": true
+    },
+    {
+      "offered_qps": 20.0,
+      "duration_s": 30.0,
+      "sent": 600,
+      "ok": 600,
+      "failed_fraction": 0.0,
+      "status": {
+        "200": 600
+      },
+      "ok_qps": 20.0,
+      "p50_ms": 271.5085418894887,
+      "p95_ms": 440.6893337145448,
+      "p99_ms": 834.3025841750205,
+      "rejected_p95_ms": null,
+      "generator_lag_p95_ms": 1.3740002177655697,
+      "passed": true
+    },
+    {
+      "offered_qps": 30.0,
+      "duration_s": 30.0,
+      "sent": 900,
+      "ok": 874,
+      "failed_fraction": 0.028888888888888888,
+      "status": {
+        "200": 874,
+        "503": 26
+      },
+      "ok_qps": 29.133333333333333,
+      "p50_ms": 309.70762576907873,
+      "p95_ms": 513.2630839943886,
+      "p99_ms": 918.6620838008821,
+      "rejected_p95_ms": 104.4842079281807,
+      "generator_lag_p95_ms": 1.3357503339648247,
+      "passed": false
+    },
+    {
+      "offered_qps": 40.0,
+      "duration_s": 30.0,
+      "sent": 1200,
+      "ok": 823,
+      "failed_fraction": 0.31416666666666665,
+      "status": {
+        "200": 823,
+        "503": 377
+      },
+      "ok_qps": 27.433333333333334,
+      "p50_ms": 462.7343746833503,
+      "p95_ms": 1183.084915857762,
+      "p99_ms": 2865.138332825154,
+      "rejected_p95_ms": 661.0917910002172,
+      "generator_lag_p95_ms": 1.2828749604523182,
+      "passed": false
+    }
+  ]
+}
