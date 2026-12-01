@@ -36,6 +36,7 @@ from pathlib import Path
 from typing import Any
 
 from rag.router import route_query
+from rag_core import metrics
 from rag_core.cache import CacheBackend, config_hash, is_cacheable, make_cache_key
 from rag_core.citations import could_become_abstention, is_abstention
 from rag_core.claims import (
@@ -318,6 +319,7 @@ class RagService:
                 yield event
         finally:
             self._close_trace(trace, final)
+            metrics.record_answer(final, self.cfg.prices)
 
     def _pipeline(self, question: str, doc_ids, rerank: bool, mode: str, trace: SafeTrace) -> Iterator[dict]:
         t0 = self._perf()

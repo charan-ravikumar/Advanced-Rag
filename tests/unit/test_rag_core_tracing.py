@@ -262,9 +262,11 @@ def test_with_both_langfuse_keys_the_tracer_is_opentelemetry_exporting_to_langfu
 def test_the_otlp_exporter_needs_no_langfuse_keys_and_an_unknown_exporter_is_a_config_error():
     from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 
-    (exporter,) = configured_exporters(TracingConfig(enabled=True, exporters=["otlp"]), {})
-    assert isinstance(exporter, OTLPSpanExporter)  # its endpoint comes from the standard OTEL_EXPORTER_OTLP_* variables (read by the SDK)
-    assert len(configured_exporters(TracingConfig(enabled=True, exporters=["langfuse", "otlp"]), {"LANGFUSE_PUBLIC_KEY": "a", "LANGFUSE_SECRET_KEY": "b"})) == 2
+    assert configured_exporters(TracingConfig(enabled=True, exporters=["otlp"]), {}) == []  # no endpoint, nothing is sent
+    (exporter,) = configured_exporters(TracingConfig(enabled=True, exporters=["otlp"]), {"OTEL_EXPORTER_OTLP_ENDPOINT": "http://127.0.0.1:1"})
+    assert isinstance(exporter.wrapped, OTLPSpanExporter)  # its endpoint comes from the standard OTEL_EXPORTER_OTLP_* variables (read by the SDK)
+    assert len(configured_exporters(TracingConfig(enabled=True, exporters=["langfuse", "otlp"]),
+                                    {"LANGFUSE_PUBLIC_KEY": "a", "LANGFUSE_SECRET_KEY": "b", "OTEL_EXPORTER_OTLP_ENDPOINT": "http://127.0.0.1:1"})) == 2
     with pytest.raises(ValueError, match="unknown exporter"):
         configured_exporters(TracingConfig(enabled=True, exporters=["jaeger"]), {})
 
