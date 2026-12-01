@@ -55,6 +55,8 @@ SAFE_MODULES = [
     "rag.router",
     "rag.lexical",
     "rag.retriever",
+    "rag.rerank_gate",
+    "rag.onnx_reranker",
     "rag.concurrency",
     "rag.ingestion",
     "rag_core",
