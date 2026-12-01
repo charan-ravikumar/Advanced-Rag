@@ -113,3 +113,4 @@ class AnswerResult(BaseModel):
     trace_id: str | None = None  # None if the request was not traced (no keys, disabled, sampled out, over the daily cap)
     request_id: str = Field(default_factory=lambda: uuid.uuid4().hex)  # one per answer (a cache hit gets a new one): the key of the user's feedback
     mode: str = "long"  # long | short | direct (small talk, no retrieval, no LLM)
+    validation_error: str | None = None  # long mode: why the first reply was rejected and asked for once more (None: no retry)
