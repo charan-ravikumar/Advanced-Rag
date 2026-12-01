@@ -13,7 +13,7 @@ GitHub Actions secrets. Never print or commit them.
 | `rag_traindev_recursive_qwen3` | Qasper train + dev (1,169) | Qwen3 on Cloudflare, 1024 | `--target full_qwen3` |
 
 The app, ingestion and evaluation use `store.qdrant.serving` (`dev200_minilm`) when `store.backend` is `qdrant`; `ADVRAG_STORE=chroma` goes
-back to the local store. Every point carries `embed_model`, and the app refuses a collection whose model is not its own. `--stamp-only` records
+back to the local store. `ADVRAG_SERVING` names another collection; the hosted copy uses `dev200_qwen3` ([deploy_streamlit.md](deploy_streamlit.md)). Every point carries `embed_model`, and the app refuses a collection whose model is not its own. `--stamp-only` records
 the model and the size on a collection built without them.
 
 Names and settings: `store.qdrant` in `config.yaml`. The official Qasper test papers are never uploaded (CLAUDE.md rule 28).

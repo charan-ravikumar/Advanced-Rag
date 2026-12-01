@@ -44,7 +44,20 @@ PRIVACY = (
 )
 
 
-def decisions(results: dict | None) -> list[str]:
+QWEN_DECISION = ("**Negative result: this copy embeds questions with Qwen3 on Cloudflare although it did not pass.** In a pre-registered comparison on the development split "
+                 "it was not shown to be better than MiniLM and its slowest searches were over the time limit; it is served so that the host needs no local model.")
+QWEN_LIMITATIONS = (
+    "The Evaluation tab's numbers were measured with MiniLM embeddings, not with the Qwen3 embeddings this copy serves.",
+    "Questions are embedded by Cloudflare: when it cannot be reached or its daily allowance is used up, search uses keywords only and says so.",
+)
+QWEN_PRIVACY = "Your question is sent to Cloudflare, which turns it into the embedding used for the search."
+
+
+def serves_qwen(res) -> bool:
+    return "qwen" in str((res.version_info.get("embedder") or {}).get("name", "")).lower()
+
+
+def decisions(results: dict | None, qwen: bool = False) -> list[str]:
     """The key decisions, with numbers read from the artifact. Negative results are stated plainly."""
     out = []
     test = (results or {}).get("retrieval_test")
@@ -67,7 +80,8 @@ def decisions(results: dict | None) -> list[str]:
     out.append("**Negative result: the served index is on Qdrant Cloud although it was not shown to be as good.** In a pre-registered comparison on the development split it did not "
                "pass against the local Chroma + SQLite FTS5 index that the published retrieval numbers were measured on; it was chosen so that nothing has to be stored locally. "
                "Its size and embedding model are checked at start-up.")
-    out.append("**Negative result: a larger embedding model served over the network (Qwen3) was not adopted:** it did not pass the pre-registered quality and latency rule, so "
+    out.append(QWEN_DECISION if qwen else
+               "**Negative result: a larger embedding model served over the network (Qwen3) was not adopted:** it did not pass the pre-registered quality and latency rule, so "
                "questions are embedded in process with MiniLM.")
     out.append("**Answers are validated, not trusted:** the model must fill a JSON schema (claims, each with the passages it relies on and a word-for-word quote from each); "
                "the code checks every cited passage against the ones that were sent and looks every quote up in its passage; the model may abstain; if the "
@@ -123,20 +137,20 @@ def render_versions(res) -> None:
 
 
 def render_about(res) -> None:
-    arts = res.artifacts
+    arts, qwen = res.artifacts, serves_qwen(res)
     st.subheader("About")
-    st.markdown("This app answers questions about NLP research papers from the Qasper dataset. It retrieves passages with a hybrid search over a local index and asks a language "
-                "model to answer **only from them**, with citations. It is a local demo built to be inspected: the Evaluation tab shows what was measured and, as importantly, what was not.")
+    st.markdown("This app answers questions about NLP research papers from the Qasper dataset. It retrieves passages with a hybrid search and asks a language "
+                "model to answer **only from them**, with citations. It is a demo built to be inspected: the Evaluation tab shows what was measured and, as importantly, what was not.")
     st.markdown("#### Architecture")
-    st.graphviz_chart(ARCHITECTURE, width="stretch")
+    st.graphviz_chart(ARCHITECTURE.replace("(MiniLM)", "(Qwen3)") if qwen else ARCHITECTURE, width="stretch")
     st.markdown("#### Key decisions")
-    for item in decisions(arts.results):
+    for item in decisions(arts.results, qwen):
         st.markdown(f"- {item}")
     st.markdown("#### Limitations")
-    for item in LIMITATIONS:
+    for item in LIMITATIONS + (QWEN_LIMITATIONS if qwen else ()):
         st.markdown(f"- {item}")
     st.markdown("#### Privacy")
-    for item in PRIVACY:
+    for item in ((QWEN_PRIVACY,) if qwen else ()) + PRIVACY:
         st.markdown(f"- {item}")
     st.markdown("#### Data attribution")
     src = arts.source or {}
