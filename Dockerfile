@@ -18,12 +18,12 @@ ARG TORCH_INDEX_URL="https://download.pytorch.org/whl/cpu"
 WORKDIR /build
 COPY requirements.lock ./
 
-# 1) the runtime lock = requirements.lock without the dev tools (CR stripped: the file may have Windows line endings)
+# 1) the runtime lock = requirements.lock without the dev tools and the ONNX export packages (CR stripped: the file may have Windows line endings)
 # 2) torch first, alone, from the CPU index; its dependencies come from PyPI with everything else (a local "+cpu" version satisfies the pin)
 # 3) fail the build if the environment is inconsistent, or if a CUDA torch or an NVIDIA package got in
 RUN --mount=type=cache,target=/root/.cache/pip \
     python -m venv /opt/venv \
- && tr -d '\r' < requirements.lock | grep -viE '^(pytest|pytest-cov|hypothesis|ruff)==' > runtime.lock \
+ && tr -d '\r' < requirements.lock | grep -viE '^(pytest|pytest-cov|hypothesis|ruff|onnx|ml-dtypes)==' > runtime.lock \
  && /opt/venv/bin/pip install --no-deps --index-url "$TORCH_INDEX_URL" "$(grep -E '^torch==' runtime.lock)" \
  && /opt/venv/bin/pip install -r runtime.lock \
  && /opt/venv/bin/pip check \
