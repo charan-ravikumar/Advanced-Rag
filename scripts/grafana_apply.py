@@ -38,14 +38,31 @@ def _checked(reply, what: str, also: tuple[int, ...] = ()):
     return reply
 
 
+def ruler_group(group: dict, uids: dict[str, str]) -> dict:
+    """``alerts.json`` as the ruler API takes it. A rule that exists (same title) keeps its uid, so applying again updates it; Grafana
+    gives a new rule its uid."""
+    rules = []
+    for r in group["rules"]:
+        alert = {"title": r["title"], "condition": r["condition"], "data": r["data"], "no_data_state": r["noDataState"],
+                 "exec_err_state": r["execErrState"]}
+        if r["title"] in uids:
+            alert["uid"] = uids[r["title"]]
+        rules.append({"for": r["for"], "labels": r["labels"], "annotations": r["annotations"], "grafana_alert": alert})
+    return {"name": group["title"], "interval": f"{group['interval']}s", "rules": rules}
+
+
 def apply(client) -> None:
     dashboard = json.loads((FILES / "dashboard.json").read_text(encoding="utf-8"))
     group = json.loads((FILES / "alerts.json").read_text(encoding="utf-8"))
     folder = group["folderUid"]
     _checked(client.post("/api/folders", json={"uid": folder, "title": "Advanced RAG"}), "creating the folder", also=(409, 412))  # exists
     _checked(client.post("/api/dashboards/db", json={"dashboard": dashboard, "folderUid": folder, "overwrite": True}), "saving the dashboard")
-    _checked(client.put(f"/api/v1/provisioning/folder/{folder}/rule-groups/{group['title']}", json=group,
-                        headers={"X-Disable-Provenance": "true"}), "saving the alert rules")
+    # The ruler API (the one the Grafana UI uses): an Editor may write it; the provisioning API needs further permissions.
+    path = f"/api/ruler/grafana/api/v1/rules/{folder}"
+    found = _checked(client.get(path), "reading the existing alert rules", also=(404,))
+    saved = [] if found.status_code == 404 else [r for groups in found.json().values() for g in groups for r in g["rules"]]
+    uids = {r["grafana_alert"]["title"]: r["grafana_alert"]["uid"] for r in saved}
+    _checked(client.post(path, json=ruler_group(group, uids)), "saving the alert rules")
     print(f"applied: dashboard {dashboard['uid']}, {len(group['rules'])} alert rules")
 
 
