@@ -1694,3 +1694,13 @@ after each task, using the template below. (The older free-form diary lives in
 - **Evidence it works (test or measurement, with file path):** `tests/unit/test_rag_core_service.py`, `tests/unit/test_measure_citations.py`. `runs/measurements/citation_checks_20261201T094239Z` (DEV): claims-1 run `20261130T050457Z`: invalid replies 0 of 396, quote mismatches 20 of 1,047, and 20 answers made only of placeholders. claims-2 run `20261130T104752Z`: invalid 0 of 618, mismatches 0 of 1,829 by the code's rule, 7 of 1,829 character-exact.
 - **Honest limitations:** The retry has run only against fake providers; no saved reply would have triggered it in the claims-2 run. Saved rows hold no raw reply text. The two claims-1 and claims-2 runs differ in more than the schema (output limits too). A found quote does not show that the passage supports the claim.
 
+---
+
+### Metrics, dashboards and alerts for Grafana Cloud (2026-12-01)
+- **What we did:** Added OpenTelemetry metrics (HTTP rate and latency, stage and dependency latency, errors, tokens, cost), a text-free OTLP trace export, a dashboard and five alert rules as JSON, `scripts/grafana_apply.py` and `scripts/chaos_qdrant.py`. **Not done yet:** the dashboard and rules are not applied, no alert has been seen firing, and there is no screenshot: they need a Grafana service account token.
+- **Why (the problem it solves):** Traces show single requests; rates, percentiles and alerts need metrics.
+- **Alternatives considered and why rejected:** OpenTelemetry auto-instrumentation packages (not in the lock; unbounded spans). Sending the Langfuse attributes unchanged to Grafana (they can hold text). Prometheus scraping (nothing runs locally and the app has no public endpoint).
+- **Trade-offs / what it costs:** Metrics live in module state set at API startup. Cost is an estimate from the price table, without truncated calls or warehouse compute.
+- **Evidence it works (test or measurement, with file path):** `tests/unit/test_metrics.py`. One test metric and one test span were accepted by the Grafana OTLP endpoint (exporter result SUCCESS; not saved as a run).
+- **Honest limitations:** Prometheus metric names in the dashboard are assumed from the OTLP naming convention and unverified in Grafana. Alert thresholds are untuned; the spend limit is assumed.
+

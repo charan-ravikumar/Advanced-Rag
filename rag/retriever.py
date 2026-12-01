@@ -28,6 +28,7 @@ from typing import Any
 from rag.concurrency import RetrievalExecutors, Stage, run_chain
 from rag.embedders import EmbeddingUnavailable, embed_query
 from rag.fusion import fuse_rrf, naive_interleave
+from rag_core import metrics
 
 MODES = ("hybrid", "vector", "lexical")
 FUSIONS = ("rrf", "naive")
@@ -286,6 +287,7 @@ class Retriever:
             for rank, (cid, score) in enumerate(final, 1)
         ]
         lat["total"] = (time.perf_counter() - t_total) * 1000
+        metrics.record_stages(lat)
         return RetrievalResult(query, mode, fusion if mode == "hybrid" else None, hits, lat,
                                fused_candidates, bool(rerank_scores), params, lexical_only=bool(unavailable))
 

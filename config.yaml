@@ -125,7 +125,8 @@ tracing:                          # rag_core/tracing.py
   capture: "masked"               # masked | full | none  (see PROJECT_CONTEXT: what we send to Langfuse)
   trace_evaluation: false         # answer_short() and other evaluation paths do not trace unless true
   flush_timeout_seconds: 3
-  exporters: ["langfuse"]         # OpenTelemetry spans over OTLP: "langfuse" (its OTLP endpoint, the LLM-trace view) and/or "otlp" (any backend, set by OTEL_EXPORTER_OTLP_* variables)
+  exporters: ["langfuse", "otlp"] # OpenTelemetry spans over OTLP: "langfuse" (its OTLP endpoint, the LLM-trace view) and/or "otlp" (any backend, only when OTEL_EXPORTER_OTLP_ENDPOINT is set; sends no question, passage or answer text).
+                                  # Metrics (rag_core/metrics.py) go to the same OTLP endpoint.
 
 app:                              # the Streamlit app (app/guards.py reads every limit from here; nothing is hard-coded in the UI)
   strategy: "recursive"           # the chunking strategy of the served index (the frozen configuration D uses recursive chunks)
