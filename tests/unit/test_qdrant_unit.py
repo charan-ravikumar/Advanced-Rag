@@ -336,3 +336,64 @@ def test_every_point_and_collection_carry_the_embedding_model():
     assert sorted(store.get_all(), key=lambda c: c.chunk_id) == chunks
     with pytest.raises(q.QdrantStoreError, match="holds vectors of"):
         store.stamp_embed_model("other")
+
+
+# ---- serving limits --------------------------------------------------------------------------------------------------------
+
+class _DownClient:
+    """Every request fails in transport; ``collection_exists`` can be made to answer."""
+
+    def __init__(self, exists=False):
+        self.exists, self.calls = exists, 0
+
+    def collection_exists(self, name):
+        if self.exists:
+            return True
+        return self._fail()
+
+    def _fail(self, *args, **kwargs):
+        from qdrant_client.http.exceptions import ResponseHandlingException
+
+        self.calls += 1
+        raise ResponseHandlingException(TimeoutError("timed out"))
+
+    query_points = retrieve = count = get_collection = _fail
+
+
+@pytest.mark.parametrize("read", [
+    lambda store, lexical: store.query([0.0], k=1),
+    lambda store, lexical: store.get_chunks(["a"]),
+    lambda store, lexical: store.count(),
+    lambda store, lexical: store.get_signature(),
+    lambda store, lexical: lexical.search("training data", 1),
+])
+def test_every_read_of_the_served_store_uses_the_serving_limits(monkeypatch, read):
+    from config import load_config
+    from db import serving
+
+    cfg, waits = load_config(), []
+    monkeypatch.setattr(q.call, "__kwdefaults__", q.call.__kwdefaults__ | {"sleep": waits.append})
+    client = _DownClient(exists=True)
+    store, lexical = serving.open_qdrant(cfg, {}, client=client)
+    with pytest.raises(q.QdrantStoreError):
+        read(store, lexical)
+    s = cfg.store.qdrant
+    assert client.calls == s.serving_attempts == 2 and waits == [s.serving_retry_wait_s]
+    assert s.serving_timeout_s * s.serving_attempts < s.timeout_s
+
+
+def test_opening_the_served_store_gives_up_quickly_and_a_build_store_keeps_the_long_retries(monkeypatch):
+    from config import load_config
+    from db import serving
+
+    cfg, waits = load_config(), []
+    monkeypatch.setattr(q.call, "__kwdefaults__", q.call.__kwdefaults__ | {"sleep": waits.append})
+    client = _DownClient()
+    with pytest.raises(q.QdrantStoreError):
+        serving.open_qdrant(cfg, {}, client=client)
+    assert client.calls == 2 and waits == [cfg.store.qdrant.serving_retry_wait_s]
+
+    client, waits[:] = _DownClient(), []
+    with pytest.raises(q.QdrantStoreError):
+        q.QdrantStore(client, "c").count()
+    assert client.calls == 4 and waits == [2.0, 4.0, 8.0]

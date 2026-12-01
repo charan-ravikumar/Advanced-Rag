@@ -1,9 +1,9 @@
 {
  "schema": 1,
- "built_utc": "2026-11-30T16:02:41+00:00",
+ "built_utc": "2026-12-01T06:42:29+00:00",
  "sources": {
-  "claims_log_sha256": "fa9e28900ae8ea5e149de48331b97dcf5616043c6c507b8f2e9440eb14c961a8",
-  "claims_log_rows": 100
+  "claims_log_sha256": "264b72d19dbc5da429152859e133d32f937f92d0fcae1728179052441ac494b0",
+  "claims_log_rows": 104
  },
  "retrieval_test": {
   "scope": {
@@ -1565,6 +1565,46 @@
    ],
    "code_fingerprint": "ca94082ce3e7413e3ae538baf10543cc7f3ec0e77b3d603ce4985713ce5c6775",
    "scope_note": "LOAD TEST of `POST /v1/retrieve` only (no model call, no reranker): open loop, 30 s per rate, ladder 10 to 80 requests/s, a rate passes with p95 <= 300 ms and <= 1% failed requests. API in Docker (linux/arm64, 8-CPU VM on an Apple M1), load generator on the same machine, 174 public dev questions. One machine, not a capacity promise."
+  },
+  {
+   "metric": "Qdrant load test BEFORE (4 database workers): sustained request rate",
+   "value": "5 requests/s in both repeats; about 8 successful requests/s at 10 to 40 offered",
+   "run_folders": [
+    "runs/load/20261201T061534Z_077f18e6_qdrant_dbw4",
+    "runs/load/20261201T061849Z_077f18e6_qdrant_dbw4"
+   ],
+   "code_fingerprint": "077f18e64cf795f3601f7f4a43c304083e000d6b30b39240b4ff5df9ba3330c9",
+   "scope_note": "LOAD TEST of `POST /v1/retrieve` only (no model call, no reranker) against the Qdrant Cloud collection of the 200 dev papers: open loop, 30 s per rate, rates 5, 10, 20, 30, 40 requests/s, a rate passes with p95 <= 1000 ms and <= 1% failed requests. API run natively on an Apple M1 over a home network, load generator on the same machine, 174 public dev questions, query-embedding cache on. Not comparable with the Chroma load rows (other target, hardware and p95 limit). One machine and one network, two repeats: not a capacity promise. Already includes the shorter serving timeout and retries."
+  },
+  {
+   "metric": "Qdrant load test AFTER (16 database workers, final code): sustained request rate",
+   "value": "10 requests/s in repeat 1, 20 requests/s in repeat 2; at 40 offered about 28 to 29 successful requests/s, every refusal `overloaded`",
+   "run_folders": [
+    "runs/load/20261201T063537Z_840b9837_qdrant_final",
+    "runs/load/20261201T063844Z_840b9837_qdrant_final"
+   ],
+   "code_fingerprint": "840b9837d256f73f0bb97c7cd590cdbb3b4d637da200b9c13b8e4af958556b24",
+   "scope_note": "LOAD TEST of `POST /v1/retrieve` only (no model call, no reranker) against the Qdrant Cloud collection of the 200 dev papers: open loop, 30 s per rate, rates 5, 10, 20, 30, 40 requests/s, a rate passes with p95 <= 1000 ms and <= 1% failed requests. API run natively on an Apple M1 over a home network, load generator on the same machine, 174 public dev questions, query-embedding cache on. Not comparable with the Chroma load rows (other target, hardware and p95 limit). One machine and one network, two repeats: not a capacity promise. A rate fails here on the share of refused requests, close to the 1% limit."
+  },
+  {
+   "metric": "Qdrant load test, 16 database workers, earlier repeats (set by editing config.yaml)",
+   "value": "sustained 30 and 20 requests/s",
+   "run_folders": [
+    "runs/load/20261201T062215Z_6f15ca3d_qdrant_dbw16",
+    "runs/load/20261201T062524Z_6f15ca3d_qdrant_dbw16"
+   ],
+   "code_fingerprint": "6f15ca3d297ba65139963b93e3cb13203aff3fcb8cf0a8a07066843a07aa793d",
+   "scope_note": "LOAD TEST of `POST /v1/retrieve` only (no model call, no reranker) against the Qdrant Cloud collection of the 200 dev papers: open loop, 30 s per rate, rates 5, 10, 20, 30, 40 requests/s, a rate passes with p95 <= 1000 ms and <= 1% failed requests. API run natively on an Apple M1 over a home network, load generator on the same machine, 174 public dev questions, query-embedding cache on. Not comparable with the Chroma load rows (other target, hardware and p95 limit). One machine and one network, two repeats: not a capacity promise."
+  },
+  {
+   "metric": "Qdrant load test, 32 database workers (not adopted)",
+   "value": "sustained 10 requests/s in both repeats",
+   "run_folders": [
+    "runs/load/20261201T062836Z_a919e6bb_qdrant_dbw32",
+    "runs/load/20261201T063146Z_a919e6bb_qdrant_dbw32"
+   ],
+   "code_fingerprint": "a919e6bb1028f06bc86c79e7c0ecb37a52847794ad5ab266d788fa002cda46c8",
+   "scope_note": "LOAD TEST of `POST /v1/retrieve` only (no model call, no reranker) against the Qdrant Cloud collection of the 200 dev papers: open loop, 30 s per rate, rates 5, 10, 20, 30, 40 requests/s, a rate passes with p95 <= 1000 ms and <= 1% failed requests. API run natively on an Apple M1 over a home network, load generator on the same machine, 174 public dev questions, query-embedding cache on. Not comparable with the Chroma load rows (other target, hardware and p95 limit). One machine and one network, two repeats: not a capacity promise. Run after the 16-worker runs, not interleaved; the cause is not known."
   },
   {
    "metric": "DEV/EXPLORATORY B0 short: Answer-F1; generator claude-sonnet-5-5, judge gemini-4-argon (uncalibrated); repeat run NOT identical: runs/gen/20261130T054104Z_12c7c06b_dev_baseline_determinism",
