@@ -14,6 +14,7 @@ Bind to 127.0.0.1 (the default of the command above) unless a token is set.
 from __future__ import annotations
 
 import os
+import time
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from typing import Any
@@ -31,6 +32,7 @@ from api.limits import limiter
 from api.routes import router
 from api.schemas import API_VERSION, MAX_BODY_BYTES, SSE_EVENT_MODELS, ErrorBody, ErrorResponse
 from rag.concurrency import AdmissionGate
+from rag_core import metrics
 
 TITLE = "Advanced RAG API"
 DESCRIPTION = """Hybrid retrieval (vector + SQLite FTS5, weighted RRF) and cited, streamed answers over the Qasper papers.
@@ -52,6 +54,7 @@ def default_resources():
     from rag_core.env import load_env
 
     load_env()
+    metrics.configure()  # a no-op without an OTLP endpoint
     return build_resources(cfg)
 
 
@@ -82,6 +85,30 @@ def _with_event_schemas(app: FastAPI) -> dict:
         components.setdefault(model.__name__, js)
     app.openapi_schema = schema
     return schema
+
+
+class MetricsMiddleware:
+    """Counts each HTTP request and times it to the end of its body (a stream included). The route is the path TEMPLATE, never the raw path."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        started, status = time.perf_counter(), 500
+
+        async def sending(message):
+            nonlocal status
+            if message["type"] == "http.response.start":
+                status = message["status"]
+            await send(message)
+
+        try:
+            await self.app(scope, receive, sending)
+        finally:
+            route = getattr(scope.get("route"), "path", None) or "other"
+            metrics.record_http(route, status, time.perf_counter() - started)
 
 
 class BodyLimitMiddleware:
@@ -122,12 +149,14 @@ def create_app(resources_factory: Callable[[], Any] | None = None, *, token: str
         executors = getattr(resources, "executors", None)
         if executors is not None:
             await run_in_threadpool(executors.shutdown)
+        await run_in_threadpool(metrics.shutdown)
 
     app = FastAPI(title=TITLE, version=API_VERSION, description=DESCRIPTION, openapi_tags=TAGS, lifespan=lifespan)
     app.state.api = ApiState()  # not ready until the lifespan has built the resources
     app.state.limiter = limiter
     app.include_router(router)
     app.add_middleware(BodyLimitMiddleware)
+    app.add_middleware(MetricsMiddleware)  # added last = outermost: refused requests are counted too
 
     @app.exception_handler(RateLimitExceeded)
     async def rate_limited(_: Request, exc: RateLimitExceeded):

@@ -17,6 +17,7 @@ Import-safe: the OpenTelemetry SDK is imported only when a tracer with an export
 
 from __future__ import annotations
 
+import os
 import random
 import re
 import threading
@@ -431,8 +432,8 @@ EXPORTER_NAMES = ("langfuse", "otlp")
 
 
 def configured_exporters(cfg: TracingConfig, env: dict | None = None) -> list:
-    """The span exporters named in ``tracing.exporters`` that can be built now: ``langfuse`` only with both keys; ``otlp`` always (the OpenTelemetry SDK
-    reads its endpoint from the standard OTEL_EXPORTER_OTLP_* variables). An unknown name is a configuration error."""
+    """The span exporters named in ``tracing.exporters`` that can be built now: ``langfuse`` only with both keys; ``otlp`` only with an
+    OTEL_EXPORTER_OTLP_ENDPOINT or ..._TRACES_ENDPOINT (the OpenTelemetry SDK reads it itself). An unknown name is a configuration error."""
     unknown = [name for name in cfg.exporters if name not in EXPORTER_NAMES]
     if unknown:
         raise ValueError(f"tracing.exporters: unknown exporter(s) {unknown}; choose from {list(EXPORTER_NAMES)}")
@@ -442,7 +443,8 @@ def configured_exporters(cfg: TracingConfig, env: dict | None = None) -> list:
 
         if keys_present(env):
             out.append(langfuse_span_exporter(env))
-    if "otlp" in cfg.exporters:
+    values = os.environ if env is None else env
+    if "otlp" in cfg.exporters and any(values.get(n) for n in ("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "OTEL_EXPORTER_OTLP_ENDPOINT")):
         from rag_core.otel_tracing import otlp_exporter
 
         out.append(otlp_exporter())

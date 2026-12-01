@@ -67,7 +67,8 @@ def test_rag_core_never_prints_or_logs_so_a_key_cannot_end_up_in_output(path):
 
 
 ENV_READERS = {"gateway.py": ("SNOWFLAKE_ACCOUNT_URL", "SNOWFLAKE_PAT"), "langfuse_client.py": ("LANGFUSE_",), "observability_reader.py": ("LANGFUSE_",),
-               "env.py": ("SNOWFLAKE_", "LANGFUSE_")}
+               "env.py": ("SNOWFLAKE_", "LANGFUSE_"),
+               "metrics.py": ("OTEL_",), "tracing.py": ("OTEL_",)}  # only to see whether an OTLP endpoint is set
 
 
 def test_api_keys_are_read_from_the_environment_only_and_only_where_expected():

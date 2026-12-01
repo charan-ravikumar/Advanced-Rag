@@ -394,3 +394,9 @@
     It installs `app/requirements.txt`, a subset of `requirements.lock` without PyTorch or Chroma: keep the two in step (a test checks).
     Pre-registrations `eval/PREREGISTRATION_h7_qdrant.md` and `eval/PREREGISTRATION_h13.md`: never edit. Tests: in-memory
     Qdrant everywhere; a server only in CI (`ADVRAG_TEST_QDRANT_URL`).
+33. **Metrics and Grafana Cloud** (`rag_core/metrics.py`, `docs/runbook_observability.md`; approved by the owner 2026-12-01). The API server
+    sends metrics and TEXT-FREE traces over OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set: never add a question, passage, answer, session id
+    or key to a metric attribute or to the `otlp` trace export (rule 3's other limits stand). Metric attributes stay small closed sets (free
+    plan: 10,000 series). Dashboards and alerts are the files in `observability/grafana/`, applied with `scripts/grafana_apply.py`
+    (`GRAFANA_URL`, `GRAFANA_SERVICE_ACCOUNT_TOKEN`); run `apply` and `scripts/chaos_qdrant.py` only when the owner asks.
+
