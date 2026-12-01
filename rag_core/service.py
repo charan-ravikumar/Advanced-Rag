@@ -127,8 +127,8 @@ def _combine(first: StreamDone, second: StreamDone) -> StreamDone:
         a, b = getattr(first, name), getattr(second, name)
         return None if a is None or b is None else a + b
 
-    return replace(second, attempts=[*first.attempts, *second.attempts],
-                   **{n: total(n) for n in ("prompt_tokens", "completion_tokens", "reasoning_tokens", "cached_tokens")})
+    return replace(second, attempts=[*first.attempts, *second.attempts], prompt_tokens=total("prompt_tokens"),
+                   completion_tokens=total("completion_tokens"), reasoning_tokens=total("reasoning_tokens"), cached_tokens=total("cached_tokens"))
 
 
 def to_sources(hits) -> list[Source]:
