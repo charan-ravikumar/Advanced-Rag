@@ -27,6 +27,7 @@
    (sorted by path), computed by the helper in `utils/fingerprint.py`
    (`python -m utils.fingerprint`). It is used in place of a git SHA.
 7. **Decision log.** After every task, append an entry to `PROJECT_CONTEXT.md`
+   (local only and git-ignored since 2026-12-04: the repository is public, so never commit it)
    using the template at the top of that file.
 8. **Python environment.** Always use the virtualenv at
    `%LOCALAPPDATA%\advrag\venv` (outside OneDrive), e.g.
