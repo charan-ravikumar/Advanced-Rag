@@ -130,7 +130,7 @@ def retrieval_test_section(root: Path) -> dict:
                     "diff": r["mean_diff"], "ci_low": r["ci_low"], "ci_high": r["ci_high"], "p_value": r["p_value"], "holm_significant": r["holm_significant"],
                     "wins": r["wins"], "losses": r["losses"], "ties": r["ties"]} for r in report["results"]]
     return {"scope": scope_of(run, "TEST", setting=cfg["setting"], n_questions=cfg["scored_questions"], n_papers=cfg["scored_papers"],
-                              note="The frozen configuration D and the pre-registered comparisons; this split was run once."),
+                              note="The frozen configuration D and the pre-registered comparisons; this split was run once. It is a held-out slice of the Qasper dev set, not Qasper's official test set."),
             "arms": arms, "comparisons": comparisons, "comparison_method": {"interval": "95% paper-clustered paired bootstrap", "resamples": report["resamples"], "seed": report["seed"],
                                                                              "holm_family_size": report["comparisons_made"], "alpha": report["alpha"],
                                                                              "difference": "first arm minus second arm"},
