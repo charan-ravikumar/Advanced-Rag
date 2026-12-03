@@ -35,6 +35,8 @@ class AppConfig:
     session_request_cap: int = 20
     rate_limit_requests: int = 4
     rate_limit_window_seconds: float = 60.0
+    address_rate_limit_requests: int = 60  # ceiling per client ADDRESS per window above, whatever X-Session-Id says; 0 = no address limits
+    address_request_cap: int = 500  # queries per client address per day
     access_code_attempts: int = 5
     access_code_lockout_seconds: float = 60.0
     metrics_ttl_seconds: int = 3600
