@@ -7,7 +7,8 @@ so a server that falls behind cannot hide it. A rate PASSES when the p95 latency
 most ``--max-failed`` of the requests failed (any status other than 200, rejections included), and the generator itself kept up.
 ``sustained_qps`` is the highest rate that passed with every lower rate passing too.
 
-Each request carries a new X-Session-Id, so the per-client rate limit does not apply. Questions are public Qasper dev questions.
+Each request carries a new X-Session-Id, so the per-session rate limit does not apply; the server under test also needs
+``app.address_rate_limit_requests: 0``, or the per-address ceiling refuses the load. Questions are public Qasper dev questions.
 Writes runs/load/<UTC>_<fingerprint8>_<label>/ (config.json, per_request.jsonl, summary.json, SHA256SUMS).
 """
 

@@ -67,8 +67,3 @@ def langfuse_span_exporter(env: Mapping[str, str] | None = None, *, timeout_s: i
     auth = base64.b64encode(f"{env[PUBLIC_KEY_ENV]}:{env[SECRET_KEY_ENV]}".encode()).decode("ascii")
     # ingestion version 4 = metadata values arrive JSON-encoded, as rag_core.otel_tracing writes them (the same header the v5 SDK sends)
     return OTLPSpanExporter(endpoint=otlp_endpoint(env), headers={"Authorization": f"Basic {auth}", "x-langfuse-ingestion-version": "4"}, timeout=timeout_s)
-
-
-def reset_for_tests() -> None:
-    with _lock:
-        _clients.clear()

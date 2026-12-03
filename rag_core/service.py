@@ -85,7 +85,8 @@ def index_version_for(store, manifest_path: str | Path | None = None) -> str:
 class RefreshingIndexVersion:
     """A callable index version that is recomputed at most once per ``ttl_s``. A re-ingest while the app runs changes the chunk count and the
     manifest, so cached answers made against the old index stop matching within one TTL. A failing recompute keeps the last good value (and waits
-    one TTL before trying again): a busy store must never break a request."""
+    one TTL before trying again): a busy store must never break a request. Only the caller that finds the value expired recomputes it (a network
+    call with Qdrant); the others get the last value meanwhile instead of waiting behind it."""
 
     def __init__(self, compute: Callable[[], str], *, ttl_s: float = 30.0, clock: Callable[[], float] = time.monotonic):
         self._compute, self._ttl_s, self._clock = compute, ttl_s, clock
@@ -95,13 +96,16 @@ class RefreshingIndexVersion:
 
     def __call__(self) -> str:
         with self._lock:
-            if self._clock() - self._at >= self._ttl_s:
-                self._at = self._clock()
-                try:
-                    self._value = self._compute()
-                except Exception:  # noqa: BLE001: keep serving with the last known version
-                    pass
+            if self._clock() - self._at < self._ttl_s:
+                return self._value
+            self._at = self._clock()  # claims this refresh: the lock is not held while computing
+        try:
+            value = self._compute()
+        except Exception:  # noqa: BLE001: keep serving with the last known version
             return self._value
+        with self._lock:
+            self._value = value
+        return value
 
 
 def clean_short_answer(text: str) -> str:

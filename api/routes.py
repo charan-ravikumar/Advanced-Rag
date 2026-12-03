@@ -27,7 +27,15 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from starlette.concurrency import iterate_in_threadpool, run_in_threadpool
 
 from api.deps import ApiException, ApiState, authenticate, ready_state
-from api.limits import FEEDBACK_LIMIT, limiter, query_limits
+from api.limits import (
+    FEEDBACK_LIMIT,
+    address_feedback_limit,
+    address_key,
+    address_limits_off,
+    address_query_limits,
+    limiter,
+    query_limits,
+)
 from api.schemas import (
     AskRequest,
     Budget,
@@ -183,6 +191,7 @@ async def _sse(state: ApiState, events: Iterator[dict], acquired: bool, ticket: 
 @router.post("/ask", tags=["query"], summary="Ask a question: the answer as a stream of server-sent events", description=SSE_DESCRIPTION, response_class=StreamingResponse,
              responses={**COMMON_ERRORS, 200: {"description": "A `text/event-stream`: sources, token..., done.", "content": {"text/event-stream": {"schema": {"type": "string"}}}}})
 @limiter.shared_limit(query_limits, scope="query")
+@limiter.shared_limit(address_query_limits, scope="query-address", key_func=address_key, exempt_when=address_limits_off)
 async def ask(body: AskRequest, request: Request, state: ApiState = Depends(ready_state)):
     cleaned = _validated(state, body)
     ticket = _admit(state)
@@ -197,6 +206,7 @@ async def ask(body: AskRequest, request: Request, state: ApiState = Depends(read
 @router.post("/answer", tags=["query"], summary="Ask a question: the complete answer in one JSON body", response_model=AnswerResult, responses=COMMON_ERRORS,
              description="The same pipeline as `POST /v1/ask`, consumed to its end on the server. For scripts and tests that do not need the stream.")
 @limiter.shared_limit(query_limits, scope="query")
+@limiter.shared_limit(address_query_limits, scope="query-address", key_func=address_key, exempt_when=address_limits_off)
 async def answer(body: AskRequest, request: Request, state: ApiState = Depends(ready_state)):
     cleaned = _validated(state, body)
     ticket = _admit(state)
@@ -213,6 +223,7 @@ async def answer(body: AskRequest, request: Request, state: ApiState = Depends(r
 @router.post("/retrieve", tags=["query"], summary="Retrieval only: the best passages, no language model", response_model=RetrieveResponse,
              responses={**COMMON_ERRORS, 503: {"model": ErrorResponse, "description": "Not ready, queue full, or retrieval failed (`code`: not_ready, overloaded, retrieval_failed)."}})
 @limiter.shared_limit(query_limits, scope="query")
+@limiter.shared_limit(address_query_limits, scope="query-address", key_func=address_key, exempt_when=address_limits_off)
 async def retrieve(body: RetrieveRequest, request: Request, state: ApiState = Depends(ready_state)):
     service = state.resources.service
     cleaned = _validated(state, body)
@@ -223,13 +234,15 @@ async def retrieve(body: RetrieveRequest, request: Request, state: ApiState = De
         raise ApiException(503, "retrieval_failed", f"{type(exc).__name__} while retrieving passages") from None
     finally:
         ticket.release()
-    return RetrieveResponse(sources=sources, latency_ms=latency_ms, index_version=service.index_version, lexical_only=lexical_only)
+    index_version = await run_in_threadpool(lambda: service.index_version)  # a refresh asks the store: never on the event loop
+    return RetrieveResponse(sources=sources, latency_ms=latency_ms, index_version=index_version, lexical_only=lexical_only)
 
 
 @router.post("/feedback", tags=["query"], summary="Rate an answer (thumbs up or down)", response_model=FeedbackResponse, responses=COMMON_ERRORS,
              description="Saved to the local feedback store first (so it survives a missing trace id or a Langfuse outage), then forwarded to Langfuse when `trace_id` is given. "
                          "A second vote for the same `request_id` replaces the first.")
 @limiter.limit(FEEDBACK_LIMIT)
+@limiter.shared_limit(address_feedback_limit, scope="feedback-address", key_func=address_key, exempt_when=address_limits_off)
 async def feedback(body: FeedbackRequest, request: Request, state: ApiState = Depends(ready_state)):
     record = state.resources.record_feedback
     if record is None:
