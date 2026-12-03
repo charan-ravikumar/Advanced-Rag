@@ -42,6 +42,7 @@ logs/
 
 # Docs to ignore
 docs/INTERVIEW_PREP.md
+docs/INTERVIEW_PREPARATION.md
 
 # Personal planning documents (kept locally, never committed)
 PROJECT_TRANSFORMATION_BLUEPRINT.md

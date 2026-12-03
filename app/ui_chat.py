@@ -41,8 +41,9 @@ MAX_HELD = 16  # the longest an unfinished marker can be before it is not a mark
 # ---- pure helpers ---------------------------------------------------------------------------------------------------------------------
 
 def escape_md(text: str | None) -> str:
-    """``$`` would start LaTeX in Streamlit's markdown: escape it (papers and answers contain dollar signs and formulas)."""
-    return (text or "").replace("$", "\\$")
+    """``$`` would start LaTeX in Streamlit's markdown: escape it (papers and answers contain dollar signs and formulas). ``!`` before ``[``
+    would make the browser load a remote image named by a model or a paper: escape it too, also when it ends a stream delta."""
+    return re.sub(r"!(?=\[|$)", r"\\!", (text or "").replace("$", "\\$"))
 
 
 def normalise_markers(text: str) -> str:

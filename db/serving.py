@@ -54,16 +54,3 @@ def open_qdrant(cfg, env: Mapping | None = None, *, client: Any = None):
     store = qdrant.QdrantStore(client, name, batch_size=q.upsert_batch_size, ef_search=q.hnsw_ef_search,
                                attempts=q.serving_attempts, retry_wait_s=q.serving_retry_wait_s)
     return store, qdrant.QdrantLexicalIndex(store)
-
-
-def query_embedder(cfg, local: Any = None, remote: Any = None):
-    """The embedder of questions for the served collection, with its in-memory cache. ``local`` / ``remote``: factories ``(cfg) -> embedder``."""
-    from rag.embedders import CachedQueryEmbedder, SentenceTransformerEmbedder
-
-    if uses_remote_embedder(cfg):
-        from rag.cloudflare_embedder import CloudflareEmbedder
-
-        inner = (remote or CloudflareEmbedder.from_config)(cfg)
-    else:
-        inner = (local or SentenceTransformerEmbedder.from_config)(cfg)
-    return CachedQueryEmbedder(inner, size=cfg.embedding.qwen3.query_cache_size)
