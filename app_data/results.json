@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "built_utc": "2026-12-01T09:49:48+00:00",
+ "built_utc": "2026-12-03T19:24:06+00:00",
  "sources": {
-  "claims_log_sha256": "188365e81f59e9441c8c1fa39bae0280a2c05133f47bac414df47d9214384222",
+  "claims_log_sha256": "212256ece362b9777a0f1fbc3556e8a392cbaf8fce3ce7209f426c59d607ffc6",
   "claims_log_rows": 116
  },
  "retrieval_test": {
@@ -15,7 +15,7 @@
    "run_folder": "runs/eval/20261122T144233Z_3afc204d_test_paper",
    "code_fingerprint": "3afc204dec26c731a999c16b6fcfa86cedaa76e8144de5e21fe89b2871a3566c",
    "created_utc": "2026-11-22T14:42:33.882484+00:00",
-   "note": "The frozen configuration D and the pre-registered comparisons; this split was run once."
+   "note": "The frozen configuration D and the pre-registered comparisons; this split was run once. It is a held-out slice of the Qasper dev set, not Qasper's official test set."
   },
   "arms": [
    {
