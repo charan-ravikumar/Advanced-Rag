@@ -77,6 +77,7 @@ def _interval_chart(df: pd.DataFrame, category: str, mean: str, lo: str, hi: str
 
 def _retrieval_test(section: dict) -> None:
     st.markdown("#### Retrieval on the TEST split")
+    st.caption("\"TEST split\" is a held-out slice of the Qasper dev set made by this project, not Qasper's official test set.")
     _caption(section)
     st.dataframe(arms_dataframe(section["arms"], with_ci=True), hide_index=True, width="stretch")
     st.caption("Mean per arm with a 95% paper-clustered bootstrap interval (papers are resampled, a paper's questions stay together).")
