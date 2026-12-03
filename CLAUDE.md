@@ -54,8 +54,8 @@
    (The skipped `TestRetrieveAndBuildContext` class was deleted with
    `rag/retrieval.py`; `tests/unit/test_retrieval.py` now holds only the router tests.)
 9. **`scripts/run_evaluation.py` was deleted (Week 1, Step 1).** It used to
-   overwrite README.md and `eval/results/benchmark_summary.md`; the summaries it
-   wrote are UNVERIFIED history.
+   overwrite README.md and a benchmark summary file; the summaries it
+   wrote were unverified and were deleted on 2026-12-03 with `evaluation/` and `eval/results/`.
 10. **Import hazards.** `.env` holds real Chroma Cloud credentials. The only code
     that could reach Chroma Cloud (`db/vectordb.py`) and the import-unsafe legacy
     module (`rag/retrieval.py`) were deleted in Week 1, Step 1: nothing in the
@@ -302,7 +302,7 @@
       Load tests: `scripts/load_test.py` (runs under `runs/load/`); `torch_threads` is process-wide and affects the reranker too.
       The server enforces the limits in `config.yaml` under `app.*`. The per-key rate limit
       and the session cap use `slowapi` (`api/limits.py`; the key is `X-Session-Id`, in
-      memory, so a restart resets it). The daily cap is a request count shared by all
+      memory, so a restart resets it), plus a higher ceiling per client address (`app.address_*`), because the header is client-chosen. The daily cap is a request count shared by all
       clients; beyond it the server makes no LLM call and returns the passages with a
       `daily_budget_reached` error (`RagService.passages_only`). Thumbs are saved by the
       server FIRST to a local SQLite file (`app.feedback_path`, default

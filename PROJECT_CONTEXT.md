@@ -1713,3 +1713,15 @@ after each task, using the template below. (The older free-form diary lives in
 - **Trade-offs / what it costs:** The apply script depends on the ruler API, which the Grafana UI uses.
 - **Evidence it works (test or measurement, with file path):** `runs/measurements/alert_chaos_20261201T180651Z` ("Qdrant unreachable" firing, active since 18:05:20Z; chaos started 18:03:09Z). `runs/load/20261201T180732Z_76ff7318_grafana` and `runs/measurements/dashboard_load_20261201T181446Z`.
 - **Honest limitations:** The chaos run was a closed local port, not an outage of Qdrant Cloud. It overlapped the first load step. Four alerts have not been seen firing; delivery of a notification was not checked. The answer, token and cost-per-answer panels had no data. The 10 USD daily spend limit is still an assumption.
+
+---
+
+### Codebase audit: three bugs fixed, dead code removed, no restructure (2026-12-03)
+- **What we did:** Fixed a circuit breaker that stayed half-open for ever when a stream was closed during its trial call; moved the index-version read of `/v1/retrieve` off the event loop and stopped `RefreshingIndexVersion` holding its lock while it recomputes; escaped `!` before `[` so model or paper text cannot load a remote image. Removed unused code (four models in `schemas.py`, `RetrievalFailed`, `KEEPALIVE_COMMENT`, `db.serving.query_embedder`, `langfuse_client.reset_for_tests`, `concurrency.POOLS`, five helpers of `eval/metrics.py` used only by their tests). Corrected README claims. Wrote the git-ignored `docs/INTERVIEW_PREPARATION.md`.
+- **Why (the problem it solves):** A review of the whole answer path before further work.
+- **Alternatives considered and why rejected:** Reorganising folders (would change the ingest signature, which hashes the chunking files by path, and break paths named in pre-registrations and run records). Editing the chunking files to tidy them (same reason). Deleting `evaluation/`, `eval/results/` and old test baselines without asking (saved records).
+- **Trade-offs / what it costs:** During an index-version refresh other requests see the previous version for the length of one store call. The code fingerprint changed.
+- **Evidence it works (test or measurement, with file path):** `tests/unit/test_audit_regressions.py` (all four tests failed before the fixes).
+- **Likely interview questions and strong answers:**
+  - *"How can a circuit breaker get stuck?"* - "Closing a generator raises GeneratorExit, which `except Exception` does not catch, so the half-open slot was never given back."
+- **Honest limitations:** Not run against live services. Then, at the owner's request: a per-address rate ceiling (`app.address_*`, 60 a minute and 500 a day; users behind one address share it; a load test must set it to 0), and `evaluation/`, `eval/results/` and `docs/TECHNICAL_DEEP_DIVE.md` were deleted.

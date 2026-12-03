@@ -136,6 +136,8 @@ app:                              # the Streamlit app (app/guards.py reads every
   session_request_cap: 20         # answers per browser session
   rate_limit_requests: 4          # per session, per window below
   rate_limit_window_seconds: 60
+  address_rate_limit_requests: 60 # per client ADDRESS per window, because a client can change its session id. Higher than the session limit: the
+  address_request_cap: 500        # Streamlit UI sends every visitor from one address. Per day. Set the first to 0 for a load test (both go off).
   access_code_attempts: 5         # wrong access codes per session before a lockout
   access_code_lockout_seconds: 60
   metrics_ttl_seconds: 3600       # the Observability snapshot is shared by all visitors; the free Metrics API allows about 100 requests/day

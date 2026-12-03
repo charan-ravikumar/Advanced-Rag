@@ -19,7 +19,6 @@ from collections.abc import Callable, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Any
 
-POOLS = ("embed", "db", "rerank")
 Stage = tuple[str, Callable[[Any], Any]]  # (pool name, function of the previous stage's result; the first stage gets None)
 
 
