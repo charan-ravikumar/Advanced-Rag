@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "advanced-rag"
 version = "0.1.0"
-description = "Hybrid RAG over Qasper: Chroma + SQLite FTS5 + weighted RRF, an LLM gateway, and a pre-registered evaluation"
+description = "Hybrid RAG over Qasper: Qdrant (or Chroma + SQLite FTS5) + weighted RRF, an LLM gateway, and a pre-registered evaluation"
 requires-python = ">=3.13"  # every test and run so far used 3.13.14; 3.10-3.12 were never exercised
 
 # Direct runtime imports of rag/, rag_core/, app/, db/, utils/ and the root modules (derived from the code in Week 1, Step 2).

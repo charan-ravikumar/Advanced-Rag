@@ -63,7 +63,3 @@ class AnswerTooLong(RagError):
     def __init__(self, attempts: list):
         super().__init__("the output budget was spent before any text was written")
         self.attempts = attempts
-
-
-class RetrievalFailed(RagError):
-    """The retriever raised; the service reports it as a typed error event, never as a crash."""

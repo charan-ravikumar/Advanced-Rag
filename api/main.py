@@ -35,7 +35,7 @@ from rag.concurrency import AdmissionGate
 from rag_core import metrics
 
 TITLE = "Advanced RAG API"
-DESCRIPTION = """Hybrid retrieval (vector + SQLite FTS5, weighted RRF) and cited, streamed answers over the Qasper papers.
+DESCRIPTION = """Hybrid retrieval (dense + BM25, weighted RRF) and cited answers as server-sent events over the Qasper papers.
 
 * **`POST /v1/ask`**: the answer as server-sent events (`sources`, `token`..., `done`).
 * **`POST /v1/answer`**: the same pipeline as one JSON body.
@@ -141,7 +141,7 @@ def create_app(resources_factory: Callable[[], Any] | None = None, *, token: str
         s = resources.settings
         configured = token if token is not None else os.environ.get("ADVRAG_API_TOKEN", "")
         app.state.api = ApiState(resources=resources, token=(configured or "").strip() or None, gate=AdmissionGate(s.retrieval_max_in_flight))
-        configure_limits(s.rate_limit_requests, s.rate_limit_window_seconds, s.session_request_cap)
+        configure_limits(s.rate_limit_requests, s.rate_limit_window_seconds, s.session_request_cap, s.address_rate_limit_requests, s.address_request_cap)
         yield
         service = getattr(resources, "service", None)
         if service is not None:

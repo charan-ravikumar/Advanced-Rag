@@ -11,7 +11,7 @@ Question answering over scientific papers ([Qasper](https://allenai.org/data/qas
 The interesting result is not a big number. On the held-out test split, hybrid retrieval and semantic chunking did **not** give a reliable gain, and the cross-encoder reranker did, at a latency cost. Every figure below can be traced to a saved run in [docs/CLAIMS_LOG.md](docs/CLAIMS_LOG.md).
 
 - **Evidence rule:** a performance number appears in this README only if it has a row in the claims log (metric, value, run folder, code fingerprint).
-- **Scope:** a local demo. One process, one shared bearer token at most, no per-user accounts, and no load test (see [Limitations](#limitations)).
+- **Scope:** a local demo. One process, one shared bearer token at most, no per-user accounts, and load tests of retrieval only, on one machine (see [Limitations](#limitations)).
 
 ---
 
@@ -95,8 +95,8 @@ Interactive docs at `/docs` (OpenAPI at `/openapi.json`) once the server is runn
 | `GET /v1/observability` | the shared Langfuse metrics snapshot |
 
 - **Order of checks for a query:** authentication, readiness, per-key rate limit (429), question validation (422), queue limit (503), daily budget. A question over the daily budget is still answered with HTTP 200: the retrieved passages and a `daily_budget_reached` error, never a model call.
-- **Concurrency and backpressure** ([rag/concurrency.py](rag/concurrency.py)): the vector and lexical legs run at the same time; query embedding and reranking run in bounded worker pools, SQLite and Chroma reads in another, with one pooled SQLite connection per database worker. When `app.retrieval_max_in_flight` requests are already in retrieval, the next one gets HTTP 503 `overloaded` with `Retry-After`. With the local Chroma store, on one 8-CPU machine, the sustained rate of `/v1/retrieve` at p95 <= 300 ms went from 20 requests/s to 35 to 50 across two repeats ([claims log](docs/CLAIMS_LOG.md); [scripts/load_test.py](scripts/load_test.py)). Against Qdrant Cloud from one machine, at p95 <= 1000 ms, it was 5 requests/s with 4 database workers (two runs) and 10 to 30 with 16 (four runs; same claims log).
-- **Rate limiting** ([api/limits.py](api/limits.py), `slowapi`): keyed by the `X-Session-Id` header when it is a well-formed id, else by client address. `ask`, `answer` and `retrieve` share one bucket per key; feedback has its own. The numbers come from `app.*` in [config.yaml](config.yaml). Limits are in memory and per process.
+- **Concurrency and backpressure** ([rag/concurrency.py](rag/concurrency.py)): the vector and lexical legs run at the same time; query embedding and reranking run in bounded worker pools, store reads in another (with the local store, one pooled SQLite connection per database worker). When `app.retrieval_max_in_flight` requests are already in retrieval, the next one gets HTTP 503 `overloaded` with `Retry-After`. With the local Chroma store, on one 8-CPU machine, the sustained rate of `/v1/retrieve` at p95 <= 300 ms went from 20 requests/s to 35 to 50 across two repeats ([claims log](docs/CLAIMS_LOG.md); [scripts/load_test.py](scripts/load_test.py)). Against Qdrant Cloud from one machine, at p95 <= 1000 ms, it was 5 requests/s with 4 database workers (two runs) and 10 to 30 with 16 (four runs; same claims log).
+- **Rate limiting** ([api/limits.py](api/limits.py), `slowapi`): keyed by the `X-Session-Id` header when it is a well-formed id, else by client address. `ask`, `answer` and `retrieve` share one bucket per key; feedback has its own. The client chooses that header, so a higher ceiling per client address applies as well (60 queries a minute and 500 a day by default; the UI sends all its visitors from one address; set `app.address_rate_limit_requests: 0` for a load test). The numbers come from `app.*` in [config.yaml](config.yaml). Limits are in memory and per process.
 - **Validation** ([api/schemas.py](api/schemas.py)): request bodies refuse unknown fields; paper, session, request and trace ids must be plain tokens; bodies over 16 KB are refused before they are read. Control and invisible characters are removed from the question.
 - **Authentication:** none by default. Set `ADVRAG_API_TOKEN` on the server to require `Authorization: Bearer <token>` on everything except `/v1/health`.
 
@@ -115,6 +115,20 @@ Written down before the test run in [eval/PREREGISTRATION.md](eval/PREREGISTRATI
 - The test split runs only with an explicit flag and a frozen config, and is recorded in a ledger. It has been run once.
 - Paired, paper-clustered bootstrap with Holm correction ([eval/compare.py](eval/compare.py)).
 - Retrieval evaluation calls only `Retriever.retrieve`: no LLM, no network.
+
+## Technology
+
+Python 3.13, FastAPI and uvicorn, Streamlit, Qdrant (or Chroma with SQLite FTS5), sentence-transformers (`all-MiniLM-L6-v2` and a
+cross-encoder), Claude on Snowflake Cortex, OpenTelemetry with Langfuse and Grafana Cloud, pytest with Hypothesis, ruff, mypy, Docker.
+
+## Design decisions
+
+- **Fusion in project code**, not in the database, so every store ranks the same way.
+- **The UI is only a client**: models, index and keys live in the API process.
+- **Citations are structured output**, checked against the passages sent. A found quote does not show that it supports the claim.
+- **Qdrant is served although the pre-registered store comparison did not pass** (no local index was wanted).
+- **The reranker is off by default** because of its CPU latency.
+- Every decision and its cost: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
 
 ## Quick start (Windows, local)
 
@@ -138,6 +152,19 @@ python -m venv "$env:LOCALAPPDATA\advrag\venv"
 ```
 
 Without Snowflake credentials the API still retrieves and the app shows the passages. If the UI cannot reach the API it shows an error screen with the failed check. Keep the API bound to 127.0.0.1 unless `ADVRAG_API_TOKEN` is set.
+
+On macOS or Linux:
+
+```bash
+python3.13 -m venv .venv
+.venv/bin/pip install -r requirements.lock && .venv/bin/pip install -e . --no-deps
+.venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8000   # terminal 1
+.venv/bin/python -m streamlit run app/streamlit_app.py                  # terminal 2
+.venv/bin/python -m pytest --fast -p no:cacheprovider -q -rs            # tests
+```
+
+`APP_ACCESS_CODE`, `ADVRAG_API_TOKEN`, `ADVRAG_API_URL`, `ADVRAG_STORE` and `ADVRAG_INDEX_DIR` are **not** read from `.env` by the Python
+entry points (only Docker Compose and Streamlit secrets supply them that way): export them in the shell.
 
 ### Configuration
 
@@ -167,20 +194,21 @@ The suite is hermetic: it blocks non-loopback network access and `chromadb.Cloud
 
 ## Continuous integration
 
-Every push and pull request runs [ci.yml](.github/workflows/ci.yml): ruff, mypy on `rag_core`, the fast test subset (slow and model tests are skipped), the Postgres integration tests against service containers, a Docker build with a smoke test that indexes five papers and requires `GET /v1/ready` to report ready, and `pip-audit` on the runtime lock. Advisories that are ignored are listed with their reasons in [pip-audit-ignore.txt](.github/pip-audit-ignore.txt). The badge does not cover answer quality: no model is called. CI also rebuilds [runs/index.jsonl](runs/index.jsonl), one row per saved run (code fingerprint, config hash, split, metrics), and fails if the committed file is out of date; after adding a run, run `python scripts/runs_index.py`.
+Every push and pull request runs [ci.yml](.github/workflows/ci.yml): ruff, mypy on `rag_core`, the fast test subset (slow and model tests are skipped), the Qdrant and Postgres integration tests against service containers, a Docker build with a smoke test that indexes five papers and requires `GET /v1/ready` to report ready, and `pip-audit` on the runtime lock. Advisories that are ignored are listed with their reasons in [pip-audit-ignore.txt](.github/pip-audit-ignore.txt). The badge does not cover answer quality: no model is called. CI also rebuilds [runs/index.jsonl](runs/index.jsonl), one row per saved run (code fingerprint, config hash, split, metrics), and fails if the committed file is out of date; after adding a run, run `python scripts/runs_index.py`.
 
 ## Docker
 
 `compose.yaml` runs the API and the UI from one image. The build uses public PyPI at the locked versions plus PyTorch's public CPU wheel index; it needs no credentials. The image holds code and packages only: models, the index and API keys are supplied at run time.
 
 ```bash
-# once: build the index into the data volume (needs the pinned embedding model in your HuggingFace cache)
+# once: build the index (needs the pinned embedding model in your HuggingFace cache). By default this builds the served
+# Qdrant collection (needs the QDRANT_* variables); `export ADVRAG_STORE=chroma` first to build into the data volume instead.
 docker compose run --rm --build ingest
 
 # API on http://127.0.0.1:8000/docs, UI on http://127.0.0.1:8501
 docker compose up --build
 
-docker compose down        # stop (the index stays in the volume)
+docker compose down        # stop (a local index stays in the volume)
 ```
 
 - **Models:** the host's HuggingFace cache is mounted read-only. The default is `~/.cache/huggingface`; set `HF_CACHE_DIR` to the folder that holds `hub/` if yours is elsewhere (on Windows usually `%USERPROFILE%\.cache\huggingface`). The containers run offline and never download. Without the pinned reranker the app still runs, with reranking unavailable.
@@ -190,7 +218,7 @@ docker compose down        # stop (the index stays in the volume)
 
 ## Postgres store (optional)
 
-[db/postgres.py](db/postgres.py) puts Postgres behind the same `VectorStore` and `LexicalIndex` protocols as Chroma and FTS5: pgvector with an HNSW index for dense search, and either ParadeDB's `pg_search` (BM25) or Postgres full-text search (`ts_rank_cd`) for keywords. The app still serves Chroma and FTS5. Only a server on this machine is accepted.
+[db/postgres.py](db/postgres.py) puts Postgres behind the same `VectorStore` and `LexicalIndex` protocols as Chroma and FTS5: pgvector with an HNSW index for dense search, and either ParadeDB's `pg_search` (BM25) or Postgres full-text search (`ts_rank_cd`) for keywords. The app does not serve from Postgres. Only a server on this machine is accepted.
 
 ```bash
 docker compose --env-file /dev/null -f compose.postgres.yaml up -d --wait          # 127.0.0.1:5433, data in a volume
@@ -213,7 +241,9 @@ The comparison of the two stores is pre-registered in [eval/PREREGISTRATION_h7.m
 | [rag/](rag) | chunking, embedders, lexical (FTS5) index, fusion, retriever, reranker, ingestion |
 | [rag_core/](rag_core) | answer path: service, gateway, prompts, structured claims, cache, tracing (OpenTelemetry) |
 | [api/](api) | FastAPI service (SSE streaming, schemas, rate limits) and its Python client |
-| [db/](db) | local Chroma store wrapper and the Postgres store |
+| [db/](db) | the stores: Qdrant (served), local Chroma, and Postgres (experiment) |
+| [observability/](observability) | logging setup and the Grafana dashboard and alert rules |
+| [utils/](utils) | the code fingerprint used by the claims log |
 | [app/](app) | Streamlit app (a client of the API) |
 | [eval/](eval) | pre-registration, runners, metrics, paired comparison, datasets and the split |
 | [scripts/](scripts) | ingestion, lexical index build, artifact builder, diagnostics |
