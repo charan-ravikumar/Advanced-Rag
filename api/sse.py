@@ -1,6 +1,6 @@
 """Server-sent events: the wire format shared by the server and the client. Pure (no FastAPI, no httpx).
 
-One event is ``event: <name>\\ndata: <one line of JSON>\\n\\n``. Comment lines (``: ...``) are ignored by every SSE parser and are used as a keep-alive / stream-open mark.
+One event is ``event: <name>\\ndata: <one line of JSON>\\n\\n``. Comment lines (``: ...``) are ignored by every SSE parser and are used as the stream-open mark.
 """
 
 from __future__ import annotations
@@ -13,7 +13,6 @@ from pydantic import BaseModel
 from api.schemas import SSE_EVENT_MODELS
 
 OPEN_COMMENT = ": stream open\n\n"
-KEEPALIVE_COMMENT = ": keep-alive\n\n"
 
 
 _LINE_BREAKS = {ord(c): f"\\u{ord(c):04x}" for c in "\x85\u2028\u2029"}  # JSON leaves these raw, but several line splitters treat them as line ends; they only occur inside strings

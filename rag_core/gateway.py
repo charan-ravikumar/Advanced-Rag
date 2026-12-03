@@ -232,6 +232,9 @@ class LLMGateway:
                         self._sleep(self.backoff_s(attempt, err.retry_after_s))
                         continue
                     break
+                except BaseException:  # the consumer closed the stream (the client left) or an interrupt: no verdict on the provider,
+                    breaker.release()  # but a half-open trial slot must not stay taken, or the provider is refused until a restart
+                    raise
                 finally:
                     close = getattr(stream, "close", None)  # release the provider's connection also when we stop early
                     if close is not None:

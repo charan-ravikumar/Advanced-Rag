@@ -1,9 +1,9 @@
 """Retriever: vector leg + lexical leg + fusion + optional rerank, with per-stage latency.
 
 Import-safe: no module-level state, no clients, no network, no model. Everything is injected:
-  store      db.store.VectorStore      (local Chroma)
+  store      db.store.VectorStore      (db.qdrant.QdrantStore or db.store.ChromaStore)
   embedder   rag.embedders.Embedder     (encodes the query for the vector leg)
-  lexical    rag.lexical.LexicalIndex   (SQLite FTS5)
+  lexical    rag.lexical.LexicalIndex   (db.qdrant.QdrantLexicalIndex or SQLite FTS5)
   reranker   optional callable ``reranker(query, texts) -> list[float]`` (higher = better); never loaded here
 
 Behaviour guaranteed by tests/unit/test_retriever.py

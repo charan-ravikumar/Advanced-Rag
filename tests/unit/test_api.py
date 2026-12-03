@@ -18,9 +18,10 @@ from tests.unit.rag_core_fakes import answer_json, ok
 from tests.unit.test_rag_core_service import Q, make
 
 
-def make_resources(service, *, daily_cap=1000, rate=1000, per_day=100000, ready=True, feedback=None):
+def make_resources(service, *, daily_cap=1000, rate=1000, per_day=100000, ready=True, feedback=None, address_rate=1000):
     check = SelfCheck([Check("Index directory", ready, "set and found" if ready else "not set")])
-    return Resources(settings=AppConfig(rate_limit_requests=rate, rate_limit_window_seconds=60.0, session_request_cap=per_day), selfcheck=check,
+    return Resources(settings=AppConfig(rate_limit_requests=rate, rate_limit_window_seconds=60.0, session_request_cap=per_day,
+                               address_rate_limit_requests=address_rate, address_request_cap=100000), selfcheck=check,
                      service=service if ready else None, daily=DailyBudget(daily_cap), version_info={"chunk_count": 3, "index_dir": "C:\\private\\index"},
                      record_feedback=feedback or (lambda request_id, trace_id, value, comment=None: FeedbackResult(True, False)))
 
@@ -187,6 +188,18 @@ def test_a_malformed_session_header_is_not_trusted_it_falls_back_to_the_client_a
         client.post("/v1/retrieve", json={"question": Q}, headers={"X-Session-Id": header})
     assert client.post("/v1/retrieve", json={"question": Q}, headers={"X-Session-Id": "another junk!"}).status_code == 429
     assert client.post("/v1/retrieve", json={"question": Q}).status_code == 429  # no header at all: the same address bucket
+
+
+def test_rotating_the_session_id_cannot_get_past_the_address_limit(api):
+    client = api(rate=100, address_rate=3)
+    codes = [client.post("/v1/retrieve", json={"question": Q}, headers={"X-Session-Id": f"id-{i}"}).status_code for i in range(5)]
+    assert codes == [200, 200, 200, 429, 429]
+
+
+def test_a_zero_address_limit_turns_the_address_ceiling_off(api):
+    client = api(rate=100, address_rate=0)
+    codes = [client.post("/v1/retrieve", json={"question": Q}, headers={"X-Session-Id": f"id-{i}"}).status_code for i in range(5)]
+    assert codes == [200] * 5
 
 
 def test_a_daily_cap_per_key_is_reported_as_session_cap(api):
