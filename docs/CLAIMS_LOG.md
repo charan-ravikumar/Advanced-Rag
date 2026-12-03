@@ -2,6 +2,10 @@
 
 Every number published in the README or docs must have a row here, traceable to a saved run artifact.
 
+**What "TEST split" means in this log:** a held-out part, split by paper, of 200 papers drawn from the official Qasper **dev** file. It is **not**
+Qasper's official test set, which no run here has used. TEST rows were measured on the local Chroma store with 10 passages retrieved; the app
+serves Qdrant with 5.
+
 | Metric | Value | Run folder | Code fingerprint | Scope note |
 |--------|-------|------------|------------------|------------|
 | v1 semantic chunker: share of non-whitespace section characters not covered by any chunk | 0.18% (800 of 435,269 characters) | `runs/measurements/chunk_coverage_20261121T090107Z` | `8378f80568a7ba8b8e8ce5fdceeaf37ba6416f93e95e74f978a7c2c1c0ad3842` | First 20 corpus papers; real MiniLM at the pinned revision; v1 chunker from the snapshot, unmodified; all 404 v1 chunks were located. Small in volume. Describes the v1 chunker only. |

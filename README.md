@@ -4,25 +4,27 @@
 
 Question answering over scientific papers ([Qasper](https://allenai.org/data/qasper)), served as a FastAPI service with cited answers and a Streamlit client.
 
-- **Retrieval**: vector search plus BM25 keyword search, weighted RRF fusion in this project's code, optional cross-encoder rerank. It is evaluated with a protocol written **before** the test run. The app serves both searches from **Qdrant Cloud**; the results below were measured on the earlier local store (Chroma plus SQLite FTS5), which is still available (`ADVRAG_STORE=chroma`). On the development split Qdrant was **not** shown non-inferior to it; it was adopted anyway so that no index has to be stored locally.
+- **Retrieval**: vector search plus BM25 keyword search, weighted RRF fusion in this project's code, optional cross-encoder rerank. It is evaluated with a protocol written **before** the test run. The app serves both searches from **Qdrant Cloud**; the results below were measured on the earlier local store (Chroma plus SQLite FTS5), which is still available (`ADVRAG_STORE=chroma`). On the development split Qdrant was slightly **worse** than it on nDCG@10; it was adopted anyway so that no index has to be stored locally.
 - **Answers**: a gateway to Claude (`claude-sonnet-5-5`) on Snowflake Cortex with timeouts, bounded retries, a circuit breaker and typed errors. Long answers are schema-constrained structured output: claims, each citing the passages it relies on with a word-for-word quote. The code checks every citation against the passages that were sent and looks every quote up in its passage. The model may abstain.
 - **Service**: async endpoints, Pydantic schemas, answers as server-sent events, per-key rate limits, strict input validation, auto-generated OpenAPI docs.
 
-The interesting result is not a big number. On the held-out test split, hybrid retrieval and semantic chunking did **not** give a reliable gain, and the cross-encoder reranker did, at a latency cost. Every figure below can be traced to a saved run in [docs/CLAIMS_LOG.md](docs/CLAIMS_LOG.md).
+The interesting result is not a big number. On a held-out slice of the Qasper dev set, hybrid retrieval and semantic chunking did **not** give a reliable gain, and the cross-encoder reranker did, at a latency cost. Every figure below can be traced to a saved run in [docs/CLAIMS_LOG.md](docs/CLAIMS_LOG.md).
 
 - **Evidence rule:** a performance number appears in this README only if it has a row in the claims log (metric, value, run folder, code fingerprint).
 - **Scope:** a local demo. One process, one shared bearer token at most, no per-user accounts, and load tests of retrieval only, on one machine (see [Limitations](#limitations)).
 
 ---
 
-## Results (retrieval, test split, run once)
+## Results (retrieval, held-out slice of Qasper dev, run once)
 
-Setup: Qasper **test** split, **292** answerable questions from **124** papers, paper mode (the question's paper is given), retrieval only, `all-MiniLM-L6-v2`, local Chroma store. Metric: nDCG@10 with span-based relevance. Run folder: `runs/eval/20261122T144233Z_3afc204d_test_paper`. The test split was evaluated once (`eval/test_ledger.jsonl`), after the configuration was frozen (`eval/test_freeze.json`). Dev-split numbers are for development only and are not quoted here.
+**This is not Qasper's official test set**, and the numbers are not comparable with published Qasper results. This project drew 200 papers from the official Qasper **dev** file and split them by paper into a development part and a held-out part. "Test split" in this repository means that held-out part. Questions whose evidence is only in tables or figures are excluded.
+
+Setup: **292** answerable questions from **124** papers, paper mode (the question's paper is given), retrieval only, `all-MiniLM-L6-v2`, local Chroma store, 10 passages retrieved. Metric: nDCG@10 with span-based relevance. Run folder: `runs/eval/20261122T144233Z_3afc204d_test_paper`. The test split was evaluated once (`eval/test_ledger.jsonl`), after the configuration was frozen (`eval/test_freeze.json`). Dev-split numbers are for development only and are not quoted here.
 
 | Arm | Chunking | Retrieval | Reranker | nDCG@10 |
 |---|---|---|---|---|
 | A | recursive | vector only | no | 0.430 |
-| **D (frozen, served)** | recursive | hybrid (RRF k=60, weights 1.0 / 0.7) | no | **0.456** |
+| **D (frozen)** | recursive | hybrid (RRF k=60, weights 1.0 / 0.7) | no | **0.456** |
 | F | semantic | hybrid (RRF) | no | 0.463 |
 | G | recursive | hybrid (RRF) | cross-encoder, top 20 | 0.514 |
 
@@ -40,13 +42,25 @@ Retrieval latency, CPU only (no GPU, 4 logical CPUs), excluding any LLM call:
 
 | Configuration | p50 | p95 |
 |---|---|---|
-| D (served) | 60 ms | 286 ms |
+| D (local Chroma store) | 60 ms | 286 ms |
 | G (D + rerank), total | 1,242 ms | 1,942 ms |
 | G, rerank stage only | 1,191 ms | 1,848 ms |
 
 **What I took from it.** The reranker is the only significant gain, but it costs about 1.2 s per query on this CPU, so it is a per-request switch (off by default) rather than part of the frozen configuration. The dev split had not shown a reranker gain and the test split did, so the dev result did not predict the test result.
 
 **Generation is measured only on the development split, with an uncalibrated judge.** Baselines (no retrieval, the served retrieval, ten passages, oracle evidence) and RAGAS metrics are in [docs/CLAIMS_LOG.md](docs/CLAIMS_LOG.md), labelled DEV/EXPLORATORY; they are not results to quote.
+
+### What was measured is not what is served
+
+The app uses the same fusion settings as arm D, but not the same system. The numbers above do **not** describe it.
+
+| | Measured above | App (default) | Hosted copy |
+|---|---|---|---|
+| Store | Chroma + SQLite FTS5 | Qdrant Cloud | Qdrant Cloud |
+| Embedding model | MiniLM | MiniLM | Qwen3 on Cloudflare |
+| Passages returned | 10 | 5 | 5 |
+
+Neither served configuration has been run on the held-out slice. On the development split, in pre-registered comparisons, Qdrant was **slightly worse** than the Chroma store on nDCG@10, and Qwen3 was not shown to be better than MiniLM.
 
 ---
 
@@ -72,7 +86,7 @@ flowchart LR
 ```
 
 - **Ingestion** ([rag/ingestion.py](rag/ingestion.py), [scripts/ingest.py](scripts/ingest.py)): offset-preserving chunking, deterministic chunk ids, incremental upserts, an ingest signature that refuses a store built with different chunking code, and a post-run check that the vector and lexical indexes hold the same ids.
-- **Retrieval** ([rag/retriever.py](rag/retriever.py), [rag/fusion.py](rag/fusion.py)): one `Retriever` class used by both the service and the evaluation runner, so the evaluated system is the served system. Reports per-stage latency.
+- **Retrieval** ([rag/retriever.py](rag/retriever.py), [rag/fusion.py](rag/fusion.py)): one `Retriever` class used by both the service and the evaluation runner. The store, embedding model and passage count behind it can differ (see [What was measured is not what is served](#what-was-measured-is-not-what-is-served)). Reports per-stage latency.
 - **Generation** ([rag_core/](rag_core)): `LLMGateway` with a per-call timeout, bounded retry with backoff and jitter, a circuit breaker, and typed errors. It accepts an ordered provider list (failover only before the first streamed token), but only the Snowflake SQL provider is configured, so no failover is in use. That route does not stream: the answer arrives as one piece. The long answer is requested with a per-request JSON schema whose source ids are exactly the ids that were sent ([rag_core/claims.py](rag_core/claims.py)); a reply that does not follow it is reported as invalid output and the passages are shown instead. Prompts are versioned with a local fallback. Only complete, cited, non-degraded answers are cached; the cache key includes the retrieval config, index version, embedder revision, prompt hash and model.
 - **Safety and cost**: prompt-injection escaping of questions and passages, a daily answer budget, per-key rate limits, masked tracing by default. API keys are read from the environment only and are never logged. The injection tests ([test_prompt_injection.py](tests/unit/test_prompt_injection.py), [test_rag_core_prompts.py](tests/unit/test_rag_core_prompts.py)) check the trust boundaries around the model; they do not show that a real model resists an injection.
 - **Tracing**: optional OpenTelemetry tracing ([rag_core/otel_tracing.py](rag_core/otel_tracing.py)), exported over OTLP to Langfuse, which shows it as an LLM trace, and optionally to any other OTLP backend (`tracing.exporters`). Generation spans carry the OpenTelemetry GenAI attributes. The tracer is wrapped so that a tracing failure can never change an answer.
@@ -126,9 +140,8 @@ cross-encoder), Claude on Snowflake Cortex, OpenTelemetry with Langfuse and Graf
 - **Fusion in project code**, not in the database, so every store ranks the same way.
 - **The UI is only a client**: models, index and keys live in the API process.
 - **Citations are structured output**, checked against the passages sent. A found quote does not show that it supports the claim.
-- **Qdrant is served although the pre-registered store comparison did not pass** (no local index was wanted).
+- **Qdrant is served although it was slightly worse in the pre-registered store comparison** (no local index was wanted).
 - **The reranker is off by default** because of its CPU latency.
-- Every decision and its cost: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
 
 ## Quick start (Windows, local)
 
@@ -175,7 +188,7 @@ Settings live in [config.yaml](config.yaml). Environment variables (values are n
 | `QDRANT_CLUSTER_ENDPOINT`, `QDRANT_API_KEY` | API | the served index ([runbook](docs/runbook_qdrant.md)) |
 | `ADVRAG_STORE` | API | optional: `qdrant` (default, from `config.yaml`) or `chroma` |
 | `ADVRAG_INDEX_DIR` or `CHROMA_LOCAL_PATH` | API | `chroma` only: folder of the store (no default: nothing opens a store you did not name) |
-| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_WORKERS_AI_TOKEN` | API | only if the served collection uses Qwen3 embeddings (it does not) |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_WORKERS_AI_TOKEN` | API | only if the served collection uses Qwen3 embeddings (the hosted copy does; the default does not) |
 | `SNOWFLAKE_ACCOUNT_URL`, `SNOWFLAKE_PAT` | API | answers (every LLM call goes to Snowflake `AI_COMPLETE`; answers arrive at once, not streamed) |
 | `SNOWFLAKE_WAREHOUSE` | API | optional; otherwise the user's default warehouse |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | API | optional tracing and metrics |
@@ -249,7 +262,6 @@ The comparison of the two stores is pre-registered in [eval/PREREGISTRATION_h7.m
 | [scripts/](scripts) | ingestion, lexical index build, artifact builder, diagnostics |
 | [tests/](tests) | unit and property tests, Postgres integration tests |
 | [docs/](docs) | the claims log and working notes |
-| [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) | decision log: why each choice was made and what it costs |
 
 A hosted copy can run on Streamlit Community Cloud from `app/cloud_app.py`; it embeds questions with Qwen3 on Cloudflare (not the configured MiniLM): see [docs/deploy_streamlit.md](docs/deploy_streamlit.md).
 
@@ -259,6 +271,6 @@ A hosted copy can run on Streamlit Community Cloud from `app/cloud_app.py`; it e
 - **One process.** Retrieval runs concurrently, but in one process whose throughput is bounded by query embedding on the CPU. The queue limit covers retrieval only, not the number of answers being streamed by the model. Rate limits and the daily budget are in memory and per process. There is a single optional shared token and no accounts. The load test covers retrieval only, on one machine.
 - **Prompt injection** is handled by escaping and delimiting untrusted text and by validating what comes back (the structured answer, its citations and quotes, abstention). That is tested with scripted providers; it has not been measured against a real model.
 - **Corpus scale.** The corpus is small (200 papers). Behaviour at a larger scale has no saved measurement.
-- **Semantic chunking** did not beat recursive chunking on the test split. The served index uses recursive chunks.
+- **Semantic chunking** did not beat recursive chunking on the held-out slice. The served index uses recursive chunks.
 - **Reranker** is off by default because of its latency on CPU.
 - **Docker** was run without API keys; a live answer and the reranker were not exercised in a container.

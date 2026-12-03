@@ -26,7 +26,8 @@ digraph G {
 
 LIMITATIONS = (
     "Text evidence only: tables and figures are not indexed, so questions whose answer is in a table are not served well.",
-    "The published retrieval numbers were measured on a local Chroma and SQLite FTS5 index, not on the Qdrant index that is served; the served index was not evaluated on the test split.",
+    "The published retrieval numbers were measured on a local Chroma and SQLite FTS5 index, not on the Qdrant index that is served, and with 10 passages where this app uses 5; the served system was not evaluated on the test split.",
+    "The \"test split\" is a held-out slice of the Qasper dev set made by this project, not Qasper's official test set.",
     "Search needs the Qdrant Cloud cluster: when it cannot be reached, nothing can be retrieved or answered.",
     "English NLP papers from one dataset (Qasper). The system has not been tried on other domains or languages.",
     "Answers are not streamed: the whole answer arrives at once, and a daily budget applies (see the sidebar).",
@@ -77,8 +78,8 @@ def decisions(results: dict | None, qwen: bool = False) -> list[str]:
         c = cmp_["D vs G"]
         out.append(f"**The reranker helps but is off by default:** nDCG@10 {-c['diff']:+.3f} with a 95% interval of [{-c['ci_high']:+.3f}, {-c['ci_low']:+.3f}] "
                    f"({'significant' if c['holm_significant'] else 'not significant'}), at a large latency cost on this machine's CPU (see the sidebar and the Evaluation tab).")
-    out.append("**Negative result: the served index is on Qdrant Cloud although it was not shown to be as good.** In a pre-registered comparison on the development split it did not "
-               "pass against the local Chroma + SQLite FTS5 index that the published retrieval numbers were measured on; it was chosen so that nothing has to be stored locally. "
+    out.append("**Negative result: the served index is on Qdrant Cloud although it was not shown to be as good.** In a pre-registered comparison on the development split it was "
+               "slightly worse on nDCG@10 than the local Chroma + SQLite FTS5 index that the published retrieval numbers were measured on; it was chosen so that nothing has to be stored locally. "
                "Its size and embedding model are checked at start-up.")
     out.append(QWEN_DECISION if qwen else
                "**Negative result: a larger embedding model served over the network (Qwen3) was not adopted:** it did not pass the pre-registered quality and latency rule, so "
