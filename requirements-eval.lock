@@ -30,7 +30,7 @@ diskcache==5.6.3
 distro==1.9.0
 docstring-parser==0.16
 durationpy==0.11
-filelock==4.2.12
+filelock==4.3.0
 flatbuffers==25.12.19
 frozenlist==1.8.0
 fsspec==2026.9.0
