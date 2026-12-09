@@ -29,7 +29,7 @@ deprecated==3.0.1
 distro==1.9.0
 durationpy==0.11
 fastapi==0.165.0
-filelock==4.2.12
+filelock==4.3.0
 flatbuffers==25.12.19
 frozenlist==1.8.0
 fsspec==2026.9.0
