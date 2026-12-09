@@ -27,6 +27,13 @@ CONFIDENCES = ("exact", "normalised", "ambiguous", "not_found")
 
 _WS = re.compile(r"\s+")
 
+FLOAT_SECTION_TITLE = "Figures and tables"  # the section that holds a paper's table and figure captions (2026-12-09)
+
+
+def float_captions(paper: dict) -> list[str]:
+    """The stripped, non-empty captions of ``paper["figures_and_tables"]``, in file order (none when the key is absent)."""
+    return [c for c in ((x or {}).get("caption", "").strip() for x in paper.get("figures_and_tables") or []) if c]
+
 
 @dataclass(frozen=True)
 class OffsetInfo:
@@ -48,7 +55,10 @@ class AdaptedDocument:
 
 def qasper_to_document(paper_id: str, paper: dict) -> Document:
     """Corpus entry -> Document. Mirrors scripts/ingest_qasper.paper_to_document,
-    but doc_id is the paper_id and the title is only a label."""
+    but doc_id is the paper_id and the title is only a label.
+
+    Sections: the abstract, the body sections, then (when the paper has any) ONE section titled
+    ``FLOAT_SECTION_TITLE`` with every table/figure caption as its own paragraph, so caption evidence can be retrieved."""
     title = paper.get("title", "Unknown")
     sections: list[Section] = []
     abstract = (paper.get("abstract") or "").strip()
@@ -67,6 +77,15 @@ def qasper_to_document(paper_id: str, paper: dict) -> Document:
             continue
         sections.append(
             Section(content=text, section_title=name, metadata={"section_index": idx, "section_name": name})
+        )
+    captions = float_captions(paper)
+    if captions:  # last section, so the indices of every other section are unchanged; one paragraph per caption
+        sections.append(
+            Section(
+                content="\n\n".join(captions),
+                section_title=FLOAT_SECTION_TITLE,
+                metadata={"section_index": len(paper.get("full_text", [])) + 1, "section_name": FLOAT_SECTION_TITLE},
+            )
         )
     return Document(
         content="\n\n".join(s.content for s in sections),

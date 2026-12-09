@@ -61,6 +61,7 @@ from eval.gen_arms import (  # noqa: E402
     usable_references,
 )
 from eval.judge_core import CachingJudge, JudgeError, JudgeQuotaExhausted, JudgeSettings, JudgeStats  # noqa: E402
+from eval.official_metrics import RAW_DEV, annotate_generation_rows, load_references  # noqa: E402
 from rag_core.claims import SCHEMA_VERSION as CLAIMS_SCHEMA_VERSION  # noqa: E402
 from rag_core.errors import AllProvidersFailed, AnswerTooLong, MidStreamError  # noqa: E402
 from rag_core.gateway import StreamDone  # noqa: E402
@@ -404,6 +405,22 @@ def evaluate(questions: Sequence[dict], retrieve: Callable[[dict], Sequence], or
             "judge_failures": sorted(judge_failures, key=lambda f: (f["arm"], f["question_id"]))}
 
 
+def add_official_metrics(rows: Sequence[dict], raw_path: Path, golden_raw_sha256: str | None, paragraphs_for: Callable[[str], Sequence]) -> dict | str:
+    """Add Qasper's official Answer-F1 and Evidence-F1 to every row's metrics (``eval.official_metrics``). Returns what to record in the run's config,
+    or a note (a string) when nothing could be computed: the raw dev file is missing, which is not an error. A raw file that is not the one the
+    golden set was built from is refused: its references would not be those of the questions."""
+    if not Path(raw_path).exists():
+        return "not computed (the raw Qasper dev file is missing)"
+    sha = hashlib.sha256(Path(raw_path).read_bytes()).hexdigest()
+    if golden_raw_sha256 and golden_raw_sha256 != sha:
+        raise SystemExit("REFUSED: the raw dev file is not the one the golden set was built from (sha256 mismatch).")
+    annotate_generation_rows(rows, load_references(raw_path), load_references(raw_path, text_evidence_only=True), paragraphs_for)
+    return {"raw_dev": {"path": str(raw_path), "sha256": sha},
+            "definition": "eval/official_metrics.py: a line-for-line port of Qasper's qasper_evaluator.py, max over references, over every row with references "
+                          "(unanswerable questions included). An abstention is the prediction 'Unanswerable' with no evidence. Evidence-F1 only for LONG answers "
+                          "(the paragraphs of the passages the answer cites); short answers have none. TextOnly drops FLOAT (table/figure) evidence from the references."}
+
+
 def summarize(session: dict, baselines: dict[str, tuple[str, ...]] = BASELINES) -> dict:
     rows = session["rows"]
     cells = {f"{b}_{m}": summarize_cell([r for r in rows if r["baseline"] == b and r["mode"] == m], m) for b, modes in baselines.items() for m in modes}
@@ -542,8 +559,9 @@ def main(argv: list[str] | None = None) -> int:
 
     prereg = preregistration_info(PREREG_FILE, PREREG_HASH_FILE)
     golden_path, split_path, corpus_path = DATASET_DIR / "golden_set_v2.json", DATASET_DIR / "split.json", DATASET_DIR / "corpus.json"
-    refuse_heldout_inputs([golden_path, split_path, corpus_path])
-    golden = json.loads(golden_path.read_text(encoding="utf-8"))["questions"]
+    refuse_heldout_inputs([golden_path, split_path, corpus_path, RAW_DEV])
+    golden_doc = json.loads(golden_path.read_text(encoding="utf-8"))
+    golden = golden_doc["questions"]
     split = json.loads(split_path.read_text(encoding="utf-8"))
     if split["golden_set_sha256"] != hashlib.sha256(golden_path.read_bytes()).hexdigest():
         raise SystemExit("REFUSED: split.json was made for a different golden set (sha256 mismatch).")
@@ -574,10 +592,13 @@ def main(argv: list[str] | None = None) -> int:
     papers = {p["id"]: p for p in corpus} if isinstance(corpus, list) else corpus
     paragraphs: dict = {}
 
+    def paragraphs_for(pid: str):
+        if pid not in paragraphs:
+            paragraphs[pid] = paragraph_index(pid, papers[pid])
+        return paragraphs[pid]
+
     def oracle(q: dict):
-        if q["paper_id"] not in paragraphs:
-            paragraphs[q["paper_id"]] = paragraph_index(q["paper_id"], papers[q["paper_id"]])
-        return oracle_context(q["paper_id"], q["references"], paragraphs[q["paper_id"]]).hits
+        return oracle_context(q["paper_id"], q["references"], paragraphs_for(q["paper_id"])).hits
 
     cache_dir = Path(args.cache_root) / args.tag
     prompts = LocalPromptStore()
@@ -611,6 +632,7 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         if batcher is not None:
             batcher.close()
+    official_info = add_official_metrics(session["rows"], RAW_DEV, (golden_doc.get("inputs") or {}).get("raw_dev_sha256"), paragraphs_for)
     summary = summarize(session)
     complete = not args.limit and not args.sample and len(session["rows"]) == session["expected"] and not session["judge_failures"] and judges is not None
     if code_fingerprint() != fingerprint:
@@ -637,6 +659,7 @@ def main(argv: list[str] | None = None) -> int:
         "claims_schema_version": CLAIMS_SCHEMA_VERSION, "prices_usd_per_million": rag_cfg.prices, "workers": workers,
         "store": {k: v for k, v in components["recursive"]["info"].items() if k != "lexical_path"},
         "embedder": {"name": embedder.name, "revision": embedder.revision},
+        "official_metrics": official_info,
         "golden_set_sha256": split["golden_set_sha256"], "split_file_sha256": hashlib.sha256(split_path.read_bytes()).hexdigest(),
         "code_fingerprint": fingerprint, "hardware": hardware_info(),
     }
