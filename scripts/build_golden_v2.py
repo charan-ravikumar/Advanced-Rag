@@ -33,7 +33,9 @@ from eval.gold_spans import (  # noqa: E402
     gold_spans_for_question,
     reference_records,
 )
-from eval.split import DEV_PERCENT, split_of, split_questions  # noqa: E402
+from eval.split import LEGACY_DEV_PERCENT as DEV_PERCENT  # noqa: E402
+from eval.split import legacy_split_of as split_of  # noqa: E402
+from eval.split import legacy_split_questions as split_questions  # noqa: E402
 from rag.ingestion import file_sha256  # noqa: E402
 
 RAW = ROOT / ".cache" / "qasper" / "qasper-dev-v0.3.json"

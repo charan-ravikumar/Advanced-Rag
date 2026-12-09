@@ -20,6 +20,10 @@ RESAMPLES, SEED = 5000, 0
 SHORT_METRICS = ("JudgeCorrect_all", "AnswerF1", "YesNoAccuracy", "JudgeCorrect", "JudgeCorrectOrPartial", "AnswerF1_when_answered")
 LONG_METRICS = ("CitationValidity", "HasCitation", "QuoteVerified", "ClaimSupported", "ClaimSupportedByCited", "AnswerFullySupported")
 OPERATIONAL = ("latency_ms", "prompt_tokens", "completion_tokens", "cost_usd")
+# Qasper's official metrics (eval/official_metrics.py), over EVERY row with references: unanswerable questions included, as officially.
+# Evidence-F1 exists for long answers only (their cited passages); the repository's own AnswerF1 above is a different metric.
+OFFICIAL_METRICS = ("OfficialAnswerF1", "OfficialEvidenceF1", "OfficialEvidenceF1TextOnly")
+OFFICIAL_TYPES = ("extractive", "abstractive", "boolean", "none")  # the type of the best-matching reference
 
 
 def ratio_interval(pairs: Sequence[tuple[float, float]], clusters: Sequence[str], *, n_resamples: int = RESAMPLES, seed: int = SEED) -> dict:
@@ -115,6 +119,9 @@ def summarize_cell(rows: Sequence[dict], mode: str, **kw) -> dict:
     names = ("JudgeCorrect_all", "AnswerF1") if mode == "short" else ("ClaimSupported", "QuoteVerified")
     out["by_evidence_type"] = {name: {"false_abstention_rate": abstention_metrics(subset, **kw)["false_abstention_rate"],
                                       **{m: metric_interval(subset, m, **kw) for m in names}} for name, subset in split.items() if subset}
+    out["official"] = {m: metric_interval(rows, m, **kw) for m in OFFICIAL_METRICS}
+    out["official"]["OfficialAnswerF1_by_type"] = {t: metric_interval([r for r in rows if r.get("official_answer_type") == t], "OfficialAnswerF1", **kw)
+                                                   for t in OFFICIAL_TYPES}
     values = lambda key: [r[key] for r in rows if r.get(key) is not None]  # noqa: E731
     out["operational"] = {key: _percentiles(values(key)) for key in OPERATIONAL}
     cost = sum(values("cost_usd"))

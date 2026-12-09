@@ -414,6 +414,69 @@ def test_evidence_f1_is_computed_from_the_annotator_references_and_the_corpus(wo
     assert "max over annotators" in cfg_["evidence_f1"] and cfg_["corpus"]["sha256"]
 
 
+def _raw_dev_file(world, path):
+    """A raw-Qasper-format file for the fixture: one answerable question per golden id, evidence = the golden paragraph."""
+    corpus = json.loads(world["corpus"].read_text(encoding="utf-8"))
+    raw = {}
+    for pid, paper in corpus.items():
+        qas = [{"question_id": q["id"].split(":")[1], "question": q["question"],
+                "answers": [{"answer": {"unanswerable": False, "extractive_spans": ["x"], "free_form_answer": "", "yes_no": None,
+                                        "evidence": q["gold_evidence"], "highlighted_evidence": [], "annotation_id": "a"}}]}
+               for q in world["questions"] if q["paper_id"] == pid and q["answerable"]]
+        raw[pid] = {**paper, "figures_and_tables": [], "qas": qas}
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    return path
+
+
+def test_official_evidence_f1_is_added_next_to_the_repository_one(world, tmp_path):
+    raw = _raw_dev_file(world, tmp_path / "raw.json")
+    _cli(world, tmp_path / "runs", "--raw-dev", str(raw), mode="paper")
+    (run,) = list((tmp_path / "runs").iterdir())
+    rows = [json.loads(line) for line in (run / "per_question.jsonl").read_text(encoding="utf-8").splitlines()]
+    for r in rows:
+        for k in (1, 5, 10):
+            for name in ("OfficialEvidenceF1", "OfficialEvidenceF1TextOnly"):
+                assert 0.0 <= r["metrics"][f"{name}@{k}"] <= 1.0
+            # one gold paragraph per question and no caption evidence: the official and the repository metric coincide, and text-only = all
+            assert r["metrics"][f"OfficialEvidenceF1@{k}"] == pytest.approx(r["metrics"][f"EvidenceF1@{k}"])
+            assert r["metrics"][f"OfficialEvidenceF1TextOnly@{k}"] == r["metrics"][f"OfficialEvidenceF1@{k}"]
+    assert any(r["metrics"]["OfficialEvidenceF1@10"] > 0.0 for r in rows)
+    summary = json.loads((run / "summary.json").read_text(encoding="utf-8"))
+    assert all(0.0 <= s["means"]["OfficialEvidenceF1@5"] <= 1.0 for s in summary["arms"].values())
+    config = json.loads((run / "config.json").read_text(encoding="utf-8"))
+    assert config["official_evidence_f1"]["raw_dev"]["sha256"] == rre._sha256(raw) and "qasper_evaluator.py" in config["official_evidence_f1"]["definition"]
+    # the saved run can be re-scored from its folder with the same numbers
+    from eval import official_metrics as om
+
+    again = om.score_run(run, raw, world["corpus"], ks=(5,))
+    for arm, s in summary["arms"].items():
+        assert again["arms"][arm]["OfficialEvidenceF1"]["@5"] == pytest.approx(s["means"]["OfficialEvidenceF1@5"])
+
+
+def test_without_the_raw_dev_file_the_official_columns_are_skipped_not_faked(world, tmp_path):
+    _cli(world, tmp_path / "runs", "--raw-dev", str(tmp_path / "missing.json"), mode="paper")
+    (run,) = list((tmp_path / "runs").iterdir())
+    rows = [json.loads(line) for line in (run / "per_question.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert all("OfficialEvidenceF1@5" not in r["metrics"] for r in rows)
+    config = json.loads((run / "config.json").read_text(encoding="utf-8"))
+    assert str(config["official_evidence_f1"]).startswith("not computed")
+    summary = json.loads((run / "summary.json").read_text(encoding="utf-8"))
+    assert all(s["means"]["OfficialEvidenceF1@5"] is None for s in summary["arms"].values())
+
+
+def test_a_raw_dev_file_that_is_not_the_golden_sets_source_is_refused(world, tmp_path):
+    raw = _raw_dev_file(world, tmp_path / "raw.json")
+    golden = tmp_path / "golden.json"
+    golden.write_text(json.dumps({"inputs": {"raw_dev_sha256": "0" * 64}, "questions": world["questions"]}), encoding="utf-8")
+    split = tmp_path / "split.json"
+    split.write_text(json.dumps({**json.loads(world["split"].read_text(encoding="utf-8")), "golden_set_sha256": rre._sha256(golden)}), encoding="utf-8")
+    argv = ["--split", "dev", "--arm", "A", "--mode", "paper", "--out", str(tmp_path / "runs"), "--golden", str(golden), "--split-file", str(split),
+            "--corpus", str(world["corpus"]), "--raw-dev", str(raw)]
+    with pytest.raises(SystemExit, match="raw dev file"):
+        rre.main(argv, components=world["comps"], embedder=EMB)
+    assert not (tmp_path / "runs").exists()
+
+
 def test_paper_mode_is_the_primary_setting_and_corpus_mode_an_extension(world, tmp_path):
     _cli(world, tmp_path / "runs", mode="paper")
     _cli(world, tmp_path / "runs", mode="corpus")
