@@ -1,5 +1,12 @@
 # TODO
 
+## Snowflake trial status (recorded 2026-12-09, owner's statement)
+
+- Trial end: 21 days left as of 2026-12-09 (about 2026-12-30).
+- Remaining balance: $300.
+- The prompt that asked for this left both values as `[FILL IN]`; these are the figures the owner gave earlier the same day. Correct them if they changed.
+- Plan paid work against this balance and date; the cost table at the end of this file gives the measured estimates.
+
 ## Baseline generation evaluation (hallucination and abstention): deferred until paid model quota is available
 
 Deferred by the owner on 2026-11-28. **Return point:** commit `cbf0897` (main when it was deferred:
