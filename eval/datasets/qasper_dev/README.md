@@ -44,3 +44,17 @@ python -m scripts.build_qasper_eval_set               # rebuild (deterministic)
 ```
 
 The legacy `scripts.ingest_qasper` (it cleared the ChromaDB collection) and `eval.run_eval` were deleted. Ingestion is `scripts/ingest.py` (incremental, never clears a collection); retrieval evaluation is `eval/run_retrieval_eval.py` (see the project README).
+
+## Version 3: all 281 dev papers (2026-12-09)
+
+`corpus_dev281.json` and `golden_set_v3.json` (built by `scripts/build_golden_v3.py` from the public Qasper v0.3 dev file) cover
+ALL 281 dev papers and ALL 1,005 questions. Nothing is sampled or dropped. Each question has the flags `answerable`,
+`unanswerable`, `needs_float` (table/figure-caption evidence) and `multi_paragraph` (an annotator's evidence has 2+ items);
+75 questions whose annotators disagree on answerability are kept with `answerability: "disputed"` and neither flag.
+Papers carry `figures_and_tables`; documents get a last section "Figures and tables", so caption evidence can be retrieved.
+Counts per flag are in the file's `counts_per_flag`.
+
+Split: every paper is dev. The old 124-paper "test" slice of `split.json` was spent in one run (`eval/test_ledger.jsonl`) and is
+folded into dev; `eval/test_freeze.json` and the ledger are history and unchanged. `corpus.json`, `golden_set.json`,
+`golden_set_v2.json` and `split.json` (200 papers) are kept as they were. The caption section changes the ingest signature:
+v3 needs NEW stores (existing ones are refused, never overwritten).

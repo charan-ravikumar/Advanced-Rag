@@ -183,3 +183,52 @@ def test_retrieval_uses_the_service_arguments_without_the_reranker():
     run.build_retrieve(Retriever(), cfg, 10)({"question": "q", "paper_id": "p"})
     assert seen["top_k"] == 10 and seen["rerank"] is False and seen["candidate_k"] == cfg.candidate_k and seen["doc_ids"] == ["p"]
     assert (seen["rrf_k"], seen["vector_weight"], seen["lexical_weight"]) == (cfg.rrf_k, cfg.vector_weight, cfg.lexical_weight)
+
+
+# ---- Qasper's official Answer-F1 / Evidence-F1 in the cell summary and in the runner (eval/official_metrics.py) ----------------------------------
+
+def _official_row(qid, answerable, f1, atype, evidence=None, paper="p", mode="short"):
+    return row(qid, answerable, False, paper, mode=mode, official_answer_type=atype,
+               metrics={"OfficialAnswerF1": f1, "OfficialEvidenceF1": evidence, "OfficialEvidenceF1TextOnly": evidence})
+
+
+def test_a_cell_summary_reports_the_official_metrics_over_every_row_unanswerable_included():
+    rows = [_official_row("a1", True, 0.5, "extractive", paper="a"), _official_row("a2", True, 1.0, "boolean", paper="b"),
+            _official_row("u1", False, 1.0, "none", paper="c")]
+    cell = bm.summarize_cell(rows, "short")
+    official = cell["official"]
+    assert official["OfficialAnswerF1"]["value"] == pytest.approx(2.5 / 3) and official["OfficialAnswerF1"]["n"] == 3
+    assert official["OfficialEvidenceF1"]["value"] is None and official["OfficialEvidenceF1"]["n"] == 0  # short answers carry no evidence
+    by_type = official["OfficialAnswerF1_by_type"]
+    assert by_type["extractive"]["value"] == 0.5 and by_type["boolean"]["value"] == 1.0 and by_type["none"]["value"] == 1.0
+    assert by_type["abstractive"]["value"] is None
+    assert cell["answerable"]["AnswerF1"]["n"] == 0  # the repository's own metric is a separate, unchanged block
+
+
+def test_add_official_metrics_scores_the_rows_and_records_the_raw_file(tmp_path):
+    paper = {"title": "T", "abstract": "abs", "full_text": [{"section_name": "Intro", "paragraphs": ["The colours are red and green."]}],
+             "figures_and_tables": [], "qas": [
+                 {"question_id": "a", "question": "Which?", "answers": [{"answer": {"unanswerable": False, "extractive_spans": ["red green"], "free_form_answer": "",
+                                                                                     "yes_no": None, "evidence": ["The colours are red and green."],
+                                                                                     "highlighted_evidence": []}}]},
+                 {"question_id": "u", "question": "Year?", "answers": [{"answer": {"unanswerable": True, "extractive_spans": [], "free_form_answer": "",
+                                                                                    "yes_no": None, "evidence": [], "highlighted_evidence": []}}]}]}
+    raw = tmp_path / "raw.json"
+    raw.write_text(json.dumps({"p": paper}), encoding="utf-8")
+    sha = __import__("hashlib").sha256(raw.read_bytes()).hexdigest()
+    rows = [row("p:a", True, False, short_answer="Red green [S1]", metrics={"AnswerF1": 1.0}),
+            row("p:u", False, True, short_answer="", metrics={}),
+            row("p:a", True, False, mode="long", answer="They are red and green [S1].", citations=["S1"], metrics={},
+                used_sources=[{"label": "S1", "chunk_id": "c", "section": "Intro", "text": "The colours are red and green.", "rank": 1}]),
+            row("p:zzz", True, False, short_answer="x", metrics={})]
+    from eval.gold_spans import paragraph_index
+
+    info = run.add_official_metrics(rows, raw, sha, lambda pid: paragraph_index(pid, paper))
+    assert info["raw_dev"]["sha256"] == sha and "qasper_evaluator.py" in info["definition"]
+    assert rows[0]["metrics"]["OfficialAnswerF1"] == 1.0 and rows[0]["metrics"]["AnswerF1"] == 1.0 and rows[0]["official_answer_type"] == "extractive"
+    assert rows[1]["metrics"]["OfficialAnswerF1"] == 1.0  # an abstention on an unanswerable question is the right answer
+    assert rows[2]["metrics"]["OfficialEvidenceF1"] == 1.0 and rows[2]["metrics"]["OfficialAnswerF1"] == pytest.approx(4 / 7)  # {they are red and green} vs {red green}: precision 2/5, recall 1
+    assert rows[3]["metrics"]["OfficialAnswerF1"] is None  # no references for this id
+    assert run.add_official_metrics([], tmp_path / "missing.json", sha, lambda pid: []).startswith("not computed")
+    with pytest.raises(SystemExit, match="raw dev file"):
+        run.add_official_metrics(rows, raw, "0" * 64, lambda pid: [])

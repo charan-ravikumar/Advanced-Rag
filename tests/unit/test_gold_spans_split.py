@@ -15,7 +15,14 @@ from eval.gold_spans import (
     gold_spans_for_question,
     locate_evidence,
 )
-from eval.split import DEV_PERCENT, split_of, split_questions
+from eval.split import (
+    DEV_PERCENT,
+    LEGACY_DEV_PERCENT,
+    legacy_split_of,
+    legacy_split_questions,
+    split_of,
+    split_questions,
+)
 from rag.chunk_adapter import qasper_to_document
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -124,19 +131,26 @@ def test_split_rule_is_the_documented_one():
 
     for pid in ["1234.56789", "1601.02403", "abc", ""]:
         bucket = int(hashlib.sha256(pid.encode()).hexdigest(), 16) % 100
-        assert split_of(pid) == ("dev" if bucket < DEV_PERCENT else "test")
+        assert legacy_split_of(pid) == ("dev" if bucket < LEGACY_DEV_PERCENT else "test")  # the rule behind split.json
 
 
-def test_split_is_deterministic_and_roughly_40_60():
+def test_split_is_all_dev_since_2026_12_09():
     ids = [f"{y}.{n:05d}" for y in (1601, 1707, 1810, 1910, 2001) for n in range(400)]
-    assert [split_of(i) for i in ids] == [split_of(i) for i in ids]
-    dev_share = sum(split_of(i) == "dev" for i in ids) / len(ids)
+    assert DEV_PERCENT == 100 and {split_of(i) for i in ids} == {"dev"}
+    qs = [{"id": f"{p}:{i}", "paper_id": p} for p in ["a", "b", "c"] for i in range(2)]
+    assert split_questions(qs) == {"dev": sorted(q["id"] for q in qs), "test": []}
+
+
+def test_legacy_split_is_deterministic_and_roughly_40_60():
+    ids = [f"{y}.{n:05d}" for y in (1601, 1707, 1810, 1910, 2001) for n in range(400)]
+    assert [legacy_split_of(i) for i in ids] == [legacy_split_of(i) for i in ids]
+    dev_share = sum(legacy_split_of(i) == "dev" for i in ids) / len(ids)
     assert 0.33 < dev_share < 0.47
 
 
-def test_split_questions_keeps_a_paper_in_one_split():
+def test_legacy_split_questions_keeps_a_paper_in_one_split():
     qs = [{"id": f"{p}:{i}", "paper_id": p} for p in ["a", "b", "c", "d", "e", "f"] for i in range(3)]
-    out = split_questions(qs)
+    out = legacy_split_questions(qs)
     papers = {s: {i.split(":")[0] for i in ids} for s, ids in out.items()}
     assert not papers["dev"] & papers["test"] and len(out["dev"]) + len(out["test"]) == 18
 
@@ -154,7 +168,7 @@ def test_golden_set_v2_and_split_json_are_consistent():
     dev, test = set(split["dev"]), set(split["test"])
     assert not dev & test and dev | test == set(by_id)
     assert not {by_id[i]["paper_id"] for i in dev} & {by_id[i]["paper_id"] for i in test}
-    assert all(split_of(by_id[i]["paper_id"]) == "dev" for i in dev) and all(split_of(by_id[i]["paper_id"]) == "test" for i in test)
+    assert all(legacy_split_of(by_id[i]["paper_id"]) == "dev" for i in dev) and all(legacy_split_of(by_id[i]["paper_id"]) == "test" for i in test)
     per_paper = Counter(q["paper_id"] for q in golden["questions"] if q["answerable"])
     assert max(per_paper.values()) <= golden["selection"]["cap_answerable_per_paper"]
     for q in golden["questions"]:
