@@ -44,6 +44,7 @@ os.environ.setdefault("HF_HUB_OFFLINE", "1")
 from eval.gold_spans import GoldSpan, paragraph_index  # noqa: E402
 from eval.metrics import MATCH_THRESHOLD as OLD_THRESHOLD  # noqa: E402
 from eval.metrics import is_relevant as old_is_relevant  # noqa: E402  (the OLD token-F1 >= 0.25 metric, kept as a secondary column)
+from eval.official_metrics import RAW_DEV, evidence_f1_at_ks, load_references  # noqa: E402  (Qasper's official Evidence-F1)
 from rag.eval_metrics import (  # noqa: E402
     DEEP_KS,
     KS,
@@ -73,6 +74,7 @@ STAGES = ("total", "route", "embed", "vector", "lexical", "fuse", "hydrate", "re
 METRIC_KEYS = (
     [f"HitRate@{k}" for k in KS] + ["MRR", "nDCG@10"] + [f"DocHit@{k}" for k in KS] + [f"EvidenceRecall@{k}" for k in KS]
     + [f"EvidenceF1@{k}" for k in KS]
+    + [f"OfficialEvidenceF1@{k}" for k in KS] + [f"OfficialEvidenceF1TextOnly@{k}" for k in KS]  # eval/official_metrics.py
 )
 OLD_KEYS = [f"old_HitRate@{k}" for k in KS] + ["old_MRR"]
 DEEP_KEYS = [f"Recall@{k}" for k in DEEP_KS] + [f"EvidenceRecall@{k}" for k in DEEP_KS]  # present only in runs made with top_k >= k
@@ -207,7 +209,7 @@ def retriever_for(arm: Arm, base, reranker=None):
 
 def evaluate_arm(arm: Arm, retriever, chunk_index: dict, questions: list[dict], *, eval_mode: str, warmup: int,
                  seed: int, top_k: int = TOP_K, candidate_k: int = CANDIDATE_K, paragraphs: dict | None = None,
-                 titles: dict | None = None, router=None, deep_ks: tuple = ()) -> list[dict]:
+                 titles: dict | None = None, router=None, deep_ks: tuple = (), official: tuple[dict, dict] | None = None) -> list[dict]:
     """One row per question for ``arm``. Retrieval is timed by the Retriever itself (perf_counter inside
     ``retrieve``); everything else (relevance, metrics) happens after the call, outside the timed section.
 
@@ -215,6 +217,8 @@ def evaluate_arm(arm: Arm, retriever, chunk_index: dict, questions: list[dict], 
     per-annotator ``references``; otherwise those metrics are None. ``titles`` (paper_id -> title) is needed
     for ``eval_mode == "corpus_titled"``. ``router`` (paper-level index) is needed for routed arms, which are
     defined for the corpus-wide settings only: the router receives the query text and nothing else.
+    ``official`` = ``(references, text-only references)`` from ``eval.official_metrics.load_references`` (needs ``paragraphs``): adds the
+    ``OfficialEvidenceF1@k`` / ``OfficialEvidenceF1TextOnly@k`` columns (Qasper's evaluator: raw annotations, FLOAT evidence, empty references kept).
     """
     if arm.route_m and eval_mode == "paper":
         raise ValueError(f"arm {arm.name} routes between papers; it is not defined in paper mode (the paper is given)")
@@ -238,6 +242,10 @@ def evaluate_arm(arm: Arm, retriever, chunk_index: dict, questions: list[dict], 
             reference_evidence=None if not refs else [set(r["evidence"]) for r in refs],
             deep_ks=deep_ks,
         )
+        if official is not None and paragraphs is not None and q["id"] in official[0] and paragraphs.get(q["paper_id"]) is not None:
+            for key, refs_for in (("OfficialEvidenceF1", official[0]), ("OfficialEvidenceF1TextOnly", official[1])):
+                for k, v in evidence_f1_at_ks(result.hits, paragraphs[q["paper_id"]], refs_for[q["id"]], KS).items():
+                    m[f"{key}@{k}"] = v
         old = [old_is_relevant(q["gold_evidence"], h.text) for h in result.hits]
         old_metrics = {f"old_HitRate@{k}": hit_rate_at_k(old, k) for k in KS} | {"old_MRR": reciprocal_rank(old)}
         rels = m.pop("relevance")
@@ -447,6 +455,7 @@ def main(argv=None, *, components=None, embedder=None, reranker=None) -> int:
     ap.add_argument("--i-understand-this-is-final", dest="final", action="store_true")
     ap.add_argument("--golden", default=str(DATASET_DIR / "golden_set_v2.json"))
     ap.add_argument("--corpus", default=str(DATASET_DIR / "corpus.json"), help="needed for paragraph-level Evidence-F1")
+    ap.add_argument("--raw-dev", default=str(RAW_DEV), help="the raw Qasper DEV file: the references of the OFFICIAL Evidence-F1 (skipped when missing)")
     ap.add_argument("--split-file", default=str(DATASET_DIR / "split.json"))
     ap.add_argument("--freeze-file", default=str(FREEZE_FILE))
     ap.add_argument("--ledger-file", default=str(LEDGER_FILE))
@@ -461,7 +470,7 @@ def main(argv=None, *, components=None, embedder=None, reranker=None) -> int:
     golden_path, split_path = Path(args.golden), Path(args.split_file)
     from eval.heldout import refuse_heldout_inputs
 
-    refuse_heldout_inputs([golden_path, split_path, Path(args.corpus)])  # the official test set is opened only through eval.heldout
+    refuse_heldout_inputs([golden_path, split_path, Path(args.corpus), Path(args.raw_dev)])  # the official test set is opened only through eval.heldout
     golden = json.loads(golden_path.read_text(encoding="utf-8"))
     split = json.loads(split_path.read_text(encoding="utf-8"))
     if split.get("golden_set_sha256") != _sha256(golden_path):
@@ -487,6 +496,19 @@ def main(argv=None, *, components=None, embedder=None, reranker=None) -> int:
                 raise SystemExit("REFUSED: a scored paper has no title; corpus_titled would be ill-defined.")
     if any(a.route_m for a in arms) and args.mode == "paper":
         raise SystemExit("REFUSED: routed arms (RTm) are defined for the corpus-wide settings only.")
+
+    official, official_info = None, "not computed (the raw Qasper dev file is missing or no question carries references)"
+    raw_dev = Path(args.raw_dev)
+    if paragraphs is not None and raw_dev.exists():
+        wanted = (golden.get("inputs") or {}).get("raw_dev_sha256")
+        if wanted and wanted != _sha256(raw_dev):
+            raise SystemExit("REFUSED: the raw dev file is not the one the golden set was built from (sha256 mismatch).")
+        official = (load_references(raw_dev), load_references(raw_dev, text_evidence_only=True))
+        official_info = {"raw_dev": {"path": str(raw_dev), "sha256": _sha256(raw_dev)},
+                         "definition": "eval/official_metrics.py: a line-for-line port of Qasper's qasper_evaluator.py; top-k chunks mapped to the paragraphs "
+                                       "their offsets overlap (captions as 'FLOAT SELECTED: <caption>'); max over annotators; annotators without evidence are "
+                                       "KEPT (the official rule), so a question whose annotator gave no evidence scores 0; TextOnly drops FLOAT evidence "
+                                       "from the references (the official --text_evidence_only)"}
 
     prereg = preregistration_info(Path(args.prereg), Path(args.prereg_hash_file))
 
@@ -527,7 +549,7 @@ def main(argv=None, *, components=None, embedder=None, reranker=None) -> int:
               f"on {len(questions)} {args.split} questions, mode={args.mode}")
         rows += evaluate_arm(arm, retriever_for(arm, comp["retriever"], reranker), comp["chunk_index"], questions,
                              eval_mode=args.mode, warmup=args.warmup, seed=args.seed, top_k=args.top_k, candidate_k=args.candidate_k,
-                             paragraphs=paragraphs, titles=titles, router=routers.get(arm.backend), deep_ks=deep_ks)
+                             paragraphs=paragraphs, titles=titles, router=routers.get(arm.backend), deep_ks=deep_ks, official=official)
 
     config = {
         "created_utc": started.isoformat(),
@@ -550,6 +572,7 @@ def main(argv=None, *, components=None, embedder=None, reranker=None) -> int:
                         "F1 of that paragraph-text set against each annotator's evidence paragraphs, max over annotators "
                         "(official Qasper definition); annotators whose evidence is only tables/figures are skipped"
                         if paragraphs is not None else "not computed (questions carry no references)"),
+        "official_evidence_f1": official_info,
         "corpus": {"path": str(corpus_path), "sha256": _sha256(corpus_path)} if paragraphs is not None else None,
         "latency_label": LATENCY_LABEL,
         "embedder": None if embedder is None else {"class": type(embedder).__name__, "name": embedder.name, "revision": embedder.revision,
