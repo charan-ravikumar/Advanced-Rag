@@ -37,9 +37,9 @@ class RemoteService:
         """The same rule as the server's (``rag_core.service.clean_question``), applied before any request is made."""
         return clean_question(question, self.cfg.max_question_chars)
 
-    def answer_stream(self, question: str, doc_ids: Sequence[str] | None = None, rerank: bool = False, session_id: str | None = None) -> Iterator[dict]:
+    def answer_stream(self, question: str, doc_ids: Sequence[str] | None = None, session_id: str | None = None) -> Iterator[dict]:
         cleaned = self.validate_question(question)  # eager, like RagService.answer_stream: raises InvalidQuestion at the call
-        request = AskRequest(question=cleaned, doc_ids=list(doc_ids) if doc_ids else None, rerank=rerank, session_id=session_id)
+        request = AskRequest(question=cleaned, doc_ids=list(doc_ids) if doc_ids else None, session_id=session_id)
         try:
             stream = self._client.ask_stream(request)
         except ApiError as exc:

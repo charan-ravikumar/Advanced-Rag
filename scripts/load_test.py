@@ -175,7 +175,7 @@ def main(argv=None) -> int:
               "rates": rates, "duration_s": args.duration, "warmup_s": args.warmup, "warmup_rate": args.warmup_rate, "timeout_s": args.timeout,
               "slo_ms": args.slo_ms, "drain_ms": args.drain_ms, "max_failed_fraction": args.max_failed, "max_generator_lag_ms": MAX_GENERATOR_LAG_MS, "seed": args.seed,
               "n_questions": info["n_questions"], "golden_set_sha256": hashlib.sha256(GOLDEN.read_bytes()).hexdigest(),
-              "server": {"version_info": meta.get("version_info"), "reranker_available": meta.get("flags", {}).get("reranker_available")},
+              "server": {"version_info": meta.get("version_info")},
               "hardware": {"machine": platform.machine(), "system": platform.system(), "cpus": os.cpu_count(),
                            "python": platform.python_version(), "note": "load generator and server on the same machine"},
               "complete": True}

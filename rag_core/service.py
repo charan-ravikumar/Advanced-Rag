@@ -145,8 +145,9 @@ class RagService:
     def __init__(self, retriever, gateway: LLMGateway, cache: CacheBackend | None, cfg: RagConfig, *, index_version: str | Callable[[], str] = "unversioned",
                  embedder_revision: str | None = None, router: Callable[[str], str] = route_query,
                  perf: Callable[[], float] = time.perf_counter, prompts: PromptStore | None = None, tracer=None,
-                 tracing: TracingConfig | None = None, support_checker=None):
+                 tracing: TracingConfig | None = None, support_checker=None, query_expander=None):
         self.retriever, self.gateway, self.cache, self.cfg = retriever, gateway, cache, cfg
+        self.query_expander = query_expander  # optional: question -> [(text, role)] extra queries (the frozen HyDE transform); its identity is part of the cache key
         self.support_checker = support_checker  # optional (rag_core/support.py): marks each claim of a long answer SUPPORTS / PARTIAL / NOT_SUPPORTED
         self._index_version = index_version  # a string, or a callable (``RefreshingIndexVersion``) that follows re-ingests
         self.embedder_revision = embedder_revision or str(getattr(getattr(retriever, "embedder", None), "revision", "unknown"))
@@ -198,11 +199,17 @@ class RagService:
         assert result is not None  # the pipeline always ends with exactly one "done"
         return result
 
-    def _retrieval_kwargs(self, doc_ids, rerank: bool) -> dict:
-        """The retrieval arguments of every request (the frozen configuration): ONE definition for the pipeline and ``passages_only``."""
+    def _retrieval_kwargs(self, question: str, doc_ids, rerank: bool) -> dict:
+        """The retrieval arguments of every request (the frozen configuration): ONE definition for the pipeline and ``passages_only``.
+        With a query expander (the frozen transform) the transformed query is searched too; this may call the model, so it runs on the request's thread."""
         cfg = self.cfg
-        return dict(mode=cfg.retrieval_mode, fusion=cfg.fusion, top_k=cfg.top_k, candidate_k=cfg.candidate_k, rerank_k=cfg.rerank_k,
-                    doc_ids=None if doc_ids is None else list(doc_ids), rerank=rerank, rrf_k=cfg.rrf_k, vector_weight=cfg.vector_weight, lexical_weight=cfg.lexical_weight)
+        kwargs = dict(mode=cfg.retrieval_mode, fusion=cfg.fusion, top_k=cfg.top_k, candidate_k=cfg.candidate_k, rerank_k=cfg.rerank_k,
+                      doc_ids=None if doc_ids is None else list(doc_ids), rerank=rerank, rrf_k=cfg.rrf_k, vector_weight=cfg.vector_weight, lexical_weight=cfg.lexical_weight)
+        if self.query_expander is not None and not rerank:
+            extra = self.query_expander(question)
+            if extra:
+                kwargs["extra_queries"] = extra
+        return kwargs
 
     def passages_only(self, question: str, doc_ids: Sequence[str] | None = None, rerank: bool = False, *, code: str = "daily_budget_reached",
                       message: str = BUDGET_MESSAGE) -> AnswerResult:
@@ -212,7 +219,7 @@ class RagService:
         t0 = self._perf()
         result = AnswerResult(mode="long", degraded=True, answer=message)
         try:
-            retrieved = self.retriever.retrieve(cleaned, **self._retrieval_kwargs(doc_ids, rerank))
+            retrieved = self.retriever.retrieve(cleaned, **self._retrieval_kwargs(cleaned, doc_ids, rerank))
         except Exception as exc:  # noqa: BLE001: reported as a typed error, never a crash
             result.answer = RETRIEVAL_FAILED_MESSAGE
             result.errors.append(ErrorInfo(code="retrieval_failed", message=f"{type(exc).__name__} while retrieving passages"))
@@ -231,7 +238,7 @@ class RagService:
         failure propagate (the caller decides how to report it). Through the retriever's ``aretrieve`` when it has one, else in a thread."""
         cleaned = self.validate_question(question)
         t0 = self._perf()
-        kwargs = self._retrieval_kwargs(doc_ids, rerank)
+        kwargs = await asyncio.to_thread(self._retrieval_kwargs, cleaned, doc_ids, rerank)  # the expander may call the model
         aretrieve = getattr(self.retriever, "aretrieve", None)
         retrieved = await (aretrieve(cleaned, **kwargs) if aretrieve is not None else asyncio.to_thread(self.retriever.retrieve, cleaned, **kwargs))
         return to_sources(retrieved.hits), (self._perf() - t0) * 1000.0, bool(getattr(retrieved, "lexical_only", False))
@@ -256,6 +263,8 @@ class RagService:
 
     def _cache_key(self, question: str, doc_ids, rerank: bool, mode: str, resolved: ResolvedPrompt) -> str:
         prompt_id = f"{resolved.cache_id}|{SCHEMA_VERSION}" if mode == "long" else resolved.cache_id  # a schema change must not serve old answers
+        if self.query_expander is not None and not rerank:
+            prompt_id += f"|{self.query_expander.identity}"  # an answer found with one transform is not served as another's
         if mode == "long" and self.support_checker is not None:
             prompt_id += f"|{self.support_checker.identity}"  # an answer marked by one checker is not served as another's, or as an unmarked one
         return make_cache_key(question=question, doc_ids=doc_ids, retrieval_config_hash=config_hash(self.cfg.retrieval_settings(rerank)),
@@ -384,7 +393,7 @@ class RagService:
         retrieved = None
         with trace.span("retrieve", as_type="retriever", input=self.capture.question(question)) as span:
             try:
-                retrieved = self.retriever.retrieve(question, **self._retrieval_kwargs(doc_ids, rerank))
+                retrieved = self.retriever.retrieve(question, **self._retrieval_kwargs(question, doc_ids, rerank))
             except Exception as exc:  # noqa: BLE001: reported as a typed error, never a crash
                 failure = exc
                 span.update(level="ERROR", status_message=f"{type(exc).__name__} while retrieving passages")

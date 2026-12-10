@@ -12,12 +12,12 @@ digraph G {
     ingest [label="Ingest\\n(Qasper papers)"]; chunk [label="Chunk\\n(offsets kept)"]; evalrun [label="Evaluation runs\\n(retrieval, generation, RAGAS)", fillcolor="#f6f0e4"];
     ingest -> chunk; }
   subgraph cluster_index { label="served index (Qdrant Cloud)"; style=dashed; color="#999999"; fontsize=10;
-    vec [label="Qdrant vectors\\n(MiniLM)"]; fts [label="Qdrant sparse vectors\\n(lexical BM25)"]; }
+    vec [label="Qdrant vectors\\n(Arctic via Snowflake Cortex)"]; fts [label="Qdrant sparse vectors\\n(lexical BM25)"]; }
   chunk -> vec; chunk -> fts;
   q [label="Question\\n(validated, guarded)", fillcolor="#e6f4ea"];
-  retrieve [label="Retrieve\\n(vector + lexical)"]; fuse [label="Fuse\\n(RRF)"]; rerank [label="Rerank\\n(optional)", style="rounded,dashed,filled"]; ctx [label="Context\\n(top passages, labelled S1..)"];
+  retrieve [label="Retrieve\\n(vector + lexical,\\nplus a HyDE passage)"]; fuse [label="Fuse\\n(RRF)"]; ctx [label="Context\\n(top passages, labelled S1..)"];
   llm [label="Claude on Snowflake\\n(language model)", fillcolor="#fde8e8"]; ans [label="Validated answer\\n(structured claims,\\nquotes checked,\\nabstain / degrade)", fillcolor="#e6f4ea"];
-  q -> retrieve; vec -> retrieve; fts -> retrieve; retrieve -> fuse -> rerank -> ctx -> llm -> ans;
+  q -> retrieve; vec -> retrieve; fts -> retrieve; retrieve -> fuse -> ctx -> llm -> ans;
   lf [label="Langfuse\\n(OpenTelemetry traces,\\nprompts, feedback)", fillcolor="#fff7d6"]; art [label="app_data/results.json\\n(Evaluation tab)", fillcolor="#f6f0e4"];
   ans -> lf [style=dotted, label="side channel"]; lf -> ctx [style=dotted, label="prompt text", constraint=false];
   evalrun -> art [style=dotted, label="saved runs"];
@@ -28,7 +28,8 @@ LIMITATIONS = (
     "Text evidence only: tables and figures are not indexed, so questions whose answer is in a table are not served well.",
     "The published retrieval numbers were measured on a local Chroma and SQLite FTS5 index, not on the Qdrant index that is served, and with 10 passages where this app uses 5; the served system was not evaluated on the test split.",
     "The \"test split\" is a held-out slice of the Qasper dev set made by this project, not Qasper's official test set.",
-    "Search needs the Qdrant Cloud cluster: when it cannot be reached, nothing can be retrieved or answered.",
+    "Search needs the Qdrant Cloud cluster and Snowflake Cortex: when either cannot be reached, nothing can be retrieved or answered.",
+    "The Evaluation tab's retrieval and generation numbers were measured with other configurations (MiniLM embeddings, no query transform). The served system is the configuration frozen by the pre-registered rule of 2026-12-09 (Arctic embeddings via Snowflake Cortex, section headers in the index, a HyDE query transform); it was measured on the development split only, and its numbers are in the claims log, not in this tab.",
     "English NLP papers from one dataset (Qasper). The system has not been tried on other domains or languages.",
     "Answers are not streamed: the whole answer arrives at once, and a daily budget applies (see the sidebar).",
     "Searching all papers is much weaker than searching one paper (see the Evaluation tab).",
@@ -37,28 +38,20 @@ LIMITATIONS = (
 )
 
 PRIVACY = (
-    "Your question's search terms and embedding are sent to Qdrant Cloud, which holds the public paper passages, to find the relevant ones.",
-    "Your question and the retrieved public paper passages are sent to Snowflake, which runs the language model (Claude), to generate the answer.",
+    "Your question is sent to Snowflake, which runs every model of this app: it turns the question into an embedding (Arctic), writes a short hypothetical passage used to search (Claude Haiku), and, with the retrieved public paper passages, generates the answer (Claude).",
+    "The embedding and the search terms of your question are sent to Qdrant Cloud, which holds the public paper passages, to find the relevant ones.",
     "Traces are sent to Langfuse in **masked** form: a shortened question and answer with links, e-mail addresses and long numbers removed, and no passage text. "
     "Optional feedback comments are masked the same way.",
     "**Do not enter private or confidential data.** This is a demo over public research papers.",
 )
 
 
-QWEN_DECISION = ("**Negative result: this copy embeds questions with Qwen3 on Cloudflare although it did not pass.** In a pre-registered comparison on the development split "
-                 "it was not shown to be better than MiniLM and its slowest searches were over the time limit; it is served so that the host needs no local model.")
-QWEN_LIMITATIONS = (
-    "The Evaluation tab's numbers were measured with MiniLM embeddings, not with the Qwen3 embeddings this copy serves.",
-    "Questions are embedded by Cloudflare: when it cannot be reached or its daily allowance is used up, search uses keywords only and says so.",
-)
-QWEN_PRIVACY = "Your question is sent to Cloudflare, which turns it into the embedding used for the search."
+SERVED_DECISION = ("**The served configuration was chosen by a pre-registered rule, then frozen:** Arctic embeddings through Snowflake Cortex, a \"paper title | section\" header on every "
+                   "indexed passage, and a HyDE query transform (a short hypothetical passage written by Claude Haiku is searched together with the question). Each step was adopted only if its "
+                   "paired interval on the development split was above zero; no model runs inside the API process, so the host needs no model files.")
 
 
-def serves_qwen(res) -> bool:
-    return "qwen" in str((res.version_info.get("embedder") or {}).get("name", "")).lower()
-
-
-def decisions(results: dict | None, qwen: bool = False) -> list[str]:
+def decisions(results: dict | None) -> list[str]:
     """The key decisions, with numbers read from the artifact. Negative results are stated plainly."""
     out = []
     test = (results or {}).get("retrieval_test")
@@ -81,9 +74,7 @@ def decisions(results: dict | None, qwen: bool = False) -> list[str]:
     out.append("**Negative result: the served index is on Qdrant Cloud although it was not shown to be as good.** In a pre-registered comparison on the development split it was "
                "slightly worse on nDCG@10 than the local Chroma + SQLite FTS5 index that the published retrieval numbers were measured on; it was chosen so that nothing has to be stored locally. "
                "Its size and embedding model are checked at start-up.")
-    out.append(QWEN_DECISION if qwen else
-               "**Negative result: a larger embedding model served over the network (Qwen3) was not adopted:** it did not pass the pre-registered quality and latency rule, so "
-               "questions are embedded in process with MiniLM.")
+    out.append(SERVED_DECISION)
     out.append("**Answers are validated, not trusted:** the model must fill a JSON schema (claims, each with the passages it relies on and a word-for-word quote from each); "
                "the code checks every cited passage against the ones that were sent and looks every quote up in its passage; the model may abstain; if the "
                "provider fails the app shows the retrieved passages instead of an error. A quote that is found shows the words are there, not that the passage supports the claim.")
@@ -125,7 +116,7 @@ def render_versions(res) -> None:
     rows = [f"- **Index:** {v['chunk_count']} chunks · version `{v['index_version']}` · ingest manifest `{v.get('manifest')}`"
             + (f" (sha256 `{v['manifest_sha256'][:16]}`)" if v.get("manifest_sha256") else ""),
             f"- **Embedding model:** {v['embedder']['name']} @ `{v['embedder']['revision'][:12]}`",
-            f"- **Reranker (optional):** {v['reranker']['name']} @ `{v['reranker']['revision'][:12]}` ({'cached' if v['reranker']['cached'] else 'not cached'})",
+            f"- **Query transform:** {v.get('query_transform') or 'none'}",
             f"- **Generator:** {v['generator']['model']}" + (f" at reasoning effort {v['generator']['reasoning_effort']}" if v["generator"].get("reasoning_effort") else ""),
             f"- **Prompt version:** `{v['prompt_version']}` (prompt mode: {v['prompt_mode']})",
             f"- **Retrieval:** {v['retrieval']['mode']} / {v['retrieval']['fusion']} (k {v['retrieval']['rrf_k']}, weights {v['retrieval']['vector_weight']:g} / {v['retrieval']['lexical_weight']:g}), "
@@ -138,20 +129,20 @@ def render_versions(res) -> None:
 
 
 def render_about(res) -> None:
-    arts, qwen = res.artifacts, serves_qwen(res)
+    arts = res.artifacts
     st.subheader("About")
     st.markdown("This app answers questions about NLP research papers from the Qasper dataset. It retrieves passages with a hybrid search and asks a language "
                 "model to answer **only from them**, with citations. It is a demo built to be inspected: the Evaluation tab shows what was measured and, as importantly, what was not.")
     st.markdown("#### Architecture")
-    st.graphviz_chart(ARCHITECTURE.replace("(MiniLM)", "(Qwen3)") if qwen else ARCHITECTURE, width="stretch")
+    st.graphviz_chart(ARCHITECTURE, width="stretch")
     st.markdown("#### Key decisions")
-    for item in decisions(arts.results, qwen):
+    for item in decisions(arts.results):
         st.markdown(f"- {item}")
     st.markdown("#### Limitations")
-    for item in LIMITATIONS + (QWEN_LIMITATIONS if qwen else ()):
+    for item in LIMITATIONS:
         st.markdown(f"- {item}")
     st.markdown("#### Privacy")
-    for item in ((QWEN_PRIVACY,) if qwen else ()) + PRIVACY:
+    for item in PRIVACY:
         st.markdown(f"- {item}")
     st.markdown("#### Data attribution")
     src = arts.source or {}
