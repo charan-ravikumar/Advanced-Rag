@@ -46,6 +46,23 @@ def fuse_rrf(
     return ranked if limit is None else ranked[:limit]
 
 
+def fuse_rrf_lists(
+    lists: Sequence[tuple[Sequence[Hashable], float]],
+    *,
+    k: int | None = None,
+    limit: int | None = None,
+) -> list[tuple[Hashable, float]]:
+    """Weighted RRF over any number of ranked lists, ``[(ids, weight), ...]``. With two lists it equals ``fuse_rrf``. Ties by id."""
+    if k is None:
+        k = cfg.pipeline.rrf_k
+    scores: dict[Hashable, float] = {}
+    for ids, weight in lists:
+        for rank, item in enumerate(ids):
+            scores[item] = scores.get(item, 0.0) + weight / (k + rank + 1)
+    ranked = sorted(scores.items(), key=lambda kv: (-kv[1], str(kv[0])))
+    return ranked if limit is None else ranked[:limit]
+
+
 def naive_interleave(
     vector_ids: Sequence[Hashable],
     lexical_ids: Sequence[Hashable],

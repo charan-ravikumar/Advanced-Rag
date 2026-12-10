@@ -1,9 +1,9 @@
 {
  "schema": 1,
- "built_utc": "2026-12-03T19:24:06+00:00",
+ "built_utc": "2026-12-10T02:40:24+00:00",
  "sources": {
-  "claims_log_sha256": "212256ece362b9777a0f1fbc3556e8a392cbaf8fce3ce7209f426c59d607ffc6",
-  "claims_log_rows": 116
+  "claims_log_sha256": "9fee6850e45f0c4b6c7b640055ded495cb4edf5075288195d7463858c31d62da",
+  "claims_log_rows": 175
  },
  "retrieval_test": {
   "scope": {
@@ -2352,6 +2352,539 @@
    ],
    "code_fingerprint": "96ac8c43552cc07b660f896f86c3befa6da66eeb3d61b26d830316feadba6d37",
    "scope_note": "DEV/EXPLORATORY (not a published result): saved long answers of `runs/gen/20261130T104752Z_d8f7c24a_dev_baseline` (claims-2), all long arms pooled; computed from the saved rows, no model call."
+  },
+  {
+   "metric": "DEV retrieval R0 MiniLM raw: nDCG@10",
+   "value": "0.457",
+   "run_folders": [
+    "runs/eval/20261209T173827Z_6c5b89a8_dev_paper"
+   ],
+   "code_fingerprint": "6c5b89a8db3c2aa307bd524f11622fdee806d558e25e7ca9199b5514b86a0ed9",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*` collections, cached query vectors; eval/PREREGISTRATION_final.md"
+  },
+  {
+   "metric": "DEV retrieval R0 MiniLM raw: OfficialEvidenceF1@10",
+   "value": "0.141",
+   "run_folders": [
+    "runs/eval/20261209T173827Z_6c5b89a8_dev_paper"
+   ],
+   "code_fingerprint": "6c5b89a8db3c2aa307bd524f11622fdee806d558e25e7ca9199b5514b86a0ed9",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*` collections, cached query vectors; eval/PREREGISTRATION_final.md"
+  },
+  {
+   "metric": "DEV retrieval R0 MiniLM raw: EvidenceRecall@10",
+   "value": "0.716",
+   "run_folders": [
+    "runs/eval/20261209T173827Z_6c5b89a8_dev_paper"
+   ],
+   "code_fingerprint": "6c5b89a8db3c2aa307bd524f11622fdee806d558e25e7ca9199b5514b86a0ed9",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*` collections, cached query vectors; eval/PREREGISTRATION_final.md"
+  },
+  {
+   "metric": "DEV retrieval R1 Arctic raw: nDCG@10",
+   "value": "0.488",
+   "run_folders": [
+    "runs/eval/20261209T173827Z_6c5b89a8_dev_paper"
+   ],
+   "code_fingerprint": "6c5b89a8db3c2aa307bd524f11622fdee806d558e25e7ca9199b5514b86a0ed9",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*` collections, cached query vectors; eval/PREREGISTRATION_final.md"
+  },
+  {
+   "metric": "DEV retrieval R1 Arctic raw: OfficialEvidenceF1@10",
+   "value": "0.146",
+   "run_folders": [
+    "runs/eval/20261209T173827Z_6c5b89a8_dev_paper"
+   ],
+   "code_fingerprint": "6c5b89a8db3c2aa307bd524f11622fdee806d558e25e7ca9199b5514b86a0ed9",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*` collections, cached query vectors; eval/PREREGISTRATION_final.md"
+  },
+  {
+   "metric": "DEV retrieval R1 Arctic raw: EvidenceRecall@10",
+   "value": "0.738",
+   "run_folders": [
+    "runs/eval/20261209T173827Z_6c5b89a8_dev_paper"
+   ],
+   "code_fingerprint": "6c5b89a8db3c2aa307bd524f11622fdee806d558e25e7ca9199b5514b86a0ed9",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*` collections, cached query vectors; eval/PREREGISTRATION_final.md"
+  },
+  {
+   "metric": "DEV retrieval R2 Arctic + headers: nDCG@10",
+   "value": "0.528",
+   "run_folders": [
+    "runs/eval/20261209T173827Z_6c5b89a8_dev_paper"
+   ],
+   "code_fingerprint": "6c5b89a8db3c2aa307bd524f11622fdee806d558e25e7ca9199b5514b86a0ed9",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*` collections, cached query vectors; eval/PREREGISTRATION_final.md"
+  },
+  {
+   "metric": "DEV retrieval R2 Arctic + headers: OfficialEvidenceF1@10",
+   "value": "0.156",
+   "run_folders": [
+    "runs/eval/20261209T173827Z_6c5b89a8_dev_paper"
+   ],
+   "code_fingerprint": "6c5b89a8db3c2aa307bd524f11622fdee806d558e25e7ca9199b5514b86a0ed9",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*` collections, cached query vectors; eval/PREREGISTRATION_final.md"
+  },
+  {
+   "metric": "DEV retrieval R2 Arctic + headers: EvidenceRecall@10",
+   "value": "0.777",
+   "run_folders": [
+    "runs/eval/20261209T173827Z_6c5b89a8_dev_paper"
+   ],
+   "code_fingerprint": "6c5b89a8db3c2aa307bd524f11622fdee806d558e25e7ca9199b5514b86a0ed9",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*` collections, cached query vectors; eval/PREREGISTRATION_final.md"
+  },
+  {
+   "metric": "DEV R1 minus R0: mean nDCG@10 difference (paired per-question bootstrap 5,000, seed 0, no correction)",
+   "value": "+0.032 (95% CI +0.018 to +0.045); wins/losses/ties 348/240/282",
+   "run_folders": [
+    "runs/eval/20261209T173827Z_6c5b89a8_dev_paper"
+   ],
+   "code_fingerprint": "6c5b89a8db3c2aa307bd524f11622fdee806d558e25e7ca9199b5514b86a0ed9",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*` collections, cached query vectors; eval/PREREGISTRATION_final.md"
+  },
+  {
+   "metric": "DEV R2 minus R1: mean nDCG@10 difference (paired per-question bootstrap 5,000, seed 0, no correction)",
+   "value": "+0.040 (95% CI +0.028 to +0.051); wins/losses/ties 318/201/351",
+   "run_folders": [
+    "runs/eval/20261209T173827Z_6c5b89a8_dev_paper"
+   ],
+   "code_fingerprint": "6c5b89a8db3c2aa307bd524f11622fdee806d558e25e7ca9199b5514b86a0ed9",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*` collections, cached query vectors; eval/PREREGISTRATION_final.md"
+  },
+  {
+   "metric": "DEV R2 minus R1, dense only: mean nDCG@10 difference",
+   "value": "see runs/eval summary: 0.544 vs 0.507",
+   "run_folders": [
+    "runs/eval/20261209T173827Z_6c5b89a8_dev_paper"
+   ],
+   "code_fingerprint": "6c5b89a8db3c2aa307bd524f11622fdee806d558e25e7ca9199b5514b86a0ed9",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*` collections, cached query vectors; eval/PREREGISTRATION_final.md"
+  },
+  {
+   "metric": "DEV R2 minus R1, BM25 only: mean nDCG@10 difference",
+   "value": "see runs/eval summary: 0.416 vs 0.403",
+   "run_folders": [
+    "runs/eval/20261209T173827Z_6c5b89a8_dev_paper"
+   ],
+   "code_fingerprint": "6c5b89a8db3c2aa307bd524f11622fdee806d558e25e7ca9199b5514b86a0ed9",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*` collections, cached query vectors; eval/PREREGISTRATION_final.md"
+  },
+  {
+   "metric": "DEV latency R0: Qdrant search p50/p95 per leg, total p50/p95 (ms, legs concurrent, 3 workers, from this Mac)",
+   "value": "vector 259/410, lexical 256/409, total 260/411",
+   "run_folders": [
+    "runs/eval/20261209T173827Z_6c5b89a8_dev_paper"
+   ],
+   "code_fingerprint": "6c5b89a8db3c2aa307bd524f11622fdee806d558e25e7ca9199b5514b86a0ed9",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*` collections, cached query vectors; eval/PREREGISTRATION_final.md"
+  },
+  {
+   "metric": "DEV latency R0: query-embedding time (one query, measured when cached; local MiniLM) p50/p95 ms",
+   "value": "8/11",
+   "run_folders": [
+    "runs/eval/20261209T173827Z_6c5b89a8_dev_paper"
+   ],
+   "code_fingerprint": "6c5b89a8db3c2aa307bd524f11622fdee806d558e25e7ca9199b5514b86a0ed9",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*` collections, cached query vectors; eval/PREREGISTRATION_final.md"
+  },
+  {
+   "metric": "DEV latency R1: Qdrant search p50/p95 per leg, total p50/p95 (ms, legs concurrent, 3 workers, from this Mac)",
+   "value": "vector 262/434, lexical 257/408, total 263/436",
+   "run_folders": [
+    "runs/eval/20261209T173827Z_6c5b89a8_dev_paper"
+   ],
+   "code_fingerprint": "6c5b89a8db3c2aa307bd524f11622fdee806d558e25e7ca9199b5514b86a0ed9",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*` collections, cached query vectors; eval/PREREGISTRATION_final.md"
+  },
+  {
+   "metric": "DEV latency R1: query-embedding time (one query, measured when cached; Cortex AI_EMBED) p50/p95 ms",
+   "value": "629/938",
+   "run_folders": [
+    "runs/eval/20261209T173827Z_6c5b89a8_dev_paper"
+   ],
+   "code_fingerprint": "6c5b89a8db3c2aa307bd524f11622fdee806d558e25e7ca9199b5514b86a0ed9",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*` collections, cached query vectors; eval/PREREGISTRATION_final.md"
+  },
+  {
+   "metric": "DEV latency R2: Qdrant search p50/p95 per leg, total p50/p95 (ms, legs concurrent, 3 workers, from this Mac)",
+   "value": "vector 266/422, lexical 266/421, total 267/423",
+   "run_folders": [
+    "runs/eval/20261209T173827Z_6c5b89a8_dev_paper"
+   ],
+   "code_fingerprint": "6c5b89a8db3c2aa307bd524f11622fdee806d558e25e7ca9199b5514b86a0ed9",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*` collections, cached query vectors; eval/PREREGISTRATION_final.md"
+  },
+  {
+   "metric": "DEV latency R2: query-embedding time (one query, measured when cached; Cortex AI_EMBED) p50/p95 ms",
+   "value": "629/938",
+   "run_folders": [
+    "runs/eval/20261209T173827Z_6c5b89a8_dev_paper"
+   ],
+   "code_fingerprint": "6c5b89a8db3c2aa307bd524f11622fdee806d558e25e7ca9199b5514b86a0ed9",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*` collections, cached query vectors; eval/PREREGISTRATION_final.md"
+  },
+  {
+   "metric": "DEV retrieval R3 Arctic + headers + Haiku rewrite: nDCG@10",
+   "value": "0.503",
+   "run_folders": [
+    "runs/eval/20261209T183253Z_875d5d16_dev_paper"
+   ],
+   "code_fingerprint": "875d5d16c46924f3a386b64cee95474eda00d6c926f909f9ee7b63fe2fa00c28",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*`, cached query vectors and transformations; the single pre-registered run of R0-R4 (eval/PREREGISTRATION_final.md)"
+  },
+  {
+   "metric": "DEV retrieval R3 Arctic + headers + Haiku rewrite: OfficialEvidenceF1@10",
+   "value": "0.153",
+   "run_folders": [
+    "runs/eval/20261209T183253Z_875d5d16_dev_paper"
+   ],
+   "code_fingerprint": "875d5d16c46924f3a386b64cee95474eda00d6c926f909f9ee7b63fe2fa00c28",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*`, cached query vectors and transformations; the single pre-registered run of R0-R4 (eval/PREREGISTRATION_final.md)"
+  },
+  {
+   "metric": "DEV retrieval R3 Arctic + headers + Haiku rewrite: EvidenceRecall@10",
+   "value": "0.769",
+   "run_folders": [
+    "runs/eval/20261209T183253Z_875d5d16_dev_paper"
+   ],
+   "code_fingerprint": "875d5d16c46924f3a386b64cee95474eda00d6c926f909f9ee7b63fe2fa00c28",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*`, cached query vectors and transformations; the single pre-registered run of R0-R4 (eval/PREREGISTRATION_final.md)"
+  },
+  {
+   "metric": "DEV retrieval R4 Arctic + headers + Haiku HyDE: nDCG@10",
+   "value": "0.559",
+   "run_folders": [
+    "runs/eval/20261209T183253Z_875d5d16_dev_paper"
+   ],
+   "code_fingerprint": "875d5d16c46924f3a386b64cee95474eda00d6c926f909f9ee7b63fe2fa00c28",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*`, cached query vectors and transformations; the single pre-registered run of R0-R4 (eval/PREREGISTRATION_final.md)"
+  },
+  {
+   "metric": "DEV retrieval R4 Arctic + headers + Haiku HyDE: OfficialEvidenceF1@10",
+   "value": "0.160",
+   "run_folders": [
+    "runs/eval/20261209T183253Z_875d5d16_dev_paper"
+   ],
+   "code_fingerprint": "875d5d16c46924f3a386b64cee95474eda00d6c926f909f9ee7b63fe2fa00c28",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*`, cached query vectors and transformations; the single pre-registered run of R0-R4 (eval/PREREGISTRATION_final.md)"
+  },
+  {
+   "metric": "DEV retrieval R4 Arctic + headers + Haiku HyDE: EvidenceRecall@10",
+   "value": "0.795",
+   "run_folders": [
+    "runs/eval/20261209T183253Z_875d5d16_dev_paper"
+   ],
+   "code_fingerprint": "875d5d16c46924f3a386b64cee95474eda00d6c926f909f9ee7b63fe2fa00c28",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*`, cached query vectors and transformations; the single pre-registered run of R0-R4 (eval/PREREGISTRATION_final.md)"
+  },
+  {
+   "metric": "DEV R3 minus R2: mean nDCG@10 difference (paired per-question bootstrap 5,000, seed 0, no correction)",
+   "value": "-0.025 (95% CI -0.040 to -0.010); wins/losses/ties 296/336/238",
+   "run_folders": [
+    "runs/eval/20261209T183253Z_875d5d16_dev_paper"
+   ],
+   "code_fingerprint": "875d5d16c46924f3a386b64cee95474eda00d6c926f909f9ee7b63fe2fa00c28",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*`, cached query vectors and transformations; the single pre-registered run of R0-R4 (eval/PREREGISTRATION_final.md)"
+  },
+  {
+   "metric": "DEV R4 minus R2: mean nDCG@10 difference (paired per-question bootstrap 5,000, seed 0, no correction)",
+   "value": "+0.031 (95% CI +0.018 to +0.043); wins/losses/ties 356/214/300",
+   "run_folders": [
+    "runs/eval/20261209T183253Z_875d5d16_dev_paper"
+   ],
+   "code_fingerprint": "875d5d16c46924f3a386b64cee95474eda00d6c926f909f9ee7b63fe2fa00c28",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*`, cached query vectors and transformations; the single pre-registered run of R0-R4 (eval/PREREGISTRATION_final.md)"
+  },
+  {
+   "metric": "DEV added end-to-end retrieval latency of R3/R4 over R2 (transform call + query embedding + search; p50/p95 ms, sequential)",
+   "value": "R2 940/1265; R3 3191/3929; R4 3190/3990 (cached per-call times measured once; Haiku call p50/p95 1.9/2.5 s)",
+   "run_folders": [
+    "runs/eval/20261209T183253Z_875d5d16_dev_paper"
+   ],
+   "code_fingerprint": "875d5d16c46924f3a386b64cee95474eda00d6c926f909f9ee7b63fe2fa00c28",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*`, cached query vectors and transformations; the single pre-registered run of R0-R4 (eval/PREREGISTRATION_final.md)"
+  },
+  {
+   "metric": "DEV added cost of R3 / R4 per 1,000 queries (claude-haiku-5-5 at 0.12 / 0.60 USD per million tokens, measured tokens; Cortex query embedding not included, about 0.0001 USD per 1,000 short texts)",
+   "value": "R3 0.150 USD (468 in, 156 out tokens per query); R4 0.087 USD (100 in, 125 out)",
+   "run_folders": [
+    "runs/eval/20261209T183253Z_875d5d16_dev_paper"
+   ],
+   "code_fingerprint": "875d5d16c46924f3a386b64cee95474eda00d6c926f909f9ee7b63fe2fa00c28",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*`, cached query vectors and transformations; the single pre-registered run of R0-R4 (eval/PREREGISTRATION_final.md)"
+  },
+  {
+   "metric": "DEV decision rule applied (eval/final_decision.py, eval/final_freeze.json)",
+   "value": "adopted R1, R2, R4; R3 not adopted (interval below zero); frozen configuration R4 (mean nDCG@10 0.559)",
+   "run_folders": [
+    "runs/eval/20261209T183253Z_875d5d16_dev_paper"
+   ],
+   "code_fingerprint": "875d5d16c46924f3a386b64cee95474eda00d6c926f909f9ee7b63fe2fa00c28",
+   "scope_note": "DEV (not a published result): 870 answerable dev questions of 281 papers, paper mode, top 10, candidate 20, RRF k=60 1.0/0.7, Qdrant Cloud `dev281_*`, cached query vectors and transformations; the single pre-registered run of R0-R4 (eval/PREREGISTRATION_final.md)"
+  },
+  {
+   "metric": "DEV B0: official Answer-F1 / judged correct (answerable) / abstention recall / false-abstention rate",
+   "value": "0.152 (95% CI 0.131 to 0.172) / 0.043 (95% CI 0.030 to 0.057) / 0.859 (95% CI 0.797 to 0.914) / 0.891 (95% CI 0.870 to 0.912)",
+   "run_folders": [
+    "runs/gen/20261209T191456Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV (not a published result): all 1,001 dev questions (866 answerable, 135 unanswerable); frozen R4 retrieval for B1; judge gemini-4-argon, uncalibrated; per-question bootstrap 5,000, seed 0"
+  },
+  {
+   "metric": "DEV B0: generator cost per judged-correct answer (USD, from measured tokens)",
+   "value": "0.0269",
+   "run_folders": [
+    "runs/gen/20261209T191456Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV (not a published result): all 1,001 dev questions (866 answerable, 135 unanswerable); frozen R4 retrieval for B1; judge gemini-4-argon, uncalibrated; per-question bootstrap 5,000, seed 0"
+  },
+  {
+   "metric": "DEV B1: official Answer-F1 / judged correct (answerable) / abstention recall / false-abstention rate",
+   "value": "0.459 (95% CI 0.437 to 0.484) / 0.585 (95% CI 0.552 to 0.618) / 0.548 (95% CI 0.463 to 0.634) / 0.126 (95% CI 0.103 to 0.148)",
+   "run_folders": [
+    "runs/gen/20261209T191456Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV (not a published result): all 1,001 dev questions (866 answerable, 135 unanswerable); frozen R4 retrieval for B1; judge gemini-4-argon, uncalibrated; per-question bootstrap 5,000, seed 0"
+  },
+  {
+   "metric": "DEV B1: citation validity / quote verified / claim supported (pooled)",
+   "value": "1.000 (95% CI 1.000 to 1.000) / 1.000 (95% CI 0.999 to 1.000) / 0.945 (95% CI 0.935 to 0.954)",
+   "run_folders": [
+    "runs/gen/20261209T191456Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV (not a published result): all 1,001 dev questions (866 answerable, 135 unanswerable); frozen R4 retrieval for B1; judge gemini-4-argon, uncalibrated; per-question bootstrap 5,000, seed 0"
+  },
+  {
+   "metric": "DEV B1: generator cost per judged-correct answer (USD, from measured tokens)",
+   "value": "0.0100",
+   "run_folders": [
+    "runs/gen/20261209T191456Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV (not a published result): all 1,001 dev questions (866 answerable, 135 unanswerable); frozen R4 retrieval for B1; judge gemini-4-argon, uncalibrated; per-question bootstrap 5,000, seed 0"
+  },
+  {
+   "metric": "DEV B4: official Answer-F1 / judged correct (answerable) / abstention recall / false-abstention rate",
+   "value": "0.508 (95% CI 0.484 to 0.532) / 0.687 (95% CI 0.654 to 0.718) / n/a / 0.122 (95% CI 0.100 to 0.145)",
+   "run_folders": [
+    "runs/gen/20261209T191456Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV (not a published result): all 1,001 dev questions (866 answerable, 135 unanswerable); frozen R4 retrieval for B1; judge gemini-4-argon, uncalibrated; per-question bootstrap 5,000, seed 0"
+  },
+  {
+   "metric": "DEV B4: citation validity / quote verified / claim supported (pooled)",
+   "value": "1.000 (95% CI 1.000 to 1.000) / 0.999 (95% CI 0.999 to 1.000) / 0.930 (95% CI 0.914 to 0.945)",
+   "run_folders": [
+    "runs/gen/20261209T191456Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV (not a published result): all 1,001 dev questions (866 answerable, 135 unanswerable); frozen R4 retrieval for B1; judge gemini-4-argon, uncalibrated; per-question bootstrap 5,000, seed 0"
+  },
+  {
+   "metric": "DEV B4: generator cost per judged-correct answer (USD, from measured tokens)",
+   "value": "0.0039",
+   "run_folders": [
+    "runs/gen/20261209T191456Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV (not a published result): all 1,001 dev questions (866 answerable, 135 unanswerable); frozen R4 retrieval for B1; judge gemini-4-argon, uncalibrated; per-question bootstrap 5,000, seed 0"
+  },
+  {
+   "metric": "DEV B4 - B1, short, JudgeCorrect_all, answerable: retrieval loss (oracle minus frozen retrieval)",
+   "value": "0.086 (95% CI 0.053 to 0.119)",
+   "run_folders": [
+    "runs/gen/20261209T191456Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV (not a published result): all 1,001 dev questions (866 answerable, 135 unanswerable); frozen R4 retrieval for B1; judge gemini-4-argon, uncalibrated; per-question bootstrap 5,000, seed 0"
+  },
+  {
+   "metric": "DEV B4 - B1, short, AnswerF1, answerable: retrieval loss (oracle minus frozen retrieval)",
+   "value": "0.075 (95% CI 0.054 to 0.097)",
+   "run_folders": [
+    "runs/gen/20261209T191456Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV (not a published result): all 1,001 dev questions (866 answerable, 135 unanswerable); frozen R4 retrieval for B1; judge gemini-4-argon, uncalibrated; per-question bootstrap 5,000, seed 0"
+  },
+  {
+   "metric": "DEV SAMPLE250 B0: official Answer-F1 / judged correct (answerable) / abstention recall / false-abstention rate",
+   "value": "0.161 (95% CI 0.119 to 0.206) / 0.056 (95% CI 0.028 to 0.088) / 0.882 (95% CI 0.762 to 0.973) / 0.894 (95% CI 0.851 to 0.932)",
+   "run_folders": [
+    "runs/gen/20261209T211053Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV SAMPLE (not a published result): seeded 250-question sample, run `--sample 250`; same arms and judge; Deviation (d)"
+  },
+  {
+   "metric": "DEV SAMPLE250 B0: generator cost per judged-correct answer (USD, from measured tokens)",
+   "value": "0.0197",
+   "run_folders": [
+    "runs/gen/20261209T211053Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV SAMPLE (not a published result): seeded 250-question sample, run `--sample 250`; same arms and judge; Deviation (d)"
+  },
+  {
+   "metric": "DEV SAMPLE250 B1: official Answer-F1 / judged correct (answerable) / abstention recall / false-abstention rate",
+   "value": "0.499 (95% CI 0.453 to 0.547) / 0.616 (95% CI 0.551 to 0.681) / 0.647 (95% CI 0.481 to 0.800) / 0.116 (95% CI 0.075 to 0.159)",
+   "run_folders": [
+    "runs/gen/20261209T211053Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV SAMPLE (not a published result): seeded 250-question sample, run `--sample 250`; same arms and judge; Deviation (d)"
+  },
+  {
+   "metric": "DEV SAMPLE250 B1: citation validity / quote verified / claim supported (pooled)",
+   "value": "1.000 (95% CI 1.000 to 1.000) / 1.000 (95% CI 1.000 to 1.000) / 0.950 (95% CI 0.933 to 0.967)",
+   "run_folders": [
+    "runs/gen/20261209T211053Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV SAMPLE (not a published result): seeded 250-question sample, run `--sample 250`; same arms and judge; Deviation (d)"
+  },
+  {
+   "metric": "DEV SAMPLE250 B1: generator cost per judged-correct answer (USD, from measured tokens)",
+   "value": "0.0094",
+   "run_folders": [
+    "runs/gen/20261209T211053Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV SAMPLE (not a published result): seeded 250-question sample, run `--sample 250`; same arms and judge; Deviation (d)"
+  },
+  {
+   "metric": "DEV SAMPLE250 B4: official Answer-F1 / judged correct (answerable) / abstention recall / false-abstention rate",
+   "value": "0.549 (95% CI 0.499 to 0.600) / 0.721 (95% CI 0.659 to 0.779) / n/a / 0.135 (95% CI 0.091 to 0.183)",
+   "run_folders": [
+    "runs/gen/20261209T211053Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV SAMPLE (not a published result): seeded 250-question sample, run `--sample 250`; same arms and judge; Deviation (d)"
+  },
+  {
+   "metric": "DEV SAMPLE250 B4: citation validity / quote verified / claim supported (pooled)",
+   "value": "1.000 (95% CI 1.000 to 1.000) / 1.000 (95% CI 1.000 to 1.000) / 0.946 (95% CI 0.922 to 0.967)",
+   "run_folders": [
+    "runs/gen/20261209T211053Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV SAMPLE (not a published result): seeded 250-question sample, run `--sample 250`; same arms and judge; Deviation (d)"
+  },
+  {
+   "metric": "DEV SAMPLE250 B4: generator cost per judged-correct answer (USD, from measured tokens)",
+   "value": "0.0036",
+   "run_folders": [
+    "runs/gen/20261209T211053Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV SAMPLE (not a published result): seeded 250-question sample, run `--sample 250`; same arms and judge; Deviation (d)"
+  },
+  {
+   "metric": "DEV SAMPLE250 B5: official Answer-F1 / judged correct (answerable) / abstention recall / false-abstention rate",
+   "value": "0.536 (95% CI 0.491 to 0.581) / 0.699 (95% CI 0.639 to 0.759) / 0.529 (95% CI 0.357 to 0.694) / 0.042 (95% CI 0.018 to 0.070)",
+   "run_folders": [
+    "runs/gen/20261209T211053Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV SAMPLE (not a published result): seeded 250-question sample, run `--sample 250`; same arms and judge; Deviation (d)"
+  },
+  {
+   "metric": "DEV SAMPLE250 B5: citation validity / quote verified / claim supported (pooled)",
+   "value": "1.000 (95% CI 1.000 to 1.000) / 0.999 (95% CI 0.996 to 1.000) / 0.970 (95% CI 0.952 to 0.985)",
+   "run_folders": [
+    "runs/gen/20261209T211053Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV SAMPLE (not a published result): seeded 250-question sample, run `--sample 250`; same arms and judge; Deviation (d)"
+  },
+  {
+   "metric": "DEV SAMPLE250 B5: generator cost per judged-correct answer (USD, from measured tokens)",
+   "value": "0.0412",
+   "run_folders": [
+    "runs/gen/20261209T211053Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV SAMPLE (not a published result): seeded 250-question sample, run `--sample 250`; same arms and judge; Deviation (d)"
+  },
+  {
+   "metric": "DEV SAMPLE250 B4 - B1, short, JudgeCorrect_all, answerable: retrieval loss (oracle minus frozen retrieval)",
+   "value": "0.087 (95% CI 0.019 to 0.154)",
+   "run_folders": [
+    "runs/gen/20261209T211053Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV SAMPLE (not a published result): seeded 250-question sample, run `--sample 250`; same arms and judge; Deviation (d)"
+  },
+  {
+   "metric": "DEV SAMPLE250 B4 - B1, short, AnswerF1, answerable: retrieval loss (oracle minus frozen retrieval)",
+   "value": "0.072 (95% CI 0.028 to 0.115)",
+   "run_folders": [
+    "runs/gen/20261209T211053Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV SAMPLE (not a published result): seeded 250-question sample, run `--sample 250`; same arms and judge; Deviation (d)"
+  },
+  {
+   "metric": "DEV SAMPLE250 B5 - B1, short, JudgeCorrect_all, answerable: long-context minus retrieval",
+   "value": "0.083 (95% CI 0.028 to 0.139)",
+   "run_folders": [
+    "runs/gen/20261209T211053Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV SAMPLE (not a published result): seeded 250-question sample, run `--sample 250`; same arms and judge; Deviation (d)"
+  },
+  {
+   "metric": "DEV SAMPLE250 B5 - B1, short, AnswerF1, answerable: long-context minus retrieval",
+   "value": "0.049 (95% CI 0.014 to 0.084)",
+   "run_folders": [
+    "runs/gen/20261209T211053Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV SAMPLE (not a published result): seeded 250-question sample, run `--sample 250`; same arms and judge; Deviation (d)"
+  },
+  {
+   "metric": "DEV SAMPLE250 B4 - B5, short, JudgeCorrect_all, answerable: oracle minus whole paper",
+   "value": "0.019 (95% CI -0.048 to 0.082)",
+   "run_folders": [
+    "runs/gen/20261209T211053Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV SAMPLE (not a published result): seeded 250-question sample, run `--sample 250`; same arms and judge; Deviation (d)"
+  },
+  {
+   "metric": "DEV SAMPLE250 B4 - B5, short, AnswerF1, answerable: oracle minus whole paper",
+   "value": "0.041 (95% CI -0.000 to 0.080)",
+   "run_folders": [
+    "runs/gen/20261209T211053Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV SAMPLE (not a published result): seeded 250-question sample, run `--sample 250`; same arms and judge; Deviation (d)"
+  },
+  {
+   "metric": "DEV billed Cortex AI cost by query tag (credits x 2.00 USD)",
+   "value": "full run 19.47 credits = 38.94 USD; sample run 15.71 credits = 31.42 USD (matches the token-based estimate); warehouse compute not included",
+   "run_folders": [
+    "runs/gen/20261209T191456Z_e6dac544_dev_baseline",
+    "runs/gen/20261209T211053Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV"
+  },
+  {
+   "metric": "DEV retrieval repeatability: two identical final runs (R0-R4)",
+   "value": "ranked lists identical in 4,350 of 4,350 question-arm rows; all non-latency metrics equal",
+   "run_folders": [
+    "runs/eval/20261209T183253Z_875d5d16_dev_paper",
+    "runs/eval/20261209T190605Z_875d5d16_dev_paper"
+   ],
+   "code_fingerprint": "875d5d16c46924f3a386b64cee95474eda00d6c926f909f9ee7b63fe2fa00c28",
+   "scope_note": "DEV"
   }
  ]
 }

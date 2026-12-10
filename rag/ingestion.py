@@ -53,7 +53,7 @@ def chunking_code_hash() -> str:
     return h.hexdigest()
 
 
-def ingest_signature(strategy: str, embedder, cfg, vector_embedder=None) -> str:
+def ingest_signature(strategy: str, embedder, cfg, vector_embedder=None, index_text=None) -> str:
     """Everything besides the document text that determines the stored chunks and vectors.
 
     ``embedder`` decides the chunks (token window and counter); ``vector_embedder`` (optional) is a different model used
@@ -67,6 +67,8 @@ def ingest_signature(strategy: str, embedder, cfg, vector_embedder=None) -> str:
     }
     if vector_embedder is not None:
         payload["vector_embedder"] = [vector_embedder.name, vector_embedder.revision, getattr(vector_embedder, "dims", None)]
+    if index_text is not None:  # a contextual header changes the embedded and the BM25 text: another store, another signature
+        payload["index_text"] = index_text.describe()
     return sha256_text(json.dumps(payload, sort_keys=True))
 
 
@@ -216,6 +218,7 @@ def ingest_corpus(
     run_root: str | Path | None = None,
     log=print,
     vector_embedder=None,
+    index_text=None,
 ) -> dict:
     """Ingest ``corpus`` (paper_id -> paper) for one strategy. Returns the manifest.
 
@@ -231,7 +234,7 @@ def ingest_corpus(
     t0 = time.perf_counter()
     doc_ids = list(corpus)[: limit_docs or None]
 
-    signature = ingest_signature(strategy, embedder, cfg, vector_embedder)
+    signature = ingest_signature(strategy, embedder, cfg, vector_embedder, index_text)
     stored_signature = store.get_signature()
     if store.count() > 0 and stored_signature != signature:
         raise IngestConfigMismatch(
@@ -270,7 +273,7 @@ def ingest_corpus(
         if lexical is not None:
             lexical.delete_by_doc(doc_id)  # also clears stale rows left by a crash between the two stores
         adapted = adapt_document(doc, doc_id, strategy, embedder=embedder)
-        texts = [c.text for c in adapted.chunks]
+        texts = [c.text for c in adapted.chunks] if index_text is None else [index_text(c) for c in adapted.chunks]
         vectors = []
         if vector_embedder is None:
             for i in range(0, len(texts), EMBED_BATCH):
@@ -308,6 +311,7 @@ def ingest_corpus(
             "stats": vector_embedder.stats() if hasattr(vector_embedder, "stats") else None,
         },
         "chunking_config": dict(vars(cfg.chunking)),
+        "index_text": None if index_text is None else index_text.describe(),
         "store": {"location": store_location, "collection": getattr(store, "name", None)},
         "lexical": None
         if lexical is None

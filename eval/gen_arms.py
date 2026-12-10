@@ -82,6 +82,16 @@ def oracle_context(paper_id: str, references: Sequence[dict], paragraphs: Sequen
                          n_not_found=len(wanted) - len(found))
 
 
+def whole_paper_context(paper_id: str, title: str, abstract: str, paragraphs: Sequence) -> list[ContextHit]:
+    """The WHOLE paper as sources (arm B5): title and abstract as one source, then every paragraph of every section and every table/figure caption in
+    document order, each as its own source (so a claim can still cite a paragraph). Nothing is cut or reordered. ``paragraphs`` is
+    ``eval.gold_spans.paragraph_index(paper_id, paper)``; the abstract paragraph is skipped there (the abstract is already the first source)."""
+    hits = title_abstract_context(paper_id, title, abstract)
+    for p in sorted((p for p in paragraphs if not (p.section == "Abstract" and p.text == (abstract or "").strip())), key=lambda p: (p.section_idx, p.para_idx)):
+        hits.append(ContextHit(chunk_id=f"paper:{paper_id}:{p.section_idx}:{p.para_idx}", doc_id=paper_id, section=p.section, text=p.text, rank=len(hits) + 1))
+    return hits
+
+
 def title_abstract_context(paper_id: str, title: str, abstract: str) -> list[ContextHit]:
     """Title and abstract as ONE source. Empty if the paper has neither (not expected for Qasper)."""
     title, abstract = (title or "").strip(), (abstract or "").strip()

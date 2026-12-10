@@ -1,0 +1,481 @@
+{
+  "setting": "PRIMARY: Qasper's canonical single-document task (the question's paper is given; doc_ids filter)",
+  "primary_setting": true,
+  "latency_label": "retrieval_latency_ms: time spent inside Retriever.retrieve only (embed, vector, lexical, fuse, hydrate, rerank, total). Excludes metric computation, any LLM or generation, and is NOT end-to-end latency.",
+  "warmup_requests_discarded_per_arm": 5,
+  "old_metric_note": "old_* = the previous relevance rule (token-F1 >= 0.25 against the evidence text); shown only to compare metrics, not as a result",
+  "arms": {
+    "R0": {
+      "strategy": "recursive",
+      "mode": "hybrid",
+      "fusion": "rrf",
+      "n_questions": 870,
+      "n_unreachable_questions": 21,
+      "means": {
+        "HitRate@1": 0.2885057471264368,
+        "HitRate@5": 0.6620689655172414,
+        "HitRate@10": 0.8172413793103448,
+        "MRR": 0.44683725597518703,
+        "nDCG@10": 0.4568396997288419,
+        "DocHit@1": 1.0,
+        "DocHit@5": 1.0,
+        "DocHit@10": 1.0,
+        "EvidenceRecall@1": 0.19190591492935902,
+        "EvidenceRecall@5": 0.5286622375462096,
+        "EvidenceRecall@10": 0.7162750129629759,
+        "EvidenceF1@1": 0.21400957141967328,
+        "EvidenceF1@5": 0.18335954670665316,
+        "EvidenceF1@10": 0.134174047604306,
+        "OfficialEvidenceF1@1": 0.21464484530727723,
+        "OfficialEvidenceF1@5": 0.1890292147719171,
+        "OfficialEvidenceF1@10": 0.1408265179384817,
+        "OfficialEvidenceF1TextOnly@1": 0.212526618706292,
+        "OfficialEvidenceF1TextOnly@5": 0.1797995564310172,
+        "OfficialEvidenceF1TextOnly@10": 0.13107456648923058,
+        "old_HitRate@1": 0.5379310344827586,
+        "old_HitRate@5": 0.8505747126436781,
+        "old_HitRate@10": 0.9218390804597701,
+        "old_MRR": 0.6706440430578362
+      },
+      "retrieval_latency_ms": {
+        "total": {
+          "p50": 260.67441700433847,
+          "p95": 444.6001725518726,
+          "max": 482.0844999921974,
+          "n_measured": 870
+        },
+        "route": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "n_measured": 870
+        },
+        "embed": {
+          "p50": 0.1891659921966493,
+          "p95": 1.445879356469959,
+          "max": 3.4574170131236315,
+          "n_measured": 870
+        },
+        "vector": {
+          "p50": 259.4480000116164,
+          "p95": 443.6894562648376,
+          "max": 481.263958994532,
+          "n_measured": 870
+        },
+        "lexical": {
+          "p50": 255.83102050586604,
+          "p95": 443.7498876432073,
+          "max": 480.7288750016596,
+          "n_measured": 870
+        },
+        "fuse": {
+          "p50": 0.13879200560040772,
+          "p95": 0.19035189325222734,
+          "max": 0.37154098390601575,
+          "n_measured": 870
+        },
+        "hydrate": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "n_measured": 870
+        },
+        "rerank": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "n_measured": 870
+        }
+      },
+      "latency_extra_ms": {
+        "query_embedding_cached_ms": {
+          "p50": 8.357415994396433,
+          "p95": 11.362368607660756,
+          "n": 870
+        }
+      }
+    },
+    "R1": {
+      "strategy": "recursive",
+      "mode": "hybrid",
+      "fusion": "rrf",
+      "n_questions": 870,
+      "n_unreachable_questions": 21,
+      "means": {
+        "HitRate@1": 0.32298850574712645,
+        "HitRate@5": 0.7114942528735633,
+        "HitRate@10": 0.8436781609195402,
+        "MRR": 0.4866821747856231,
+        "nDCG@10": 0.4884697531077609,
+        "DocHit@1": 1.0,
+        "DocHit@5": 1.0,
+        "DocHit@10": 1.0,
+        "EvidenceRecall@1": 0.22338307980394645,
+        "EvidenceRecall@5": 0.5741687072576264,
+        "EvidenceRecall@10": 0.7379971561515501,
+        "EvidenceF1@1": 0.2522354624828123,
+        "EvidenceF1@5": 0.2038772465123595,
+        "EvidenceF1@10": 0.14108766165817718,
+        "OfficialEvidenceF1@1": 0.24824637787432705,
+        "OfficialEvidenceF1@5": 0.20699920082196818,
+        "OfficialEvidenceF1@10": 0.14584020197989125,
+        "OfficialEvidenceF1TextOnly@1": 0.25034544738718967,
+        "OfficialEvidenceF1TextOnly@5": 0.1996693007658809,
+        "OfficialEvidenceF1TextOnly@10": 0.1377615619994604,
+        "old_HitRate@1": 0.5609195402298851,
+        "old_HitRate@5": 0.860919540229885,
+        "old_HitRate@10": 0.9264367816091954,
+        "old_MRR": 0.6906942163838716
+      },
+      "retrieval_latency_ms": {
+        "total": {
+          "p50": 273.3309374889359,
+          "p95": 442.4532563905814,
+          "max": 547.9154579807073,
+          "n_measured": 870
+        },
+        "route": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "n_measured": 870
+        },
+        "embed": {
+          "p50": 0.8764789963606745,
+          "p95": 1.9095919953542755,
+          "max": 2.8281669947318733,
+          "n_measured": 870
+        },
+        "vector": {
+          "p50": 271.82543800154235,
+          "p95": 440.7326107291737,
+          "max": 546.0941249912139,
+          "n_measured": 870
+        },
+        "lexical": {
+          "p50": 269.0262500109384,
+          "p95": 441.2957521431963,
+          "max": 546.6839160071686,
+          "n_measured": 870
+        },
+        "fuse": {
+          "p50": 0.13289600610733032,
+          "p95": 0.18340654642088333,
+          "max": 1.7345840169582516,
+          "n_measured": 870
+        },
+        "hydrate": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "n_measured": 870
+        },
+        "rerank": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "n_measured": 870
+        }
+      },
+      "latency_extra_ms": {
+        "query_embedding_cached_ms": {
+          "p50": 629.4577500084415,
+          "p95": 938.3096354591538,
+          "n": 870
+        }
+      }
+    },
+    "R2": {
+      "strategy": "recursive",
+      "mode": "hybrid",
+      "fusion": "rrf",
+      "n_questions": 870,
+      "n_unreachable_questions": 21,
+      "means": {
+        "HitRate@1": 0.364367816091954,
+        "HitRate@5": 0.7390804597701149,
+        "HitRate@10": 0.8632183908045977,
+        "MRR": 0.5188168217478563,
+        "nDCG@10": 0.5279769817118823,
+        "DocHit@1": 1.0,
+        "DocHit@5": 1.0,
+        "DocHit@10": 1.0,
+        "EvidenceRecall@1": 0.2559838047139626,
+        "EvidenceRecall@5": 0.6127522703710496,
+        "EvidenceRecall@10": 0.7771766972729132,
+        "EvidenceF1@1": 0.2862897516503835,
+        "EvidenceF1@5": 0.2210663636993981,
+        "EvidenceF1@10": 0.1518643437964381,
+        "OfficialEvidenceF1@1": 0.28186706752949947,
+        "OfficialEvidenceF1@5": 0.22297031730007116,
+        "OfficialEvidenceF1@10": 0.15596787678180282,
+        "OfficialEvidenceF1TextOnly@1": 0.28407469387505685,
+        "OfficialEvidenceF1TextOnly@5": 0.2158729921314643,
+        "OfficialEvidenceF1TextOnly@10": 0.14773319732739226,
+        "old_HitRate@1": 0.5885057471264368,
+        "old_HitRate@5": 0.8781609195402299,
+        "old_HitRate@10": 0.9344827586206896,
+        "old_MRR": 0.7097099069512863
+      },
+      "retrieval_latency_ms": {
+        "total": {
+          "p50": 270.6168750009965,
+          "p95": 430.8084605887414,
+          "max": 1299.0438750130124,
+          "n_measured": 870
+        },
+        "route": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "n_measured": 870
+        },
+        "embed": {
+          "p50": 0.16293801309075207,
+          "p95": 1.1827209455077536,
+          "max": 2.2689579927828163,
+          "n_measured": 870
+        },
+        "vector": {
+          "p50": 263.1633540004259,
+          "p95": 430.11355418566365,
+          "max": 1298.2557079812977,
+          "n_measured": 870
+        },
+        "lexical": {
+          "p50": 269.43072899302933,
+          "p95": 427.33872484677704,
+          "max": 1298.1851669901516,
+          "n_measured": 870
+        },
+        "fuse": {
+          "p50": 0.13802100147586316,
+          "p95": 0.19230839534429828,
+          "max": 0.36116602132096887,
+          "n_measured": 870
+        },
+        "hydrate": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "n_measured": 870
+        },
+        "rerank": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "n_measured": 870
+        }
+      },
+      "latency_extra_ms": {
+        "query_embedding_cached_ms": {
+          "p50": 629.4577500084415,
+          "p95": 938.3096354591538,
+          "n": 870
+        }
+      }
+    },
+    "R3": {
+      "strategy": "recursive",
+      "mode": "hybrid",
+      "fusion": "rrf",
+      "n_questions": 870,
+      "n_unreachable_questions": 21,
+      "means": {
+        "HitRate@1": 0.3137931034482759,
+        "HitRate@5": 0.7390804597701149,
+        "HitRate@10": 0.8551724137931035,
+        "MRR": 0.4858424557562488,
+        "nDCG@10": 0.5033373510452276,
+        "DocHit@1": 1.0,
+        "DocHit@5": 1.0,
+        "DocHit@10": 1.0,
+        "EvidenceRecall@1": 0.21774917045978975,
+        "EvidenceRecall@5": 0.6019898421174553,
+        "EvidenceRecall@10": 0.768571192488695,
+        "EvidenceF1@1": 0.24731990951072222,
+        "EvidenceF1@5": 0.21513159079824337,
+        "EvidenceF1@10": 0.14798015414797092,
+        "OfficialEvidenceF1@1": 0.24329074602214346,
+        "OfficialEvidenceF1@5": 0.21790605695551832,
+        "OfficialEvidenceF1@10": 0.1531751369487366,
+        "OfficialEvidenceF1TextOnly@1": 0.2460055790818041,
+        "OfficialEvidenceF1TextOnly@5": 0.2102822213333908,
+        "OfficialEvidenceF1TextOnly@10": 0.1440491051481012,
+        "old_HitRate@1": 0.5885057471264368,
+        "old_HitRate@5": 0.8758620689655172,
+        "old_HitRate@10": 0.9333333333333333,
+        "old_MRR": 0.7106978653530378
+      },
+      "retrieval_latency_ms": {
+        "total": {
+          "p50": 591.1951669986593,
+          "p95": 761.2061937645194,
+          "max": 3205.593749997206,
+          "n_measured": 870
+        },
+        "route": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "n_measured": 870
+        },
+        "embed": {
+          "p50": 2.0871039741905406,
+          "p95": 2.862595637270715,
+          "max": 5.55470900144428,
+          "n_measured": 870
+        },
+        "vector": {
+          "p50": 591.4973959879717,
+          "p95": 762.2107079834677,
+          "max": 3207.656082988251,
+          "n_measured": 870
+        },
+        "lexical": {
+          "p50": 546.7512909963261,
+          "p95": 913.9623203693191,
+          "max": 930.264416965656,
+          "n_measured": 870
+        },
+        "fuse": {
+          "p50": 0.28485448274295777,
+          "p95": 0.39189130329759786,
+          "max": 2.1434999944176525,
+          "n_measured": 870
+        },
+        "hydrate": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "n_measured": 870
+        },
+        "rerank": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "n_measured": 870
+        }
+      },
+      "latency_extra_ms": {
+        "extra_embedding_cached_ms": {
+          "p50": 616.1131664848654,
+          "p95": 885.3251960477786,
+          "n": 870
+        },
+        "query_embedding_cached_ms": {
+          "p50": 629.4577500084415,
+          "p95": 938.3096354591538,
+          "n": 870
+        },
+        "transform_cached_ms": {
+          "p50": 1873.997540998971,
+          "p95": 2486.176345347485,
+          "n": 870
+        }
+      },
+      "transform_failures": 0
+    },
+    "R4": {
+      "strategy": "recursive",
+      "mode": "hybrid",
+      "fusion": "rrf",
+      "n_questions": 870,
+      "n_unreachable_questions": 21,
+      "means": {
+        "HitRate@1": 0.4149425287356322,
+        "HitRate@5": 0.7620689655172413,
+        "HitRate@10": 0.8747126436781609,
+        "MRR": 0.5610458857872651,
+        "nDCG@10": 0.5586046965334999,
+        "DocHit@1": 1.0,
+        "DocHit@5": 1.0,
+        "DocHit@10": 1.0,
+        "EvidenceRecall@1": 0.2908009735417321,
+        "EvidenceRecall@5": 0.6400067514189208,
+        "EvidenceRecall@10": 0.7951551972581085,
+        "EvidenceF1@1": 0.33024686442375073,
+        "EvidenceF1@5": 0.22507731433591174,
+        "EvidenceF1@10": 0.15533439967413093,
+        "OfficialEvidenceF1@1": 0.32367856063409606,
+        "OfficialEvidenceF1@5": 0.22851291877336133,
+        "OfficialEvidenceF1@10": 0.16038734105076452,
+        "OfficialEvidenceF1TextOnly@1": 0.3280263073956359,
+        "OfficialEvidenceF1TextOnly@5": 0.21990969723777082,
+        "OfficialEvidenceF1TextOnly@10": 0.1513410795734182,
+        "old_HitRate@1": 0.6229885057471264,
+        "old_HitRate@5": 0.8873563218390804,
+        "old_HitRate@10": 0.9425287356321839,
+        "old_MRR": 0.7349247400109469
+      },
+      "retrieval_latency_ms": {
+        "total": {
+          "p50": 581.3577289954992,
+          "p95": 763.557352439966,
+          "max": 3105.6762500084005,
+          "n_measured": 870
+        },
+        "route": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "n_measured": 870
+        },
+        "embed": {
+          "p50": 2.169937506550923,
+          "p95": 2.990696074266452,
+          "max": 5.563165992498398,
+          "n_measured": 870
+        },
+        "vector": {
+          "p50": 580.4877499904251,
+          "p95": 763.2433836042765,
+          "max": 3106.0081250034273,
+          "n_measured": 870
+        },
+        "lexical": {
+          "p50": 538.7848124955781,
+          "p95": 913.5539501599851,
+          "max": 959.4360420014709,
+          "n_measured": 870
+        },
+        "fuse": {
+          "p50": 0.28720899717882276,
+          "p95": 0.4131873545702547,
+          "max": 0.5385000258684158,
+          "n_measured": 870
+        },
+        "hydrate": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "n_measured": 870
+        },
+        "rerank": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "n_measured": 870
+        }
+      },
+      "latency_extra_ms": {
+        "extra_embedding_cached_ms": {
+          "p50": 655.7943539955886,
+          "p95": 1048.4934439038625,
+          "n": 870
+        },
+        "query_embedding_cached_ms": {
+          "p50": 629.4577500084415,
+          "p95": 938.3096354591538,
+          "n": 870
+        },
+        "transform_cached_ms": {
+          "p50": 1850.759561988525,
+          "p95": 2417.1945668567787,
+          "n": 870
+        }
+      },
+      "transform_failures": 0
+    }
+  }
+}

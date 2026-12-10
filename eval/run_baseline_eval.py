@@ -69,8 +69,10 @@ from rag_core.prompts import INSUFFICIENT_CONTEXT, escape_text  # noqa: E402
 from rag_core.schemas import AnswerResult  # noqa: E402
 from rag_core.tracing import cost_details  # noqa: E402
 
-LABEL = "DEV/EXPLORATORY: baseline generation evaluation (B0, B1, B4) with an uncalibrated LLM judge; not a published result"
-BASELINES = {"B0": ("short",), "B1": ("short", "long"), "B1k10": ("short", "long"), "B4": ("short", "long")}
+LABEL = "DEV/EXPLORATORY: baseline generation evaluation (B0, B1, B4, B5) with an uncalibrated LLM judge; not a published result"
+BASELINES = {"B0": ("short",), "B1": ("short", "long"), "B1k10": ("short", "long"), "B4": ("short", "long"), "B5": ("short", "long")}
+B5_MAX_SOURCES, B5_CONTEXT_TOKENS = 1000, 120_000  # arm B5: the whole paper, never cut; a paper above the budget is a failed row (none of the 281 papers is: the longest is about 45,000 estimated tokens)
+DEFAULT_BASELINES = ("B0", "B1", "B4")  # the 2026-11-30 run; the final evaluation passes --baselines B0,B1,B4,B5
 WIDE_TOP_K, WIDE_CONTEXT_TOKENS = 10, 4000  # arm B1k10: ten passages, with a budget large enough to hold them
 CACHE_SCHEMA = 2  # 2: the key carries the claims schema version and the context budget
 JUDGE_VERSION = "baseline-judge-1"  # bump when a judge prompt or schema changes (part of the judge cache key)
@@ -187,6 +189,8 @@ class Generator:
         self.tracer, self.tracing = tracer, tracing
 
     def config_for(self, baseline: str):
+        if baseline == "B5":
+            return replace(self.cfg, top_k=B5_MAX_SOURCES, max_context_tokens=B5_CONTEXT_TOKENS)
         return replace(self.cfg, top_k=WIDE_TOP_K, max_context_tokens=WIDE_CONTEXT_TOKENS) if baseline == "B1k10" else self.cfg
 
     def key(self, baseline: str, mode: str, qid: str, chash: str, prompt_id: str) -> str:
@@ -355,17 +359,24 @@ def parallel(items: Sequence, work: Callable, workers: int, label: str, log: Cal
 
 def evaluate(questions: Sequence[dict], retrieve: Callable[[dict], Sequence], oracle: Callable[[dict], Sequence], generator: Generator,
              judges: dict[str, CachingJudge] | None, prices: dict, *, workers: int = 6, passes: int = 3, log: Callable[[str], None] = print,
-             baselines: dict[str, tuple[str, ...]] = BASELINES) -> dict:
+             baselines: dict[str, tuple[str, ...]] = BASELINES, whole_paper: Callable[[dict], Sequence] | None = None) -> dict:
     """Generate and judge every (question, baseline, mode). Provider failures are retried up to ``passes`` times. ``retrieve`` returns at least
     ``WIDE_TOP_K`` passages when it can: B1 uses the first ``top_k`` of them, B1k10 the first ten."""
-    jobs = []
+    from rag.tokens import estimate_token_count
+
+    jobs, no_fit = [], []
+    needs_retrieval = any(b in baselines for b in ("B1", "B1k10"))
     for q in questions:
-        hits = list(retrieve(q))  # sequential: the retriever and the embedder run once per question, both modes get the same passages
-        gold = list(oracle(q)) if q["answerable"] else []
+        hits = list(retrieve(q)) if needs_retrieval else []  # sequential: the retriever and the embedder run once per question, both modes get the same passages
+        gold = list(oracle(q)) if q["answerable"] and "B4" in baselines else []
+        whole = list(whole_paper(q)) if "B5" in baselines and whole_paper is not None else []
         for baseline, modes in baselines.items():
-            context = {"B0": [], "B1": hits[: generator.cfg.top_k], "B1k10": hits[:WIDE_TOP_K], "B4": gold}[baseline]
+            context = {"B0": [], "B1": hits[: generator.cfg.top_k], "B1k10": hits[:WIDE_TOP_K], "B4": gold, "B5": whole}[baseline]
             if baseline != "B0" and not context:
                 continue  # B4 without gold evidence (every unanswerable question), or an empty retrieval
+            if baseline == "B5" and sum(estimate_token_count(h.text) + 40 for h in context) > B5_CONTEXT_TOKENS:
+                no_fit.append(q["id"])  # never cut: a failed row, counted, and scored as no answer by the report
+                continue
             jobs += [(q, baseline, mode, context) for mode in modes]
     log(f"{len(questions)} questions -> {len(jobs)} generations")
     rows, failures = [], []
@@ -400,7 +411,7 @@ def evaluate(questions: Sequence[dict], retrieve: Callable[[dict], Sequence], or
             if failure:
                 judge_failures.append({"question_id": row["question_id"], "arm": row["arm"], "reason": failure})
     rows.sort(key=lambda r: (r["arm"], r["question_id"]))
-    return {"rows": rows, "expected": len(jobs),
+    return {"rows": rows, "expected": len(jobs), "b5_paper_over_budget": no_fit,
             "generation_failures": [{"question_id": j[0]["id"], "arm": f"{j[1]}_{j[2]}", "reason": f} for j, f in failures],
             "judge_failures": sorted(judge_failures, key=lambda f: (f["arm"], f["question_id"]))}
 
@@ -422,16 +433,29 @@ def add_official_metrics(rows: Sequence[dict], raw_path: Path, golden_raw_sha256
 
 
 def summarize(session: dict, baselines: dict[str, tuple[str, ...]] = BASELINES) -> dict:
+    from eval import baseline_metrics
+
     rows = session["rows"]
-    cells = {f"{b}_{m}": summarize_cell([r for r in rows if r["baseline"] == b and r["mode"] == m], m) for b, modes in baselines.items() for m in modes}
+    present = {r["baseline"] for r in rows}
+    cells = {f"{b}_{m}": summarize_cell([r for r in rows if r["baseline"] == b and r["mode"] == m], m) for b, modes in baselines.items() for m in modes
+             if b in present}
+    baseline_metrics.BOOTSTRAP_UNIT = "question"  # the same cells and differences with rows resampled as independent (secondary reading)
+    try:
+        cells_q = {f"{b}_{m}": summarize_cell([r for r in rows if r["baseline"] == b and r["mode"] == m], m) for b, modes in baselines.items() for m in modes
+                   if b in present}
+        paired_q = paired_differences(rows)
+    finally:
+        baseline_metrics.BOOTSTRAP_UNIT = "paper"
     generator_cost = sum(r["cost_usd"] or 0 for r in rows)
     judge_cost = sum((r["judge"] or {}).get("cost_usd") or 0 for r in rows)
     return {"label": LABEL, "primary_answer_metric": "JudgeCorrect_all (judged correct over all answerable questions; an abstention counts as wrong)",
-            "cells": cells, "paired_differences": paired_differences(rows), "n_rows": len(rows), "n_expected": session["expected"],
+            "cells": cells, "paired_differences": paired_differences(rows), "cells_per_question_interval": cells_q,
+            "paired_differences_per_question_interval": paired_q, "b5_paper_over_budget": session.get("b5_paper_over_budget", []),
+            "n_rows": len(rows), "n_expected": session["expected"],
             "generation_failures": session["generation_failures"], "judge_failures": session["judge_failures"],
             "cost_usd": {"generator": generator_cost, "judge": judge_cost, "total": generator_cost + judge_cost,
                          "note": "from reported token usage and generation.prices; failed attempts and warehouse compute are not included"},
-            "interval": f"95% paper-clustered bootstrap, {RESAMPLES} resamples, seed {SEED}"}
+            "interval": f"95% paper-clustered bootstrap, {RESAMPLES} resamples, seed {SEED}; the *_per_question_interval entries resample questions instead"}
 
 
 # ---- comparing runs and logging claims -------------------------------------------------------------------------------------
@@ -467,16 +491,18 @@ def compare_runs(first: Path, second: Path, out_root: Path, log: Callable[[str],
 CLAIMS = [  # (cell, path in the cell, name)
     *((f"{b}_short", ("answerable", "JudgeCorrect_all"), "judged correct (all answerable questions)") for b in BASELINES),
     *((f"{b}_short", ("answerable", "AnswerF1"), "Answer-F1") for b in BASELINES),
-    *((f"{b}_{m}", ("abstention", "abstention_recall"), "abstention recall (unanswerable)") for b in ("B0", "B1", "B1k10") for m in BASELINES[b]),
+    *((f"{b}_{m}", ("abstention", "abstention_recall"), "abstention recall (unanswerable)") for b in ("B0", "B1", "B1k10", "B5") for m in BASELINES[b]),
     *((f"{b}_{m}", ("abstention", "false_abstention_rate"), "false-abstention rate (answerable)") for b, modes in BASELINES.items() for m in modes),
-    *((f"{b}_long", ("citation_label_validity_pooled",), "citation label validity") for b in ("B1", "B1k10", "B4")),
-    *((f"{b}_long", ("claim_supported_pooled",), "claims supported by the sent sources (judge)") for b in ("B1", "B1k10", "B4")),
+    *((f"{b}_long", ("citation_label_validity_pooled",), "citation label validity") for b in ("B1", "B1k10", "B4", "B5")),
+    *((f"{b}_long", ("claim_supported_pooled",), "claims supported by the sent sources (judge)") for b in ("B1", "B1k10", "B4", "B5")),
 ]
 
 
 def claims_rows(folder_name: str, fingerprint: str, config: dict, summary: dict, determinism_note: str) -> list[str]:
     out = []
     for cell, path, name in CLAIMS:
+        if cell not in summary["cells"]:
+            continue  # an arm this run did not include
         value = summary["cells"][cell]
         for key in path:
             value = value[key]
@@ -526,7 +552,20 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--compare", nargs=2, metavar=("RUN1", "RUN2"))
     ap.add_argument("--claims", metavar="RUN", help="append claims-log rows from this run folder")
     ap.add_argument("--determinism", metavar="FOLDER", help="with --claims: the determinism report folder")
+    ap.add_argument("--baselines", default=",".join(DEFAULT_BASELINES), help="comma-separated arms to run (B0, B1, B1k10, B4, B5)")
+    ap.add_argument("--prereg", default=str(PREREG_FILE))
+    ap.add_argument("--prereg-hash-file", default=str(PREREG_HASH_FILE))
+    ap.add_argument("--golden", default=str(DATASET_DIR / "golden_set_v2.json"))
+    ap.add_argument("--split-file", default=str(DATASET_DIR / "split.json"))
+    ap.add_argument("--corpus", default=str(DATASET_DIR / "corpus.json"))
+    ap.add_argument("--freeze", help="eval/final_freeze.json: B1 uses the FROZEN retrieval configuration (Qdrant, cached query vectors and transformations); "
+                                     "without it B1 uses the configured local store as before")
+    ap.add_argument("--transform-cache", default=None)
     args = ap.parse_args(argv)
+    chosen = [b.strip() for b in args.baselines.split(",") if b.strip()]
+    if not chosen or any(b not in BASELINES for b in chosen):
+        ap.error(f"--baselines: choose from {sorted(BASELINES)}")
+    arms = {b: BASELINES[b] for b in chosen}
     if args.compare:
         compare_runs(Path(args.compare[0]), Path(args.compare[1]), Path(args.out))
         return 0
@@ -557,8 +596,9 @@ def main(argv: list[str] | None = None) -> int:
     from rag_core.tracing import build_tracer
     from utils.fingerprint import code_fingerprint
 
-    prereg = preregistration_info(PREREG_FILE, PREREG_HASH_FILE)
-    golden_path, split_path, corpus_path = DATASET_DIR / "golden_set_v2.json", DATASET_DIR / "split.json", DATASET_DIR / "corpus.json"
+    prereg_path = Path(args.prereg)
+    prereg = preregistration_info(prereg_path, Path(args.prereg_hash_file))
+    golden_path, split_path, corpus_path = Path(args.golden), Path(args.split_file), Path(args.corpus)
     refuse_heldout_inputs([golden_path, split_path, corpus_path, RAW_DEV])
     golden_doc = json.loads(golden_path.read_text(encoding="utf-8"))
     golden = golden_doc["questions"]
@@ -577,11 +617,20 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("REFUSED: SNOWFLAKE_ACCOUNT_URL and SNOWFLAKE_PAT are needed; nothing was sent anywhere.")
     from db import serving
 
-    if serving.backend(project_cfg) == "chroma" and not os.environ.get("CHROMA_LOCAL_PATH"):
+    frozen = json.loads(Path(args.freeze).read_text(encoding="utf-8")) if args.freeze else None
+    if frozen is None and serving.backend(project_cfg) == "chroma" and not os.environ.get("CHROMA_LOCAL_PATH"):
         raise SystemExit("REFUSED: set CHROMA_LOCAL_PATH to the chroma_v2 store.")
 
-    components, embedder = build_real_components({"recursive"})
-    retriever = components["recursive"]["retriever"]
+    if frozen is not None:
+        from eval.run_retrieval_eval import Arm
+
+        frozen_arm = Arm(**frozen["frozen_configuration"]["arm"])
+        component_name = f"recursive@{frozen_arm.backend}"
+        components, embedder = build_real_components({component_name})
+    else:
+        frozen_arm, component_name = None, "recursive"
+        components, embedder = build_real_components({"recursive"})
+    retriever = components[component_name]["retriever"]
     rag_cfg = RagConfig.from_config(project_cfg)
     rag_cfg.max_attempts, rag_cfg.timeout_s = 4, 120.0
     gateway = build_gateway(rag_cfg)
@@ -599,6 +648,28 @@ def main(argv: list[str] | None = None) -> int:
 
     def oracle(q: dict):
         return oracle_context(q["paper_id"], q["references"], paragraphs_for(q["paper_id"])).hits
+
+    retrieve = build_retrieve(retriever, rag_cfg, WIDE_TOP_K)
+    if frozen_arm is not None:
+        from eval.run_retrieval_eval import _retrieve
+        from rag.query_transform import DEFAULT_CACHE as TRANSFORM_CACHE
+        from rag.query_transform import QueryTransformer, TransformCache
+
+        transformer = QueryTransformer(None, TransformCache(args.transform_cache or TRANSFORM_CACHE), offline=True) if frozen_arm.transform else None
+        frozen_k, frozen_cand = frozen["frozen_configuration"]["top_k"], frozen["frozen_configuration"]["candidate_k"]
+
+        def retrieve(q: dict):  # noqa: F811 - the frozen configuration of eval/final_freeze.json, exactly as the retrieval run used it
+            extra = ()
+            if transformer is not None:
+                paper = papers[q["paper_id"]]
+                extra = transformer.extra_queries(frozen_arm.transform, q["question"], paper.get("title", ""), paper.get("abstract", ""))
+            return _retrieve(retriever, frozen_arm, q["question"], [q["paper_id"]], frozen_k, frozen_cand, None, extra).hits
+
+    def whole_paper(q: dict):
+        from eval.gen_arms import whole_paper_context
+
+        paper = papers[q["paper_id"]]
+        return whole_paper_context(q["paper_id"], paper.get("title", ""), paper.get("abstract", ""), paragraphs_for(q["paper_id"]))
 
     cache_dir = Path(args.cache_root) / args.tag
     prompts = LocalPromptStore()
@@ -628,23 +699,25 @@ def main(argv: list[str] | None = None) -> int:
     fingerprint = code_fingerprint()
     print(LABEL)
     try:
-        session = evaluate(questions, build_retrieve(retriever, rag_cfg, WIDE_TOP_K), oracle, generator, judges, rag_cfg.prices, workers=workers)
+        session = evaluate(questions, retrieve, oracle, generator, judges, rag_cfg.prices, workers=workers, baselines=arms, whole_paper=whole_paper)
     finally:
         if batcher is not None:
             batcher.close()
     official_info = add_official_metrics(session["rows"], RAW_DEV, (golden_doc.get("inputs") or {}).get("raw_dev_sha256"), paragraphs_for)
-    summary = summarize(session)
+    summary = summarize(session, arms)
     complete = not args.limit and not args.sample and len(session["rows"]) == session["expected"] and not session["judge_failures"] and judges is not None
     if code_fingerprint() != fingerprint:
         raise SystemExit("REFUSED: .py or .yaml files changed during the run; nothing was written (the caches are kept).")
     config = {
         "created_utc": started.isoformat(), "label": LABEL, "split": "dev", "eval_mode": "paper", "pilot": bool(args.limit), "sample": args.sample, "complete": complete,
-        "cache_tag": args.tag, "preregistration": prereg | {"path": PREREG_FILE.relative_to(ROOT).as_posix()},
+        "cache_tag": args.tag, "preregistration": prereg | {"path": prereg_path.resolve().relative_to(ROOT).as_posix()},
+        "frozen_retrieval": None if frozen is None else {"file": args.freeze, "arm": frozen["decision"]["frozen_arm"], "top_k_used_by_B1": rag_cfg.top_k,
+                                                           "retrieved_top_k": frozen["frozen_configuration"]["top_k"], "run_folder": frozen["run_folder"]},
         "questions": {"n": len(questions), "answerable_dev": sum(q["answerable"] for q in questions),
                       "unanswerable": sum(not q["answerable"] for q in questions),
                       "unanswerable_from_old_test_split": sum(q["id"] in set(split["test"]) for q in questions),
                       "ids": [q["id"] for q in questions]},
-        "baselines": {b: list(m) for b, m in BASELINES.items()},
+        "baselines": {b: list(m) for b, m in arms.items()},
         "wide_arm": {"name": "B1k10", "top_k": WIDE_TOP_K, "max_context_tokens": WIDE_CONTEXT_TOKENS},
         "batching": {"batch_size": args.batch_size, "query_tag": run_log.query_tag, "latency_note": "per-answer latency includes waiting for the batch"},
         "tracing": "Langfuse (masked capture)" if args.trace else "off",
@@ -657,7 +730,7 @@ def main(argv: list[str] | None = None) -> int:
                                      "support": hashlib.sha256(SUPPORT_PROMPT.encode()).hexdigest()}},
         "retrieval": rag_cfg.retrieval_settings(False), "prompts": describe_prompts(prompts), "b0_prompt_sha256": hashlib.sha256(B0_SYSTEM.encode()).hexdigest(),
         "claims_schema_version": CLAIMS_SCHEMA_VERSION, "prices_usd_per_million": rag_cfg.prices, "workers": workers,
-        "store": {k: v for k, v in components["recursive"]["info"].items() if k != "lexical_path"},
+        "store": {k: v for k, v in components[component_name]["info"].items() if k != "lexical_path"},
         "embedder": {"name": embedder.name, "revision": embedder.revision},
         "official_metrics": official_info,
         "golden_set_sha256": split["golden_set_sha256"], "split_file_sha256": hashlib.sha256(split_path.read_bytes()).hexdigest(),
