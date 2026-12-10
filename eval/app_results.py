@@ -183,8 +183,9 @@ def _entry(value: dict | None) -> dict | None:
 
 
 def pick_generation_run(root: Path) -> str:
-    """The newest complete baseline run (not a pilot, not a repeat sample)."""
-    runs = sorted(p for p in (Path(root) / "runs" / "gen").glob("*_dev_baseline*") if (p / "per_question.jsonl").exists())
+    """The newest complete baseline run on the 174-question dev set (not a pilot, not a repeat sample). Runs from 2026-12-09 on use the 281-paper dev
+    set (golden v3); they are in the claims log and are not shown in the app until the owner decides to switch it."""
+    runs = sorted(p for p in (Path(root) / "runs" / "gen").glob("*_dev_baseline*") if (p / "per_question.jsonl").exists() and p.name < "20261209")
     complete = []
     for p in runs:
         cfg = json.loads((p / "config.json").read_text(encoding="utf-8"))

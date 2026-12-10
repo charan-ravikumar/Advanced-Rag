@@ -1,0 +1,117 @@
+{
+  "created_utc": "2026-12-09T19:06:52.704773+00:00",
+  "preregistration": {
+    "path": "eval/PREREGISTRATION_final.md",
+    "sha256_original_text": "8f69007d25a87a46c0f4aaba2ebd32c1540049ee1e8a6fbff16845008a92c668",
+    "sha256_file": "59aeb293779a4c8b2d1204f0c7e78a05836bb89e5cb5c85c347e46c5edbea598",
+    "has_deviations_section": true,
+    "recorded_sha256": "8f69007d25a87a46c0f4aaba2ebd32c1540049ee1e8a6fbff16845008a92c668"
+  },
+  "run_folder": "runs/eval/20261209T183253Z_875d5d16_dev_paper",
+  "run_per_question_sha256": "46e9f12fef0c91203d59ffd6c95c087b502e4caf5f2bbeaa99b29972a41fb372",
+  "code_fingerprint": "875d5d16c46924f3a386b64cee95474eda00d6c926f909f9ee7b63fe2fa00c28",
+  "decision": {
+    "steps": [
+      {
+        "comparison": "R1 vs R0",
+        "nDCG@10_diff": 0.031630053378918936,
+        "nDCG@10_ci": [
+          0.01792844069529753,
+          0.04533609544871787
+        ],
+        "OfficialEvidenceF1@10_diff": 0.005013684041409562,
+        "wins_losses_ties": [
+          348,
+          240,
+          282
+        ],
+        "adopted": true
+      },
+      {
+        "comparison": "R2 vs R1",
+        "nDCG@10_diff": 0.03950722860412149,
+        "nDCG@10_ci": [
+          0.02838978708442847,
+          0.050530283800921276
+        ],
+        "OfficialEvidenceF1@10_diff": 0.010127674801911603,
+        "wins_losses_ties": [
+          318,
+          201,
+          351
+        ],
+        "adopted": true
+      },
+      {
+        "comparison": "R3 vs R2",
+        "nDCG@10_diff": -0.02463963066665472,
+        "nDCG@10_ci": [
+          -0.0397974223334943,
+          -0.010066116283524777
+        ],
+        "OfficialEvidenceF1@10_diff": -0.002792739833066279,
+        "wins_losses_ties": [
+          296,
+          336,
+          238
+        ],
+        "adopted": false
+      },
+      {
+        "comparison": "R4 vs R2",
+        "nDCG@10_diff": 0.030627714821617528,
+        "nDCG@10_ci": [
+          0.017841896700801285,
+          0.04332383267125382
+        ],
+        "OfficialEvidenceF1@10_diff": 0.004419464268961666,
+        "wins_losses_ties": [
+          356,
+          214,
+          300
+        ],
+        "adopted": true
+      }
+    ],
+    "adopted": [
+      "R1",
+      "R2",
+      "R4"
+    ],
+    "eligible": [
+      "R0",
+      "R1",
+      "R2",
+      "R4"
+    ],
+    "frozen_arm": "R4",
+    "mean_nDCG@10": {
+      "R0": 0.4568396997288419,
+      "R1": 0.4884697531077609,
+      "R2": 0.5279769817118823,
+      "R4": 0.5586046965334999
+    }
+  },
+  "frozen_configuration": {
+    "arm": {
+      "name": "R4",
+      "strategy": "recursive",
+      "mode": "hybrid",
+      "fusion": "rrf",
+      "rrf_k": 60,
+      "vector_weight": 1.0,
+      "lexical_weight": 0.7,
+      "lexical": "fts",
+      "rerank": false,
+      "rerank_k": null,
+      "backend": "dev281_arctic_headers",
+      "route_m": null,
+      "transform": "hyde"
+    },
+    "top_k": 10,
+    "candidate_k": 20,
+    "collection_of_arm": "dev281_arctic_headers",
+    "query_prefix": "query: "
+  },
+  "note": "Applied mechanically by eval/final_decision.py. The rule changes nothing after results; generation arms never change this configuration."
+}

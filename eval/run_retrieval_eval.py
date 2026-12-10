@@ -97,6 +97,7 @@ class Arm:
     rerank_k: int | None = None
     backend: str = "minilm"  # which embedder produced the vectors of the store (same recursive chunks)
     route_m: int | None = None  # two-stage: route to the top-m papers with a paper-level index, then retrieve inside them
+    transform: str | None = None  # "rewrite" | "hyde" (rag/query_transform.py): the transformed query is searched in addition to the question
 
 
 ARMS: dict[str, Arm] = {
@@ -120,7 +121,21 @@ ARMS: dict[str, Arm] = {
     "RT3": Arm("RT3", "recursive", "hybrid", "rrf", 60, 1.0, 0.7, route_m=3),
     "RT5": Arm("RT5", "recursive", "hybrid", "rrf", 60, 1.0, 0.7, route_m=5),
 }
-ARM_ALIASES = {"all": list(ARMS)[:15], "core": ["A", "B", "C", "D", "E", "F"],
+# ---- eval/PREREGISTRATION_final.md: Qdrant collections over the 281 dev papers; the vectors of every query are cached (rag/query_vectors.py) ----
+_FINAL = dict(strategy="recursive", fusion="rrf", rrf_k=60, vector_weight=1.0, lexical_weight=0.7)
+ARMS.update({
+    "R0": Arm("R0", mode="hybrid", backend="dev281_minilm_raw", **_FINAL),
+    "R1": Arm("R1", mode="hybrid", backend="dev281_arctic_raw", **_FINAL),
+    "R2": Arm("R2", mode="hybrid", backend="dev281_arctic_headers", **_FINAL),
+    "R3": Arm("R3", mode="hybrid", backend="dev281_arctic_headers", transform="rewrite", **_FINAL),
+    "R4": Arm("R4", mode="hybrid", backend="dev281_arctic_headers", transform="hyde", **_FINAL),
+    # single legs of the same collections (diagnostic: which leg a change helps)
+    **{f"{r}{leg}": Arm(f"{r}{leg}", mode=mode, backend=backend, strategy="recursive")
+       for r, backend in (("R0", "dev281_minilm_raw"), ("R1", "dev281_arctic_raw"), ("R2", "dev281_arctic_headers"))
+       for leg, mode in (("V", "vector"), ("L", "lexical"))},
+})
+ARM_ALIASES = {"final": ["R0", "R1", "R2", "R3", "R4"], "final_legs": ["R0V", "R0L", "R1V", "R1L", "R2V", "R2L"],
+               "final_offline_free": ["R0", "R1", "R2"], "all": list(ARMS)[:15], "core": ["A", "B", "C", "D", "E", "F"],
                "2b_corpus": ["D", "RT1", "RT3", "RT5"]}
 
 
@@ -171,8 +186,10 @@ def append_ledger(ledger_path: Path, entry: dict) -> None:
 
 # ---- evaluation ----------------------------------------------------------------------------------
 
-def _retrieve(retriever, arm: Arm, query: str, doc_ids, top_k: int, candidate_k: int, router=None):
+def _retrieve(retriever, arm: Arm, query: str, doc_ids, top_k: int, candidate_k: int, router=None, extra_queries=()):
     kw = dict(mode=arm.mode, top_k=top_k, candidate_k=candidate_k)
+    if extra_queries:
+        kw["extra_queries"] = list(extra_queries)
     if arm.mode == "hybrid":
         kw["fusion"] = arm.fusion
         if arm.fusion == "rrf":
@@ -209,7 +226,8 @@ def retriever_for(arm: Arm, base, reranker=None):
 
 def evaluate_arm(arm: Arm, retriever, chunk_index: dict, questions: list[dict], *, eval_mode: str, warmup: int,
                  seed: int, top_k: int = TOP_K, candidate_k: int = CANDIDATE_K, paragraphs: dict | None = None,
-                 titles: dict | None = None, router=None, deep_ks: tuple = (), official: tuple[dict, dict] | None = None) -> list[dict]:
+                 titles: dict | None = None, router=None, deep_ks: tuple = (), official: tuple[dict, dict] | None = None,
+                 transformer=None, paper_info: dict | None = None) -> list[dict]:
     """One row per question for ``arm``. Retrieval is timed by the Retriever itself (perf_counter inside
     ``retrieve``); everything else (relevance, metrics) happens after the call, outside the timed section.
 
@@ -222,17 +240,39 @@ def evaluate_arm(arm: Arm, retriever, chunk_index: dict, questions: list[dict], 
     """
     if arm.route_m and eval_mode == "paper":
         raise ValueError(f"arm {arm.name} routes between papers; it is not defined in paper mode (the paper is given)")
+    if arm.transform and (transformer is None or paper_info is None):
+        raise ValueError(f"arm {arm.name} transforms the query but no transformer (or paper titles and abstracts) was provided")
+
+    def extras_for(q: dict):
+        """(extra queries, the transformation record or None). Offline: read from the cache, never computed here."""
+        if not arm.transform:
+            return (), None
+        info = paper_info[q["paper_id"]]
+        t = transformer.transform(arm.transform, q["question"], info["title"], info["abstract"])
+        return [(t.text, t.role)], t
+
     order = list(questions)
     random.Random(seed).shuffle(order)  # fixed order effect, recorded by the seed
     n_warm = min(warmup, len(order))
     for q in order[:n_warm]:  # warm-up: caches, lazy model load; results discarded
         _retrieve(retriever, arm, query_for(q, eval_mode, titles), [q["paper_id"]] if eval_mode == "paper" else None,
-                  top_k, candidate_k, router)
+                  top_k, candidate_k, router, extras_for(q)[0])
 
     rows = []
     for q in order:
         doc_ids = [q["paper_id"]] if eval_mode == "paper" else None
-        result = _retrieve(retriever, arm, query_for(q, eval_mode, titles), doc_ids, top_k, candidate_k, router)
+        extra, transformed = extras_for(q)
+        result = _retrieve(retriever, arm, query_for(q, eval_mode, titles), doc_ids, top_k, candidate_k, router, extra)
+        embedder = getattr(retriever, "embedder", None)
+        cached_ms = getattr(embedder, "latency_ms", None)  # rag/query_vectors.py: the time of the ONE embedding made when the vector was cached
+        latency_extra = {}
+        if callable(cached_ms) and arm.mode != "lexical":
+            latency_extra["query_embedding_cached_ms"] = cached_ms(query_for(q, eval_mode, titles), "query")
+            if transformed is not None:
+                latency_extra["transform_cached_ms"] = None if transformed.failed else transformed.ms
+                latency_extra["extra_embedding_cached_ms"] = cached_ms(transformed.text, transformed.role)
+        if transformed is not None:
+            latency_extra["transform_failed"] = bool(transformed.failed)
         spans = [GoldSpan(**s) for s in q["gold_spans"]]
         n_rel = count_relevant_chunks(chunk_index.get(q["paper_id"], ()), spans)
         refs = q.get("references")
@@ -268,6 +308,9 @@ def evaluate_arm(arm: Arm, retriever, chunk_index: dict, questions: list[dict], 
             "metrics": {k: (None if v is None else (bool(v) if isinstance(v, bool) else float(v) if not isinstance(v, int) else v))
                         for k, v in m.items()} | old_metrics,
             "retrieval_latency_ms": {k: float(v) for k, v in result.latency_ms.items()},
+            **({"latency_extra_ms": latency_extra} if latency_extra else {}),
+            **({"transformed_query": {"text": transformed.text, "role": transformed.role, "failed": bool(transformed.failed),
+                                      "reason": transformed.reason}} if transformed is not None else {}),
         })
     rows.sort(key=lambda r: r["question_id"])
     return rows
@@ -294,6 +337,14 @@ def summarize(rows: list[dict], arms: list[Arm], *, warmup: int, eval_mode: str 
             entry["retrieval_latency_ms"][stage] = (
                 {"p50": float(np.percentile(v, 50)), "p95": float(np.percentile(v, 95)), "max": float(v.max()), "n_measured": int(len(v))}
                 if len(v) else None)
+        extra_keys = sorted({k for x in r for k, v in x.get("latency_extra_ms", {}).items() if isinstance(v, (int, float)) and not isinstance(v, bool)})
+        if extra_keys:
+            entry["latency_extra_ms"] = {}
+            for key in extra_keys:
+                v = np.array([x["latency_extra_ms"][key] for x in r if isinstance(x.get("latency_extra_ms", {}).get(key), (int, float))], dtype=float)
+                entry["latency_extra_ms"][key] = {"p50": float(np.percentile(v, 50)), "p95": float(np.percentile(v, 95)), "n": int(len(v))}
+        if any("transformed_query" in x for x in r):
+            entry["transform_failures"] = sum(x["transformed_query"]["failed"] for x in r if "transformed_query" in x)
         out["arms"][arm.name] = entry
     return out
 
@@ -393,6 +444,40 @@ def library_versions() -> dict:
 
 # ---- main ----------------------------------------------------------------------------------------
 
+def _dev281_component(target: str, minilm, cfg) -> dict:
+    """A Retriever over one of the three dev281 collections. Query vectors come from the offline cache (``scripts/precompute_queries.py``): this run
+    makes no model call. Qdrant requests go through ``RetrievalExecutors`` with ``DB_WORKERS`` workers, so the free cluster sees a few requests at a time."""
+    from db.qdrant import QdrantLexicalIndex, QdrantStore, build_qdrant_client
+    from rag.concurrency import RetrievalExecutors
+    from rag.query_vectors import DEFAULT_CACHE, CachedEmbedder, QueryVectorCache
+    from rag.retriever import Retriever
+    from rag.snowflake_embedder import SnowflakeEmbedder
+    from rag_core.env import load_env
+
+    load_env()
+    q = cfg.store.qdrant
+    cache = QueryVectorCache(DEFAULT_CACHE)
+    if target == "dev281_minilm_raw":
+        embedder = CachedEmbedder(minilm, cache, offline=True)
+    else:
+        prefix = q.query_prefix
+        embedder = CachedEmbedder(SnowflakeEmbedder(None, query_prefix=prefix), cache, offline=True, prefix=prefix)
+    name = getattr(q.collections, target)
+    store = QdrantStore(build_qdrant_client(timeout=q.timeout_s), name, ef_search=q.hnsw_ef_search)
+    lex = QdrantLexicalIndex(store)
+    index: dict[str, list] = {}
+    for c in store.get_all():
+        index.setdefault(c.doc_id, []).append(c)
+    retriever = Retriever(store, embedder, lex, cfg=cfg, executors=RetrievalExecutors(embed_workers=1, db_workers=DB_WORKERS))
+    return {"retriever": retriever, "chunk_index": index,
+            "info": {"vector_collection": name, "vector_count": store.count(), "lexical_path": str(lex.path), "lexical_count": lex.count(),
+                     "ingest_signature": store.get_signature(), "vector_embedder": embedder.name, "vector_embedder_revision": embedder.revision,
+                     "embed_model_stamp": store.get_embed_model(), "query_prefix": getattr(embedder, "prefix", ""), "db_workers": DB_WORKERS}}
+
+
+DB_WORKERS = 3  # concurrent Qdrant requests (the free cluster has 0.5 vCPU): the two legs of one query, plus one more for the extra legs of R3/R4
+
+
 def build_real_components(keys: set[str], backend: str | None = None):
     """Real stores + real embedders. Imported lazily so tests stay light.
 
@@ -411,6 +496,9 @@ def build_real_components(keys: set[str], backend: str | None = None):
     comps = {}
     for key in sorted(keys):
         strategy, _, suffix = key.partition("@")
+        if suffix.startswith("dev281_"):  # eval/PREREGISTRATION_final.md: Qdrant Cloud, cached query vectors, the retrieval worker pools
+            comps[key] = _dev281_component(suffix, embedder, cfg)
+            continue
         if suffix:
             raise SystemExit(f"REFUSED: unknown vector backend {suffix!r}")
         elif backend == "qdrant":
@@ -459,6 +547,7 @@ def main(argv=None, *, components=None, embedder=None, reranker=None) -> int:
     ap.add_argument("--split-file", default=str(DATASET_DIR / "split.json"))
     ap.add_argument("--freeze-file", default=str(FREEZE_FILE))
     ap.add_argument("--ledger-file", default=str(LEDGER_FILE))
+    ap.add_argument("--transform-cache", default=None, help="saved query transformations for arms R3 and R4 (default: rag.query_transform cache)")
     args = ap.parse_args(argv)
 
     arms = select_arms(args.arm)
@@ -511,6 +600,17 @@ def main(argv=None, *, components=None, embedder=None, reranker=None) -> int:
                                        "from the references (the official --text_evidence_only)"}
 
     prereg = preregistration_info(Path(args.prereg), Path(args.prereg_hash_file))
+    transformer, paper_info = None, None
+    if any(a.transform for a in arms):
+        from rag.query_transform import DEFAULT_CACHE as TRANSFORM_CACHE
+        from rag.query_transform import QueryTransformer, TransformCache
+
+        if corpus is None:
+            if not corpus_path.exists():
+                raise SystemExit(f"REFUSED: the corpus {corpus_path} is missing (titles and abstracts feed the rewrite).")
+            corpus = json.loads(corpus_path.read_text(encoding="utf-8"))
+        paper_info = {pid: {"title": corpus[pid].get("title", ""), "abstract": corpus[pid].get("abstract", "")} for pid in {q["paper_id"] for q in questions}}
+        transformer = QueryTransformer(None, TransformCache(args.transform_cache or TRANSFORM_CACHE), offline=True)
 
     from utils.fingerprint import code_fingerprint
 
@@ -549,7 +649,8 @@ def main(argv=None, *, components=None, embedder=None, reranker=None) -> int:
               f"on {len(questions)} {args.split} questions, mode={args.mode}")
         rows += evaluate_arm(arm, retriever_for(arm, comp["retriever"], reranker), comp["chunk_index"], questions,
                              eval_mode=args.mode, warmup=args.warmup, seed=args.seed, top_k=args.top_k, candidate_k=args.candidate_k,
-                             paragraphs=paragraphs, titles=titles, router=routers.get(arm.backend), deep_ks=deep_ks, official=official)
+                             paragraphs=paragraphs, titles=titles, router=routers.get(arm.backend), deep_ks=deep_ks, official=official,
+                             transformer=transformer, paper_info=paper_info)
 
     config = {
         "created_utc": started.isoformat(),
