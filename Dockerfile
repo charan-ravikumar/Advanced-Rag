@@ -46,10 +46,12 @@ ENV PYTHONUNBUFFERED=1 \
 
 # /data   = the index volume (Chroma store, SQLite FTS5 index, ingest manifests, feedback file)
 # /models = the HuggingFace cache, bind-mounted from the host
-# The two symlinks put what the code writes under the volume: runs/ingest (manifests) and ~/.local/share/advrag (feedback.sqlite3).
+# The symlinks put what the code writes under the volume: runs/ingest and runs/ingest_qdrant (manifests) and ~/.local/share/advrag
+# (feedback.sqlite3, and the Cortex vector cache of an ingest, so a rerun never pays twice).
 RUN useradd --create-home --uid 10001 app \
- && mkdir -p /data/runs/ingest /data/advrag /models /app/runs /home/app/.local/share \
+ && mkdir -p /data/runs/ingest /data/runs/ingest_qdrant /data/advrag /models /app/runs /home/app/.local/share \
  && ln -s /data/runs/ingest /app/runs/ingest \
+ && ln -s /data/runs/ingest_qdrant /app/runs/ingest_qdrant \
  && ln -s /data/advrag /home/app/.local/share/advrag \
  && chown -R app:app /data /models /app /home/app/.local
 
