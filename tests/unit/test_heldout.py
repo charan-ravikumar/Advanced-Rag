@@ -260,5 +260,10 @@ def test_importing_the_module_does_no_io_and_imports_nothing_heavy():
     assert not top & {"chromadb", "torch", "sentence_transformers", "datasets", "huggingface_hub", "requests", "httpx"}
 
 
-def test_the_repository_has_no_heldout_freeze_or_ledger_until_the_owner_asks():
-    assert not ho.FREEZE_FILE.exists() and not ho.LEDGER_FILE.exists()
+def test_a_ledger_never_exists_without_a_freeze_and_a_freeze_is_the_pinned_shape():
+    # the freeze was written on the owner's request (2026-12-10); an opening is recorded only after it
+    if ho.LEDGER_FILE.exists():
+        assert ho.FREEZE_FILE.exists()
+    if ho.FREEZE_FILE.exists():
+        frozen = json.loads(ho.FREEZE_FILE.read_text(encoding='utf-8'))
+        assert {'dataset', 'data_sha256', 'code_fingerprint', 'preregistration_sha256', 'frozen_by'} <= set(frozen)
