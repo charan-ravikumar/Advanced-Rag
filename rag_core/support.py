@@ -168,8 +168,8 @@ class SupportChecker:
             per_claim[i].append(verdict)
         out = []
         for i in range(len(claims)):
-            verdict, reason = combine([q.verdict for q in per_claim[i]])
-            out.append(ClaimSupport(verdict, per_claim[i], reason))
+            overall, reason = combine([q.verdict for q in per_claim[i]])
+            out.append(ClaimSupport(overall, per_claim[i], reason))
         return out
 
     def mark(self, claims: Sequence[Claim]) -> list[ClaimSupport]:
