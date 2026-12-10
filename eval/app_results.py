@@ -29,6 +29,9 @@ TEST_RUN = "runs/eval/20261122T144233Z_3afc204d_test_paper"
 DEV_PAPER_RUN = "runs/eval/20261121T125301Z_0d717273_dev_paper"
 DEV_CORPUS_RUN = "runs/eval/20261121T131902Z_0d717273_dev_corpus"
 CORPUS = "eval/datasets/qasper_dev/corpus.json"
+# The single final evaluation on Qasper's OFFICIAL test set (scripts/final_report.py). A later report is shown only after this line is edited.
+OFFICIAL_TEST_REPORT = "runs/final/20261210T141905Z_report"
+OFFICIAL_RETRIEVAL_METRICS = ["nDCG@10", "OfficialEvidenceF1@10"]
 EXAMPLES = 4
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 
@@ -294,20 +297,97 @@ def crosscheck_claims(test: dict, rows: list[dict]) -> list[str]:
     return problems
 
 
+# ---- the official Qasper test set (opened once, eval/heldout.py) ------------------------------------------------------------------
+
+def _ci(cell: dict | None, scale: float = 1.0) -> dict | None:
+    """A report interval ``{"value", "ci_low", "ci_high", "n"}`` as the app's ``{"mean", "ci_low", "ci_high", "n"}`` (Answer-F1 and Evidence-F1 in points)."""
+    if not cell or cell.get("value") is None:
+        return None
+    return {"mean": cell["value"] * scale, "ci_low": cell["ci_low"] * scale, "ci_high": cell["ci_high"] * scale, "n": cell.get("n")}
+
+
+def official_test_section(root: Path) -> dict:
+    """The single final evaluation, read from the saved report (``scripts/final_report.py``) and its two run folders (numbers only; the test text is not in the repository)."""
+    report_dir = Path(root) / OFFICIAL_TEST_REPORT
+    if not (report_dir / "report.json").exists():
+        raise BuildError(f"official test report not found: {OFFICIAL_TEST_REPORT}")
+    report = json.loads((report_dir / "report.json").read_text(encoding="utf-8"))
+    for kind in ("retrieval", "generation"):
+        load_run(root, f"runs/final/{report['runs'][kind]}")  # exists and its checksums hold
+    gen_cfg = json.loads((Path(root) / "runs" / "final" / report["runs"]["generation"] / "config.json").read_text(encoding="utf-8"))
+    if gen_cfg["code_fingerprint"] != report["code_fingerprints"]["generation"]:
+        raise BuildError(f"{OFFICIAL_TEST_REPORT}: generation fingerprint differs from its run folder")
+    q = report["questions"]
+    retrieval = [{"arm": arm, "description": desc, "n": report["retrieval"]["arms"][arm]["nDCG@10"]["n_questions"],
+                  "metrics": {m: _ci(report["retrieval"]["arms"][arm][m]["per_question"]) for m in OFFICIAL_RETRIEVAL_METRICS},
+                  "metrics_paper_clustered": {m: _ci(report["retrieval"]["arms"][arm][m]["paper_clustered"]) for m in OFFICIAL_RETRIEVAL_METRICS}}
+                 for arm, desc in (("R0", "MiniLM vectors, raw chunks, hybrid RRF (the earlier frozen configuration, re-measured)"),
+                                   ("R4", "FROZEN: Arctic vectors via Cortex, title and section headers, HyDE, hybrid RRF (the served configuration)"))]
+    diff = report["retrieval"]["paired_R4_minus_R0"]
+    generation = []
+    for arm, desc in (("B1", "Frozen RAG: the R4 retrieval, 5 passages sent"), ("B5", "Whole paper as the context (no retrieval)")):
+        a = report["generation"]["arms"][arm]
+        ppi = (report["ppi_judge_metrics"]["arms"].get(arm) or {}).get("correctness")
+        cost = report["cost_per_correct_answer"]
+        generation.append({"arm": arm, "description": desc, "n_questions": a["questions"]["all"],
+                           "official_answer_f1": _ci(a["official_answer_f1_all_questions"]["per_question"], 100),
+                           "official_evidence_f1": _ci((a.get("official_evidence_f1_long_all_questions") or {}).get("per_question"), 100),
+                           "judged_correct_raw": _ci(a["judged_correct_over_answerable_raw_judge"]["per_question"]),
+                           "judged_correct_ppi": None if not ppi else {"mean": ppi["estimate"], "ci_low": ppi["ci_low"], "ci_high": ppi["ci_high"], "judge_mean": ppi["judge_mean"],
+                                                                        "kappa_binary": ppi["kappa_binary"], "pooled_kappa_binary": ppi["pooled_kappa_binary"], "quotable": ppi["quotable"]},
+                           "abstention": a["abstention"],
+                           "usd_per_correct_short": _ci(cost[f"{arm}_short_answers"]["usd_per_judged_correct_answer"]),
+                           "usd_per_correct_all_modes": _ci(cost[f"{arm}_all_modes"]["usd_per_judged_correct_answer"])})
+    support_quotable = any(((report["ppi_judge_metrics"]["arms"].get(arm) or {}).get("support") or {}).get("quotable") for arm in ("B1", "B5"))
+    gdiff = report["generation"]["paired_B1_minus_B5_official_answer_f1"]
+    return {"scope": {"label": "TEST", "split": "official test", "setting": "paper given", "n_questions": q["n"], "n_papers": q["papers"], "run_folder": OFFICIAL_TEST_REPORT,
+                      "code_fingerprint": report["code_fingerprints"]["generation"], "created_utc": report["created_utc"],
+                      "note": ("Qasper's OFFICIAL test set, opened once after the configuration was frozen (eval/heldout_ledger.jsonl). "
+                               f"{q['answerable']} answerable, {q['unanswerable']} unanswerable and {q['disputed']} disputed questions; retrieval is scored on the answerable ones.")},
+            "retrieval": retrieval,
+            "retrieval_difference": {m: {**_ci(diff[m]["difference"]["per_question"]), "wins": diff[m]["wins"], "losses": diff[m]["losses"], "ties": diff[m]["ties"]}
+                                     for m in OFFICIAL_RETRIEVAL_METRICS},
+            "generation": generation,
+            "generation_difference": {**_ci(gdiff["difference"]["per_question"], 100), "wins": gdiff["wins"], "losses": gdiff["losses"], "ties": gdiff["ties"]},
+            "claim_support_quotable": support_quotable, "run_cost_usd": report["run_cost_usd"]["total"],
+            "generator": gen_cfg["generator"]["model"], "judge": gen_cfg["judge"].get("model"),
+            "published_baseline": {"source": report["published_baseline_led"]["source"],
+                                   "answer_f1": report["published_baseline_led"]["answer_f1_test"]["LED-base, full text with evidence scaffold"],
+                                   "evidence_f1": report["published_baseline_led"]["evidence_f1_test"]["LED-base"],
+                                   "evidence_f1_led_large": report["published_baseline_led"]["evidence_f1_test"]["LED-large"]},
+            "interval": "95% bootstrap over questions (5,000 resamples, seed 0); the paper-clustered intervals are in the report"}
+
+
+def crosscheck_official(section: dict, rows: list[dict]) -> list[str]:
+    """The official-test numbers shown must equal the OFFICIAL TEST rows of the claims log that state them."""
+    problems = []
+    expected = {f"OFFICIAL TEST retrieval {tag}: {label}": f"{r['metrics'][m]['mean']:.3f}"
+                for r, tag in zip(section["retrieval"], ("R0 (MiniLM, raw chunks)", "frozen R4 (Arctic headers, HyDE)"))
+                for m, label in (("nDCG@10", "nDCG@10"), ("OfficialEvidenceF1@10", "official Evidence-F1@10"))}
+    for g, tag in zip(section["generation"], ("frozen RAG", "B5 whole paper")):
+        expected[f"OFFICIAL TEST {tag}: official Answer-F1 (short answers, all questions)"] = f"{g['official_answer_f1']['mean']:.2f}"
+    for row in rows:
+        want = expected.get(row["metric"])
+        if want is not None and row["run_folders"][:1] == [OFFICIAL_TEST_REPORT] and row["value"].split()[0] != want:
+            problems.append(f"{row['metric']}: claims log says {row['value'].split()[0]}, the report gives {want}")
+    return problems
+
+
 # ---- build and validate ---------------------------------------------------------------------------------------------------------------
 
 def build(root: Path) -> tuple[dict, dict]:
     root = Path(root)
     claims = parse_claims_log((root / "docs" / "CLAIMS_LOG.md").read_text(encoding="utf-8"))
     test = retrieval_test_section(root)
+    official = official_test_section(root)
     gen = generation_section(root)
     results = {"schema": SCHEMA, "built_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                "sources": {"claims_log_sha256": sha256_file(root / "docs" / "CLAIMS_LOG.md"), "claims_log_rows": len(claims)},
-               "retrieval_test": test, "retrieval_dev": retrieval_dev_section(root), "setting_comparison": setting_comparison_section(root),
+               "official_test": official, "retrieval_test": test, "retrieval_dev": retrieval_dev_section(root), "setting_comparison": setting_comparison_section(root),
                "generation": gen, "ragas": ragas_section(root, gen["scope"]["run_folder"]),
                "chunker_findings": chunker_findings(claims), "claims_log": claims}
     papers = examples_and_papers(root, gen["scope"]["run_folder"])
-    problems = validate(results, root) + crosscheck_claims(test, claims)
+    problems = validate(results, root) + crosscheck_claims(test, claims) + crosscheck_official(official, claims)
     if problems:
         raise BuildError("; ".join(problems))
     return results, papers

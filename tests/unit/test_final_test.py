@@ -141,3 +141,16 @@ def test_the_claims_rows_are_labelled_official_test_and_carry_the_run_folder_and
     rows = fr.claims_rows("20261210T000000Z_report", report)
     assert rows and all(r.startswith("| ") and "OFFICIAL TEST" in r.split("|")[1] + r.split("|")[5] and "`runs/final/20261210T000000Z_report`" in r and "f" * 64 in r for r in rows)
     assert any("NOT QUOTABLE" in r for r in rows) and any("LED" in r and "33.63" in r for r in rows)
+
+
+def test_the_app_artifact_refuses_official_numbers_that_differ_from_the_claims_log():
+    from pathlib import Path
+
+    from eval import app_results as ar
+
+    root = Path(__file__).resolve().parents[2]
+    section = ar.official_test_section(root)
+    claims = ar.parse_claims_log((root / "docs" / "CLAIMS_LOG.md").read_text(encoding="utf-8"))
+    assert ar.crosscheck_official(section, claims) == []
+    section["generation"][0]["official_answer_f1"]["mean"] += 1.0
+    assert any("official Answer-F1" in p for p in ar.crosscheck_official(section, claims))
