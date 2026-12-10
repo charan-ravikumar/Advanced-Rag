@@ -13,7 +13,7 @@ GitHub Actions secrets. Never print or commit them.
 | `rag_traindev_recursive_qwen3` | Qasper train + dev (1,169) | Qwen3 on Cloudflare, 1024 | `--target full_qwen3` |
 
 The app serves `store.qdrant.serving` (`dev281_arctic_headers`, the frozen collection; vectors from Snowflake Cortex). `ADVRAG_SERVING` names another collection ([deploy_streamlit.md](deploy_streamlit.md)).
-Collections `rag_dev200_recursive_minilm` and `dev281_arctic_raw` are retired (deleted on 2026-12-10 by the owner's instruction); the Qwen3 and `full_*` rows below no longer exist in the cluster. Every point carries `embed_model`, and the app refuses a collection whose model is not its own. `--stamp-only` records
+Collections `rag_dev200_recursive_minilm`, `dev281_arctic_raw`, `dev281_minilm_raw` and `test416_minilm_raw` are retired (deleted on 2026-12-10 by the owner's instruction). `test416_frozen` holds the 416 papers of Qasper's OFFICIAL TEST set (frozen configuration, built by `scripts/build_test416.py` for the single final run; kept by the owner's instruction); the Qwen3 and `full_*` rows below no longer exist in the cluster. Every point carries `embed_model`, and the app refuses a collection whose model is not its own. `--stamp-only` records
 the model and the size on a collection built without them.
 
 Names and settings: `store.qdrant` in `config.yaml`. The official Qasper test papers are never uploaded (CLAUDE.md rule 28).
