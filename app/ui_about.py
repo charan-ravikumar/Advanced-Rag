@@ -29,7 +29,7 @@ LIMITATIONS = (
     "The published retrieval numbers were measured on a local Chroma and SQLite FTS5 index, not on the Qdrant index that is served, and with 10 passages where this app uses 5; the served system was not evaluated on the test split.",
     "The \"test split\" is a held-out slice of the Qasper dev set made by this project, not Qasper's official test set.",
     "Search needs the Qdrant Cloud cluster and Snowflake Cortex: when either cannot be reached, nothing can be retrieved or answered.",
-    "The Evaluation tab's retrieval and generation numbers were measured with other configurations (MiniLM embeddings, no query transform). The served system is the configuration frozen by the pre-registered rule of 2026-12-09 (Arctic embeddings via Snowflake Cortex, section headers in the index, a HyDE query transform); it was measured on the development split only, and its numbers are in the claims log, not in this tab.",
+    "The served system is the configuration frozen by the pre-registered rule of 2026-12-09 (Arctic embeddings via Snowflake Cortex, section headers in the index, a HyDE query transform). It was measured once on Qasper's official test set (the first section of the Evaluation tab); the tab's other sections were measured with older configurations (MiniLM embeddings, no query transform).",
     "English NLP papers from one dataset (Qasper). The system has not been tried on other domains or languages.",
     "Answers are not streamed: the whole answer arrives at once, and a daily budget applies (see the sidebar).",
     "Searching all papers is much weaker than searching one paper (see the Evaluation tab).",
