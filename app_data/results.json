@@ -1,9 +1,9 @@
 {
  "schema": 1,
- "built_utc": "2026-12-10T02:40:24+00:00",
+ "built_utc": "2026-12-10T04:18:22+00:00",
  "sources": {
-  "claims_log_sha256": "9fee6850e45f0c4b6c7b640055ded495cb4edf5075288195d7463858c31d62da",
-  "claims_log_rows": 175
+  "claims_log_sha256": "d95e9941960f37504ce4928739334e9ba3604aa4b9a6006e53046f2ca697ab5d",
+  "claims_log_rows": 181
  },
  "retrieval_test": {
   "scope": {
@@ -2885,6 +2885,60 @@
    ],
    "code_fingerprint": "875d5d16c46924f3a386b64cee95474eda00d6c926f909f9ee7b63fe2fa00c28",
    "scope_note": "DEV"
+  },
+  {
+   "metric": "DEV judge vs human: correctness labels (128 items)",
+   "value": "agreement 72.7%, Cohen's kappa 0.58; judge stricter than human (22 partially_correct where human said correct, 10 incorrect where human said partially_correct)",
+   "run_folders": [
+    "runs/gen/20261209T211053Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV (not a published result): 200 human labels (owner; `eval/labels/20261209T211053Z_e6dac544_dev_baseline/qasper_sheet_labeled.csv`) over B0/B1/B4/B5 items from the 250-question sample run `runs/gen/20261209T211053Z_e6dac544_dev_baseline`; judge gemini-4-argon; stratified by arm and verdict, not a random sample"
+  },
+  {
+   "metric": "DEV judge vs human: claim-support labels (72 items, 36 judge-yes, 36 judge-no)",
+   "value": "agreement 52.8%, Cohen's kappa 0.06; human said yes on 34 of the 36 claims the judge called unsupported, so judged claim-support understates support",
+   "run_folders": [
+    "runs/gen/20261209T211053Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV (not a published result): 200 human labels (owner; `eval/labels/20261209T211053Z_e6dac544_dev_baseline/qasper_sheet_labeled.csv`) over B0/B1/B4/B5 items from the 250-question sample run `runs/gen/20261209T211053Z_e6dac544_dev_baseline`; judge gemini-4-argon; stratified by arm and verdict, not a random sample"
+  },
+  {
+   "metric": "DEV SAMPLE250 B0: judge-correct share among answered answerable questions, PPI-corrected",
+   "value": "0.609 (95% CI 0.360 to 0.857); raw judge mean 0.522; kappa 0.65",
+   "run_folders": [
+    "runs/gen/20261209T211053Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV SAMPLE (not a published result): 250-question sample run; PPI (eval/ppi.py) with 200 owner labels (`eval/labels/20261209T211053Z_e6dac544_dev_baseline/ppi.json`), stratified rectifier; share of judged answers on answerable, non-abstained questions; quotable (kappa >= 0.6, pooled and per arm)"
+  },
+  {
+   "metric": "DEV SAMPLE250 B1: judge-correct share among answered answerable questions, PPI-corrected",
+   "value": "0.787 (95% CI 0.697 to 0.877); raw judge mean 0.696; kappa 0.69",
+   "run_folders": [
+    "runs/gen/20261209T211053Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV SAMPLE (not a published result): 250-question sample run; PPI (eval/ppi.py) with 200 owner labels (`eval/labels/20261209T211053Z_e6dac544_dev_baseline/ppi.json`), stratified rectifier; share of judged answers on answerable, non-abstained questions; quotable (kappa >= 0.6, pooled and per arm)"
+  },
+  {
+   "metric": "DEV SAMPLE250 B4: judge-correct share among answered answerable questions, PPI-corrected",
+   "value": "0.889 (95% CI 0.822 to 0.956); raw judge mean 0.833; kappa 0.68",
+   "run_folders": [
+    "runs/gen/20261209T211053Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV SAMPLE (not a published result): 250-question sample run; PPI (eval/ppi.py) with 200 owner labels (`eval/labels/20261209T211053Z_e6dac544_dev_baseline/ppi.json`), stratified rectifier; share of judged answers on answerable, non-abstained questions; quotable (kappa >= 0.6, pooled and per arm)"
+  },
+  {
+   "metric": "DEV SAMPLE250 B5 correctness and all claim-support shares: NOT QUOTABLE",
+   "value": "pooled kappa: correctness 0.63 (3-class 0.58), support 0.06; B5 correctness arm kappa 0.53; raw judge means only",
+   "run_folders": [
+    "runs/gen/20261209T211053Z_e6dac544_dev_baseline"
+   ],
+   "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
+   "scope_note": "DEV SAMPLE (not a published result): 250-question sample run; PPI (eval/ppi.py) with 200 owner labels (`eval/labels/20261209T211053Z_e6dac544_dev_baseline/ppi.json`), stratified rectifier; share of judged answers on answerable, non-abstained questions; quotable (kappa >= 0.6, pooled and per arm)"
   }
  ]
 }
