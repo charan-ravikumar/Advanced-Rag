@@ -4,20 +4,48 @@
 
 Question answering over scientific papers ([Qasper](https://allenai.org/data/qasper)), served as a FastAPI service with cited answers and a Streamlit client.
 
-- **Retrieval**: vector search plus BM25 keyword search, weighted RRF fusion in this project's code, optional cross-encoder rerank. It is evaluated with a protocol written **before** the test run. The app serves both searches from **Qdrant Cloud**; the results below were measured on the earlier local store (Chroma plus SQLite FTS5), which is still available (`ADVRAG_STORE=chroma`). On the development split Qdrant was slightly **worse** than it on nDCG@10; it was adopted anyway so that no index has to be stored locally.
+- **Retrieval**: vector search (Snowflake Arctic embeddings through Cortex, with the paper and section title in each chunk, and a HyDE rewrite of the question) plus BM25 keyword search, both on **Qdrant Cloud**, fused with weighted RRF in this project's code. The configuration was frozen with a protocol written **before** the test run and then measured once on Qasper's official test set; the app serves that same configuration.
 - **Answers**: a gateway to Claude (`claude-sonnet-5-5`) on Snowflake Cortex with timeouts, bounded retries, a circuit breaker and typed errors. Long answers are schema-constrained structured output: claims, each citing the passages it relies on with a word-for-word quote. The code checks every citation against the passages that were sent and looks every quote up in its passage. The model may abstain.
 - **Service**: async endpoints, Pydantic schemas, answers as server-sent events, per-key rate limits, strict input validation, auto-generated OpenAPI docs.
 
-The interesting result is not a big number. On a held-out slice of the Qasper dev set, hybrid retrieval and semantic chunking did **not** give a reliable gain, and the cross-encoder reranker did, at a latency cost. Every figure below can be traced to a saved run in [docs/CLAIMS_LOG.md](docs/CLAIMS_LOG.md).
+On Qasper's official test set (416 papers, 1,450 questions, opened once), the frozen system scores **54.97 Answer-F1** and **51.39 Evidence-F1**, against 33.63 and 29.85 for the published LED-base baseline. Giving the model the whole paper instead of five retrieved passages is **3.8 points better** on Answer-F1 but costs about three times as much per correct answer. Every figure below can be traced to a saved run in [docs/CLAIMS_LOG.md](docs/CLAIMS_LOG.md).
 
 - **Evidence rule:** a performance number appears in this README only if it has a row in the claims log (metric, value, run folder, code fingerprint).
 - **Scope:** a local demo. One process, one shared bearer token at most, no per-user accounts, and load tests of retrieval only, on one machine (see [Limitations](#limitations)).
 
 ---
 
-## Results (retrieval, held-out slice of Qasper dev, run once)
+## Results on Qasper's official test set (run once, 2026-12-10)
 
-**This is not Qasper's official test set**, and the numbers are not comparable with published Qasper results. This project drew 200 papers from the official Qasper **dev** file and split them by paper into a development part and a held-out part. "Test split" in this repository means that held-out part. Questions whose evidence is only in tables or figures are excluded.
+The configuration was frozen first ([eval/PREREGISTRATION_final.md](eval/PREREGISTRATION_final.md), `eval/heldout_freeze.json`). The official test file was then opened once, through [eval/heldout.py](eval/heldout.py), and the opening is recorded in `eval/heldout_ledger.jsonl`. Deviations from the plan are listed in [eval/PREREGISTRATION_final_test_deviations.md](eval/PREREGISTRATION_final_test_deviations.md). Setting: 416 papers, 1,450 questions (1,207 answerable, 79 unanswerable, 164 where the annotators disagree), and the question's paper is given. Brackets are 95% bootstrap intervals over questions; the paper-clustered intervals are in the claims log. Report: `runs/final/20261210T141905Z_report`. The run folders hold numbers only; the test text is not in the repository.
+
+**Retrieval** (1,208 answerable questions with annotated evidence, 10 passages retrieved):
+
+| Arm | Embeddings | Chunk text | Query | nDCG@10 | Evidence-F1@10 (official) |
+|---|---|---|---|---|---|
+| R0 (earlier frozen setup) | MiniLM | raw | as asked | 0.476 [0.459, 0.494] | 0.151 [0.145, 0.157] |
+| **R4 (frozen, served)** | Arctic via Cortex | title and section header | HyDE | **0.598 [0.581, 0.615]** | **0.175 [0.169, 0.181]** |
+
+Both arms use hybrid search (vector plus BM25, weighted RRF) on Qdrant and no reranker.
+
+**Answers** (all 1,450 questions; Claude `claude-sonnet-5-5` on Snowflake Cortex; official Qasper metrics on a 0-100 scale):
+
+| System | Answer-F1 | Evidence-F1 | Judged correct, PPI-corrected | USD per correct answer (short / all modes) |
+|---|---|---|---|---|
+| **Frozen RAG** (R4, 5 passages sent) | **54.97 [52.94, 56.99]** | **51.39 [49.53, 53.19]** | 0.813 [0.755, 0.871] | 0.0122 / 0.0430 |
+| Whole paper as context (no retrieval) | 58.76 [56.89, 60.62] | | not quotable (see below) | 0.0423 / 0.1373 |
+| LED-base, published ([Dasigi et al. 2021](https://arxiv.org/abs/2105.03011)) | 33.63 | 29.85 | | |
+
+- **Frozen RAG minus whole paper**, paired, on Answer-F1: **-3.79 [-5.32, -2.27]** points (wins 378, losses 483, ties 589). The whole paper wins more often, at about three times the cost per correct answer.
+- **LED-base** is a fine-tuned model from 2021, not a retrieval system; it is a reference point, not a like-for-like comparison. LED-large reaches 39.37 Evidence-F1.
+- **Judged correct**: an LLM judge (raw 0.737 for frozen RAG), corrected with prediction-powered inference using a rectifier fitted on human labels from the development papers. A figure is quoted only if judge and human labels agree with kappa of at least 0.6 (0.69 for frozen RAG). For the whole-paper arm kappa is 0.53, so its corrected figure is **not quotable**. The check of whether each claim is supported by its quote did not agree with the human labels at all, so no support rate is quoted.
+- **Cost per correct answer** is the measured Cortex cost of the generator and judge calls divided by the answerable questions judged correct (raw judge); "short" counts the short-answer calls, "all modes" adds the long cited answers.
+
+---
+
+## Earlier result: held-out slice of Qasper dev (older configuration, 2026-11-22)
+
+This is the project's first experiment and it describes an **older configuration** (MiniLM, local Chroma store), not the served one. **It is not Qasper's official test set.** This project drew 200 papers from the official Qasper **dev** file and split them by paper into a development part and a held-out part. "Test split" in this repository means that held-out part. Questions whose evidence is only in tables or figures are excluded.
 
 Setup: **292** answerable questions from **124** papers, paper mode (the question's paper is given), retrieval only, `all-MiniLM-L6-v2`, local Chroma store, 10 passages retrieved. Metric: nDCG@10 with span-based relevance. Run folder: `runs/eval/20261122T144233Z_3afc204d_test_paper`. The test split was evaluated once (`eval/test_ledger.jsonl`), after the configuration was frozen (`eval/test_freeze.json`). Dev-split numbers are for development only and are not quoted here.
 
@@ -46,21 +74,11 @@ Retrieval latency, CPU only (no GPU, 4 logical CPUs), excluding any LLM call:
 | G (D + rerank), total | 1,242 ms | 1,942 ms |
 | G, rerank stage only | 1,191 ms | 1,848 ms |
 
-**What I took from it.** The reranker is the only significant gain, but it costs about 1.2 s per query on this CPU, so it is a per-request switch (off by default) rather than part of the frozen configuration. The dev split had not shown a reranker gain and the test split did, so the dev result did not predict the test result.
+**What I took from it.** Hybrid search and semantic chunking gave no reliable gain there; the cross-encoder reranker did, but it costs about 1.2 s per query on this CPU, so it was not adopted. The later frozen configuration (R4 above) got its gain from better embeddings, title and section headers in the chunks, and HyDE instead.
 
-**Generation is measured only on the development split, with an uncalibrated judge.** Baselines (no retrieval, the served retrieval, ten passages, oracle evidence) and RAGAS metrics are in [docs/CLAIMS_LOG.md](docs/CLAIMS_LOG.md), labelled DEV/EXPLORATORY; they are not results to quote.
+### What is measured is what is served
 
-### What was measured is not what is served
-
-The app uses the same fusion settings as arm D, but not the same system. The numbers above do **not** describe it.
-
-| | Measured above | App (default) | Hosted copy |
-|---|---|---|---|
-| Store | Chroma + SQLite FTS5 | Qdrant Cloud | Qdrant Cloud |
-| Embedding model | MiniLM | MiniLM | Qwen3 on Cloudflare |
-| Passages returned | 10 | 5 | 5 |
-
-Neither served configuration has been run on the held-out slice. On the development split, in pre-registered comparisons, Qdrant was **slightly worse** than the Chroma store on nDCG@10, and Qwen3 was not shown to be better than MiniLM.
+The app serves the frozen arm R4: the same embeddings, chunk text, HyDE rewrite, fusion settings and answer model, and five passages sent to the model, as in the official test run. One thing differs, the corpus: the app searches the 281 development papers (`dev281_arctic_headers`), while the test run searched the 416 test papers in a collection built the same way (`test416_frozen`).
 
 ---
 
@@ -72,21 +90,20 @@ flowchart LR
     Q --> G[Guards: validation, rate limit, daily budget]
     G --> C{Answer cache}
     C -- hit --> A
-    C -- miss --> E[Embed query: MiniLM]
+    C -- miss --> H[HyDE rewrite: Claude Haiku on Snowflake]
+    H --> E[Embed: Arctic on Snowflake]
     E --> V[Qdrant vector search]
     G --> L[Qdrant BM25 keyword search]
     V --> F[Weighted RRF fusion]
     L --> F
-    F --> R[Cross-encoder rerank, optional]
-    R --> X[Token-budgeted context]
-    F --> X
+    F --> X[Token-budgeted context]
     X --> LLM[LLM gateway: Claude Sonnet 5.5 on Snowflake]
     LLM --> A[Structured claims with quotes, checked; or abstention]
     A -->|sources, token..., done| UI
 ```
 
 - **Ingestion** ([rag/ingestion.py](rag/ingestion.py), [scripts/ingest.py](scripts/ingest.py)): offset-preserving chunking, deterministic chunk ids, incremental upserts, an ingest signature that refuses a store built with different chunking code, and a post-run check that the vector and lexical indexes hold the same ids.
-- **Retrieval** ([rag/retriever.py](rag/retriever.py), [rag/fusion.py](rag/fusion.py)): one `Retriever` class used by both the service and the evaluation runner. The store, embedding model and passage count behind it can differ (see [What was measured is not what is served](#what-was-measured-is-not-what-is-served)). Reports per-stage latency.
+- **Retrieval** ([rag/retriever.py](rag/retriever.py), [rag/fusion.py](rag/fusion.py)): one `Retriever` class used by both the service and the evaluation runner. The served store, embeddings and query rewrite are the ones measured on the official test set (see [What is measured is what is served](#what-is-measured-is-what-is-served)). Reports per-stage latency.
 - **Generation** ([rag_core/](rag_core)): `LLMGateway` with a per-call timeout, bounded retry with backoff and jitter, a circuit breaker, and typed errors. It accepts an ordered provider list (failover only before the first streamed token), but only the Snowflake SQL provider is configured, so no failover is in use. That route does not stream: the answer arrives as one piece. The long answer is requested with a per-request JSON schema whose source ids are exactly the ids that were sent ([rag_core/claims.py](rag_core/claims.py)); a reply that does not follow it is reported as invalid output and the passages are shown instead. Prompts are versioned with a local fallback. Only complete, cited, non-degraded answers are cached; the cache key includes the retrieval config, index version, embedder revision, prompt hash and model.
 - **Safety and cost**: prompt-injection escaping of questions and passages, a daily answer budget, per-key rate limits, masked tracing by default. API keys are read from the environment only and are never logged. The injection tests ([test_prompt_injection.py](tests/unit/test_prompt_injection.py), [test_rag_core_prompts.py](tests/unit/test_rag_core_prompts.py)) check the trust boundaries around the model; they do not show that a real model resists an injection.
 - **Tracing**: optional OpenTelemetry tracing ([rag_core/otel_tracing.py](rag_core/otel_tracing.py)), exported over OTLP to Langfuse, which shows it as an LLM trace, and optionally to any other OTLP backend (`tracing.exporters`). Generation spans carry the OpenTelemetry GenAI attributes. The tracer is wrapped so that a tracing failure can never change an answer.
@@ -127,21 +144,22 @@ Written down before the test run in [eval/PREREGISTRATION.md](eval/PREREGISTRATI
 - Dev/test split by **paper**, not by question.
 - Arms, metrics, comparisons and the decision rule fixed in advance; deviations are appended, never rewritten.
 - The test split runs only with an explicit flag and a frozen config, and is recorded in a ledger. It has been run once.
+- The official Qasper test set has its own pre-registration ([eval/PREREGISTRATION_final.md](eval/PREREGISTRATION_final.md)) and is opened only by [eval/heldout.py](eval/heldout.py), once, after the freeze.
 - Paired, paper-clustered bootstrap with Holm correction ([eval/compare.py](eval/compare.py)).
 - Retrieval evaluation calls only `Retriever.retrieve`: no LLM, no network.
 
 ## Technology
 
-Python 3.13, FastAPI and uvicorn, Streamlit, Qdrant (or Chroma with SQLite FTS5), sentence-transformers (`all-MiniLM-L6-v2` and a
-cross-encoder), Claude on Snowflake Cortex, OpenTelemetry with Langfuse and Grafana Cloud, pytest with Hypothesis, ruff, mypy, Docker.
+Python 3.13, FastAPI and uvicorn, Streamlit, Qdrant Cloud (or Chroma with SQLite FTS5 offline), Snowflake Cortex (Arctic embeddings and
+Claude), sentence-transformers (MiniLM and a cross-encoder, offline evaluation only), OpenTelemetry with Langfuse and Grafana Cloud, pytest with Hypothesis, ruff, mypy, Docker.
 
 ## Design decisions
 
 - **Fusion in project code**, not in the database, so every store ranks the same way.
 - **The UI is only a client**: models, index and keys live in the API process.
 - **Citations are structured output**, checked against the passages sent. A found quote does not show that it supports the claim.
-- **Qdrant is served although it was slightly worse in the pre-registered store comparison** (no local index was wanted).
-- **The reranker is off by default** because of its CPU latency.
+- **Snowflake and Qdrant only when serving**: every model call goes to Cortex and Qdrant is the only index, so the API loads no model.
+- **No reranker** in the served configuration: it helped on the earlier held-out slice but costs over a second per query on CPU.
 
 ## Quick start (Windows, local)
 
@@ -188,8 +206,7 @@ Settings live in [config.yaml](config.yaml). Environment variables (values are n
 | `QDRANT_CLUSTER_ENDPOINT`, `QDRANT_API_KEY` | API | the served index ([runbook](docs/runbook_qdrant.md)) |
 | `ADVRAG_STORE` | API | optional: `qdrant` (default, from `config.yaml`) or `chroma` |
 | `ADVRAG_INDEX_DIR` or `CHROMA_LOCAL_PATH` | API | `chroma` only: folder of the store (no default: nothing opens a store you did not name) |
-| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_WORKERS_AI_TOKEN` | API | only if the served collection uses Qwen3 embeddings (the hosted copy does; the default does not) |
-| `SNOWFLAKE_ACCOUNT_URL`, `SNOWFLAKE_PAT` | API | answers (every LLM call goes to Snowflake `AI_COMPLETE`; answers arrive at once, not streamed) |
+| `SNOWFLAKE_ACCOUNT_URL`, `SNOWFLAKE_PAT` | API | query embeddings (`AI_EMBED`), the HyDE rewrite and answers (`AI_COMPLETE`); answers arrive at once, not streamed |
 | `SNOWFLAKE_WAREHOUSE` | API | optional; otherwise the user's default warehouse |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | API | optional tracing and metrics |
 | `ADVRAG_API_TOKEN` | API and UI | optional shared bearer token |
@@ -263,14 +280,13 @@ The comparison of the two stores is pre-registered in [eval/PREREGISTRATION_h7.m
 | [tests/](tests) | unit and property tests, Postgres integration tests |
 | [docs/](docs) | the claims log and working notes |
 
-A hosted copy can run on Streamlit Community Cloud from `app/cloud_app.py`; it embeds questions with Qwen3 on Cloudflare (not the configured MiniLM): see [docs/deploy_streamlit.md](docs/deploy_streamlit.md).
+A hosted copy can run on Streamlit Community Cloud from `app/cloud_app.py`, serving the same frozen configuration through Snowflake Cortex: see [docs/deploy_streamlit.md](docs/deploy_streamlit.md).
 
 ## Limitations
 
-- **Generation is not validated.** It has been measured on the development split only, with an LLM judge that has not been compared with human labels. Repeating a run does not reproduce the answers exactly.
+- **Answer quality is measured once, on one benchmark.** The official Answer-F1 and Evidence-F1 are token-overlap metrics. The judged-correct rate relies on a judge corrected with human labels from the development papers, not from the test papers; the claim-support check did not agree with human labels and is not quoted. Repeating a run does not reproduce the answers exactly.
 - **One process.** Retrieval runs concurrently, but in one process whose throughput is bounded by query embedding on the CPU. The queue limit covers retrieval only, not the number of answers being streamed by the model. Rate limits and the daily budget are in memory and per process. There is a single optional shared token and no accounts. The load test covers retrieval only, on one machine.
 - **Prompt injection** is handled by escaping and delimiting untrusted text and by validating what comes back (the structured answer, its citations and quotes, abstention). That is tested with scripted providers; it has not been measured against a real model.
-- **Corpus scale.** The corpus is small (200 papers). Behaviour at a larger scale has no saved measurement.
+- **Corpus scale.** The served corpus is small (281 papers; the test run used 416). Behaviour at a larger scale has no saved measurement.
 - **Semantic chunking** did not beat recursive chunking on the held-out slice. The served index uses recursive chunks.
-- **Reranker** is off by default because of its latency on CPU.
-- **Docker** was run without API keys; a live answer and the reranker were not exercised in a container.
+- **Docker** was run without API keys; a live answer was not exercised in a container.
