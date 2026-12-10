@@ -145,8 +145,9 @@ class RagService:
     def __init__(self, retriever, gateway: LLMGateway, cache: CacheBackend | None, cfg: RagConfig, *, index_version: str | Callable[[], str] = "unversioned",
                  embedder_revision: str | None = None, router: Callable[[str], str] = route_query,
                  perf: Callable[[], float] = time.perf_counter, prompts: PromptStore | None = None, tracer=None,
-                 tracing: TracingConfig | None = None):
+                 tracing: TracingConfig | None = None, support_checker=None):
         self.retriever, self.gateway, self.cache, self.cfg = retriever, gateway, cache, cfg
+        self.support_checker = support_checker  # optional (rag_core/support.py): marks each claim of a long answer SUPPORTS / PARTIAL / NOT_SUPPORTED
         self._index_version = index_version  # a string, or a callable (``RefreshingIndexVersion``) that follows re-ingests
         self.embedder_revision = embedder_revision or str(getattr(getattr(retriever, "embedder", None), "revision", "unknown"))
         self._router, self._perf = router, perf
@@ -255,6 +256,8 @@ class RagService:
 
     def _cache_key(self, question: str, doc_ids, rerank: bool, mode: str, resolved: ResolvedPrompt) -> str:
         prompt_id = f"{resolved.cache_id}|{SCHEMA_VERSION}" if mode == "long" else resolved.cache_id  # a schema change must not serve old answers
+        if mode == "long" and self.support_checker is not None:
+            prompt_id += f"|{self.support_checker.identity}"  # an answer marked by one checker is not served as another's, or as an unmarked one
         return make_cache_key(question=question, doc_ids=doc_ids, retrieval_config_hash=config_hash(self.cfg.retrieval_settings(rerank)),
                               index_version=self.index_version, embedder_revision=self.embedder_revision, prompt=prompt_id,
                               model_id=self.gateway.primary_model, top_k=self.cfg.top_k, mode=mode,
@@ -288,6 +291,15 @@ class RagService:
             "degraded": result.degraded, "abstained": result.abstained, "partial": result.partial, "citations": len(result.citations), "claims": len(result.claims),
             "invalid_citations": len(result.invalid_citations), "error_codes": [e.code for e in result.errors],
             "prompt": None if result.prompt is None else result.prompt.model_dump()}))
+
+    def _mark_support(self, result: AnswerResult, trace: SafeTrace) -> None:
+        """Mark each claim with the support verdict of its verified quotes. Never breaks an answer: a failure leaves the claims unmarked."""
+        try:
+            details = self.support_checker.mark(result.claims)  # type: ignore[union-attr]
+            trace.event("support.checked", metadata={"claims": len(details), "unsupported": sum(d.verdict == "NOT_SUPPORTED" for d in details),
+                                                     "unknown": sum(d.verdict is None for d in details)})
+        except Exception as exc:  # noqa: BLE001 - optional enrichment
+            trace.event("support.failed", level="WARNING", status_message=type(exc).__name__)
 
     @staticmethod
     def _apply_claims(result: AnswerResult, parsed: ParsedAnswer) -> bool:
@@ -528,6 +540,8 @@ class RagService:
                     tail = renderer.finish(result.answer)
                     if tail:
                         yield {"type": "token", "text": tail}
+                if self.support_checker is not None and result.claims:
+                    self._mark_support(result, trace)
                 if parsed.status is None and not parsed.claims:  # not the required format at all: no answer is shown, the passages are
                     result.degraded, result.answer, result.claims = True, INVALID_OUTPUT_MESSAGE, []
                     result.errors.append(ErrorInfo(code="invalid_output", message="The model's reply was not a structured answer."))
