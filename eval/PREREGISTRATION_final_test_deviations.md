@@ -7,7 +7,7 @@ score existed when they were written); the opening itself is recorded in `eval/h
 ## 2026-12-10 (f) Code written after the freeze
 
 `eval/heldout.open_heldout` checks that the code fingerprint equals the frozen one. The runners of the final run (`eval/final_test.py`,
-`scripts/final_run.py`, `scripts/build_test416.py`, their tests) did not exist at the freeze, so they cannot be in that fingerprint.
+`scripts/final_run.py`, `scripts/final_report.py`, `scripts/build_test416.py`, their tests) did not exist at the freeze, so they cannot be in that fingerprint.
 `eval.final_test.frozen_code_check` proves instead: (1) a commit of this repository reproduces the frozen fingerprint exactly (`python -m eval.final_test check`
 prints it), (2) since that commit only NEW .py/.yaml files were added, plus one changed test (`tests/unit/test_heldout.py`, which asserted that no freeze
 exists), and no file was deleted or changed otherwise. `prepare` hands the frozen fingerprint to `open_heldout` only when both hold; the ledger entry

@@ -97,3 +97,47 @@ def test_every_test_question_is_selected_disputed_ones_included():
     assert [q["answerability"] for q in chosen] == ["answerable", "unanswerable", "disputed"]
     pilot = final_run.select_test_questions(golden, 2)
     assert len(pilot) == 2 and any(not q["answerable"] for q in pilot)
+
+
+# ---- the report's arithmetic ----------------------------------------------------------------------------------------------------
+
+def test_bootstrap_intervals_bracket_the_mean_and_pair_on_the_same_questions():
+    from scripts import final_report as fr
+
+    ids = [f"p{i % 5}:q{i}" for i in range(40)]
+    paper_of = {i: i.split(":")[0] for i in ids}
+    values = [float(i % 2) for i in range(40)]
+    one = fr.interval(values, ids)
+    assert one["value"] == 0.5 and one["ci_low"] < 0.5 < one["ci_high"] and one["n"] == 40
+    clustered = fr.interval(values, ids, by="paper", paper_of=paper_of)
+    assert clustered["value"] == 0.5 and clustered["ci_low"] <= 0.5 <= clustered["ci_high"]
+    a, b = {i: 1.0 for i in ids}, {i: 0.0 for i in ids[:30]}
+    out = fr.paired(a, b, paper_of)
+    assert out["wins"] == 30 and out["losses"] == 0 and out["ties"] == 0 and out["difference"]["per_question"]["value"] == 1.0
+    assert fr.interval([], [])["value"] is None
+
+
+def test_cost_per_correct_is_total_cost_over_correct_answers():
+    from scripts import final_report as fr
+
+    r = fr.ratio_interval([(0.5, 1.0), (0.5, 0.0), (1.0, 1.0), (1.0, 0.0)])
+    assert abs(r["value"] - 1.5) < 1e-9 and r["ci_low"] <= r["value"] <= r["ci_high"]
+
+
+def test_the_claims_rows_are_labelled_official_test_and_carry_the_run_folder_and_fingerprint():
+    from scripts import final_report as fr
+
+    cell = {"per_question": {"value": 0.5, "ci_low": 0.4, "ci_high": 0.6, "n": 9}, "paper_clustered": {"value": 0.5, "ci_low": 0.3, "ci_high": 0.7, "n": 9}}
+    retr = {m: cell | {"n_questions": 9} for m in ("nDCG@10", "OfficialEvidenceF1@10")}
+    arm = {"official_answer_f1_all_questions": cell, "official_evidence_f1_long_all_questions": cell, "questions": {}}
+    est = {"estimate": 0.5, "ci_low": 0.4, "ci_high": 0.6, "judge_mean": 0.6, "kappa_binary": 0.7, "pooled_kappa_binary": 0.65, "quotable": True}
+    cost = {"usd_per_judged_correct_answer": {"value": 0.1, "ci_low": 0.08, "ci_high": 0.12, "n": 9}}
+    report = {"code_fingerprints": {"generation": "f" * 64}, "questions": {"n": 9, "papers": 3, "disputed": 1},
+              "retrieval": {"arms": {"R0": retr, "R4": retr}}, "generation": {"arms": {"B1": arm, "B5": arm | {"official_evidence_f1_long_all_questions": None}},
+              "paired_B1_minus_B5_official_answer_f1": {"difference": cell, "wins": 5, "losses": 3, "ties": 1}},
+              "ppi_judge_metrics": {"arms": {"B1": {"correctness": est}, "B5": {"correctness": est | {"quotable": False}}}},
+              "cost_per_correct_answer": {f"{b}_{s}": cost for b in ("B1", "B5") for s in ("short_answers", "all_modes")},
+              "published_baseline_led": fr.LED}
+    rows = fr.claims_rows("20261210T000000Z_report", report)
+    assert rows and all(r.startswith("| ") and "OFFICIAL TEST" in r.split("|")[1] + r.split("|")[5] and "`runs/final/20261210T000000Z_report`" in r and "f" * 64 in r for r in rows)
+    assert any("NOT QUOTABLE" in r for r in rows) and any("LED" in r and "33.63" in r for r in rows)
