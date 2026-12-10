@@ -103,4 +103,4 @@ def test_the_about_tab_describes_the_served_configuration_not_a_local_model():
     assert ui_about.SERVED_DECISION in ui_about.decisions(None)
     text = " ".join(ui_about.decisions(None) + list(ui_about.LIMITATIONS) + list(ui_about.PRIVACY)) + ui_about.ARCHITECTURE
     assert "Arctic" in ui_about.ARCHITECTURE and "MiniLM" not in ui_about.ARCHITECTURE and "Qwen3" not in text and "Cloudflare" not in text
-    assert "measured with other configurations" in text and "in process with MiniLM" not in text
+    assert "measured once on Qasper's official test set" in text and "older configurations" in text and "in process with MiniLM" not in text
