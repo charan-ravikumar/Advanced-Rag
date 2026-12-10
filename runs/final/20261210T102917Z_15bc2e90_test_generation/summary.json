@@ -1,0 +1,3141 @@
+{
+  "label": "DEV/EXPLORATORY: baseline generation evaluation (B0, B1, B4, B5) with an uncalibrated LLM judge; not a published result",
+  "primary_answer_metric": "JudgeCorrect_all (judged correct over all answerable questions; an abstention counts as wrong)",
+  "cells": {
+    "B1_short": {
+      "n_rows": 1286,
+      "n_answerable": 1207,
+      "n_unanswerable": 79,
+      "invalid_or_truncated_replies": 0,
+      "abstention": {
+        "abstention_recall": {
+          "value": 0.8354430379746836,
+          "ci_low": 0.7464788732394366,
+          "ci_high": 0.9142944250871079,
+          "n": 79,
+          "n_papers": 62
+        },
+        "false_abstention_rate": {
+          "value": 0.11184755592377796,
+          "ci_low": 0.09495759173234511,
+          "ci_high": 0.12975206611570247,
+          "n": 1207,
+          "n_papers": 407
+        },
+        "abstention_precision": {
+          "value": 0.3283582089552239,
+          "ci_low": 0.2510737885462555,
+          "ci_high": 0.4052631578947368,
+          "n": 201,
+          "n_papers": 160
+        },
+        "abstention_f1": {
+          "value": 0.4714285714285714,
+          "ci_low": 0.3798425080953783,
+          "ci_high": 0.5526415470494417,
+          "n": 280,
+          "n_papers": 166
+        },
+        "answered_on_unanswerable": {
+          "value": 0.16455696202531644,
+          "ci_low": 0.08570557491289199,
+          "ci_high": 0.2535211267605634,
+          "n": 79,
+          "n_papers": 62
+        },
+        "abstention_rate_overall": {
+          "value": 0.15629860031104198,
+          "ci_low": 0.136400291387279,
+          "ci_high": 0.17724458204334365,
+          "n": 1286,
+          "n_papers": 409
+        },
+        "balanced_accuracy": 0.8617977410254528
+      },
+      "answerable": {
+        "JudgeCorrect_all": {
+          "value": 0.6553438276719138,
+          "ci_low": 0.6275493309906744,
+          "ci_high": 0.6821833194007847,
+          "n": 1207,
+          "n_papers": 407
+        },
+        "AnswerF1": {
+          "value": 0.5178406654106584,
+          "ci_low": 0.49601286421066043,
+          "ci_high": 0.539354779892134,
+          "n": 1207,
+          "n_papers": 407
+        },
+        "YesNoAccuracy": {
+          "value": 0.711340206185567,
+          "ci_low": 0.6451572580645161,
+          "ci_high": 0.7743589743589744,
+          "n": 194,
+          "n_papers": 157
+        },
+        "JudgeCorrect": {
+          "value": 0.7378731343283582,
+          "ci_low": 0.7112922942754017,
+          "ci_high": 0.7636070644346327,
+          "n": 1072,
+          "n_papers": 399
+        },
+        "JudgeCorrectOrPartial": {
+          "value": 0.917910447761194,
+          "ci_low": 0.8999113447056115,
+          "ci_high": 0.9347214517015415,
+          "n": 1072,
+          "n_papers": 399
+        },
+        "AnswerF1_when_answered": {
+          "value": 0.5830538089092022,
+          "ci_low": 0.5624675351203993,
+          "ci_high": 0.6036002981377543,
+          "n": 1072,
+          "n_papers": 399
+        }
+      },
+      "AnswerF1_when_gold_evidence_in_context": {
+        "value": 0.5695213833705091,
+        "ci_low": 0.5468031445665492,
+        "ci_high": 0.5913419008665618,
+        "n": 980,
+        "n_papers": 384
+      },
+      "AnswerF1_when_gold_evidence_missing": {
+        "value": 0.2752463899418968,
+        "ci_low": 0.22983022701969175,
+        "ci_high": 0.3232525135493949,
+        "n": 214,
+        "n_papers": 162
+      },
+      "gold_evidence_in_context_rate": {
+        "value": 0.8207705192629816,
+        "ci_low": 0.7974570838765754,
+        "ci_high": 0.843049955659595,
+        "n": 1194,
+        "n_papers": 405
+      },
+      "by_evidence_type": {
+        "table_or_figure_evidence": {
+          "false_abstention_rate": {
+            "value": 0.09782608695652174,
+            "ci_low": 0.04395604395604396,
+            "ci_high": 0.16091954022988506,
+            "n": 92,
+            "n_papers": 76
+          },
+          "JudgeCorrect_all": {
+            "value": 0.5,
+            "ci_low": 0.4,
+            "ci_high": 0.6024535642570276,
+            "n": 92,
+            "n_papers": 76
+          },
+          "AnswerF1": {
+            "value": 0.43679058544932464,
+            "ci_low": 0.37156735207248137,
+            "ci_high": 0.4999143131544939,
+            "n": 92,
+            "n_papers": 76
+          }
+        },
+        "text_evidence_only": {
+          "false_abstention_rate": {
+            "value": 0.11300448430493273,
+            "ci_low": 0.09506718259401055,
+            "ci_high": 0.13164783577026518,
+            "n": 1115,
+            "n_papers": 400
+          },
+          "JudgeCorrect_all": {
+            "value": 0.6681614349775785,
+            "ci_low": 0.6390072356576172,
+            "ci_high": 0.6969196655289295,
+            "n": 1115,
+            "n_papers": 400
+          },
+          "AnswerF1": {
+            "value": 0.524528205640652,
+            "ci_low": 0.5028783506311497,
+            "ci_high": 0.5468825047084821,
+            "n": 1115,
+            "n_papers": 400
+          }
+        }
+      },
+      "official": {
+        "OfficialAnswerF1": {
+          "value": 0.5367002957066873,
+          "ci_low": 0.5149813358331148,
+          "ci_high": 0.558627256484156,
+          "n": 1286,
+          "n_papers": 409
+        },
+        "OfficialEvidenceF1": {
+          "value": null,
+          "ci_low": null,
+          "ci_high": null,
+          "n": 0,
+          "n_papers": 0
+        },
+        "OfficialEvidenceF1TextOnly": {
+          "value": null,
+          "ci_low": null,
+          "ci_high": null,
+          "n": 0,
+          "n_papers": 0
+        },
+        "OfficialAnswerF1_by_type": {
+          "extractive": {
+            "value": 0.5541508510794985,
+            "ci_low": 0.5299918317080775,
+            "ci_high": 0.5784072248600971,
+            "n": 715,
+            "n_papers": 346
+          },
+          "abstractive": {
+            "value": 0.2932850752400976,
+            "ci_low": 0.26232038684617986,
+            "ci_high": 0.3253212406116552,
+            "n": 306,
+            "n_papers": 207
+          },
+          "boolean": {
+            "value": 0.7431907996424126,
+            "ci_low": 0.6787266570659007,
+            "ci_high": 0.8059522600304723,
+            "n": 186,
+            "n_papers": 154
+          },
+          "none": {
+            "value": 0.8354430379746836,
+            "ci_low": 0.7469841390879975,
+            "ci_high": 0.9120879120879121,
+            "n": 79,
+            "n_papers": 62
+          }
+        }
+      },
+      "operational": {
+        "latency_ms": {
+          "n": 1286,
+          "p50": 99672.40504149231,
+          "p95": 111052.41980225401,
+          "mean": 95409.22726075078,
+          "total": 122696266.2573255
+        },
+        "prompt_tokens": {
+          "n": 1286,
+          "p50": 1610.0,
+          "p95": 1900.5,
+          "mean": 1613.6088646967341,
+          "total": 2075101.0
+        },
+        "completion_tokens": {
+          "n": 1286,
+          "p50": 40.0,
+          "p95": 321.75,
+          "mean": 84.25505443234837,
+          "total": 108352.0
+        },
+        "cost_usd": {
+          "n": 1286,
+          "p50": 0.0044724,
+          "p95": 0.0078624,
+          "mean": 0.004883721928460342,
+          "total": 6.2804664
+        },
+        "generator_cost_per_judged_correct_answer_usd": 0.007939906953223767
+      }
+    },
+    "B1_long": {
+      "n_rows": 1286,
+      "n_answerable": 1207,
+      "n_unanswerable": 79,
+      "invalid_or_truncated_replies": 0,
+      "abstention": {
+        "abstention_recall": {
+          "value": 0.7848101265822784,
+          "ci_low": 0.6891891891891891,
+          "ci_high": 0.875,
+          "n": 79,
+          "n_papers": 62
+        },
+        "false_abstention_rate": {
+          "value": 0.12427506213753108,
+          "ci_low": 0.10512936040690456,
+          "ci_high": 0.1446599144641483,
+          "n": 1207,
+          "n_papers": 407
+        },
+        "abstention_precision": {
+          "value": 0.29245283018867924,
+          "ci_low": 0.2222222222222222,
+          "ci_high": 0.3661986321219498,
+          "n": 212,
+          "n_papers": 162
+        },
+        "abstention_f1": {
+          "value": 0.4261168384879725,
+          "ci_low": 0.34073286052009455,
+          "ci_high": 0.5051249195340871,
+          "n": 291,
+          "n_papers": 169
+        },
+        "answered_on_unanswerable": {
+          "value": 0.21518987341772153,
+          "ci_low": 0.125,
+          "ci_high": 0.3108108108108108,
+          "n": 79,
+          "n_papers": 62
+        },
+        "abstention_rate_overall": {
+          "value": 0.16485225505443235,
+          "ci_low": 0.1442000831434006,
+          "ci_high": 0.18731117824773413,
+          "n": 1286,
+          "n_papers": 409
+        },
+        "balanced_accuracy": 0.8302675322223737
+      },
+      "citation_label_validity_pooled": {
+        "value": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0,
+        "n": 2315,
+        "n_papers": 400
+      },
+      "quote_verified_pooled": {
+        "value": 0.9984905660377359,
+        "ci_low": 0.9972326521499554,
+        "ci_high": 0.999509927039671,
+        "n": 3975,
+        "n_papers": 400
+      },
+      "claim_supported_pooled": {
+        "value": 0.9557238566851151,
+        "ci_low": 0.9470674480318443,
+        "ci_high": 0.9640158914225091,
+        "n": 3433,
+        "n_papers": 400
+      },
+      "claim_supported_by_cited_pooled": {
+        "value": 0.8986309350422371,
+        "ci_low": 0.8861279950059379,
+        "ci_high": 0.9102545805952771,
+        "n": 3433,
+        "n_papers": 400
+      },
+      "per_answer": {
+        "CitationValidity": {
+          "value": 1.0,
+          "ci_low": 1.0,
+          "ci_high": 1.0,
+          "n": 1074,
+          "n_papers": 400
+        },
+        "HasCitation": {
+          "value": 1.0,
+          "ci_low": 1.0,
+          "ci_high": 1.0,
+          "n": 1074,
+          "n_papers": 400
+        },
+        "QuoteVerified": {
+          "value": 0.9983085040347611,
+          "ci_low": 0.9966634963405377,
+          "ci_high": 0.9996265346772445,
+          "n": 1074,
+          "n_papers": 400
+        },
+        "ClaimSupported": {
+          "value": 0.957169459962756,
+          "ci_low": 0.9489339513160001,
+          "ci_high": 0.9649546682537038,
+          "n": 1074,
+          "n_papers": 400
+        },
+        "ClaimSupportedByCited": {
+          "value": 0.8970515207945375,
+          "ci_low": 0.8850205624977883,
+          "ci_high": 0.9090620136540385,
+          "n": 1074,
+          "n_papers": 400
+        },
+        "AnswerFullySupported": {
+          "value": 0.8845437616387337,
+          "ci_low": 0.8643445491299498,
+          "ci_high": 0.9040596538444017,
+          "n": 1074,
+          "n_papers": 400
+        }
+      },
+      "unanswerable_answered_but_fully_supported": {
+        "value": 0.8823529411764706,
+        "ci_low": 0.6875,
+        "ci_high": 1.0,
+        "n": 17,
+        "n_papers": 16
+      },
+      "by_evidence_type": {
+        "table_or_figure_evidence": {
+          "false_abstention_rate": {
+            "value": 0.08695652173913043,
+            "ci_low": 0.03409090909090909,
+            "ci_high": 0.14737739234449745,
+            "n": 92,
+            "n_papers": 76
+          },
+          "ClaimSupported": {
+            "value": 0.94265873015873,
+            "ci_low": 0.9046179545769283,
+            "ci_high": 0.9750981602517548,
+            "n": 84,
+            "n_papers": 71
+          },
+          "QuoteVerified": {
+            "value": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0,
+            "n": 84,
+            "n_papers": 71
+          }
+        },
+        "text_evidence_only": {
+          "false_abstention_rate": {
+            "value": 0.1273542600896861,
+            "ci_low": 0.10759449266438527,
+            "ci_high": 0.14824804048587015,
+            "n": 1115,
+            "n_papers": 400
+          },
+          "ClaimSupported": {
+            "value": 0.9584446728331619,
+            "ci_low": 0.9497370770951209,
+            "ci_high": 0.9663627261426775,
+            "n": 973,
+            "n_papers": 389
+          },
+          "QuoteVerified": {
+            "value": 0.9981329222336417,
+            "ci_low": 0.9963054646720305,
+            "ci_high": 0.9995833333333333,
+            "n": 973,
+            "n_papers": 389
+          }
+        }
+      },
+      "official": {
+        "OfficialAnswerF1": {
+          "value": 0.2527289099850033,
+          "ci_low": 0.23851597305825734,
+          "ci_high": 0.2677389657695013,
+          "n": 1286,
+          "n_papers": 409
+        },
+        "OfficialEvidenceF1": {
+          "value": 0.4988330394759106,
+          "ci_low": 0.4787470641234056,
+          "ci_high": 0.5189280455184868,
+          "n": 1286,
+          "n_papers": 409
+        },
+        "OfficialEvidenceF1TextOnly": {
+          "value": 0.5338423450139875,
+          "ci_low": 0.5134677182858411,
+          "ci_high": 0.5541201952313615,
+          "n": 1286,
+          "n_papers": 409
+        },
+        "OfficialAnswerF1_by_type": {
+          "extractive": {
+            "value": 0.27110218775007183,
+            "ci_low": 0.2569033292053124,
+            "ci_high": 0.28624581160156115,
+            "n": 720,
+            "n_papers": 345
+          },
+          "abstractive": {
+            "value": 0.19983814140014222,
+            "ci_low": 0.18013894013980353,
+            "ci_high": 0.21811969504516168,
+            "n": 320,
+            "n_papers": 205
+          },
+          "boolean": {
+            "value": 0.02315926833902369,
+            "ci_low": 0.017922728244971355,
+            "ci_high": 0.02873263640168298,
+            "n": 167,
+            "n_papers": 139
+          },
+          "none": {
+            "value": 0.7848101265822784,
+            "ci_low": 0.692283950617284,
+            "ci_high": 0.868421052631579,
+            "n": 79,
+            "n_papers": 62
+          }
+        }
+      },
+      "operational": {
+        "latency_ms": {
+          "n": 1286,
+          "p50": 102020.9944165108,
+          "p95": 113791.22639575507,
+          "mean": 97597.81582547235,
+          "total": 125510791.15155745
+        },
+        "prompt_tokens": {
+          "n": 1286,
+          "p50": 2250.0,
+          "p95": 2540.5,
+          "mean": 2253.608864696734,
+          "total": 2898141.0
+        },
+        "completion_tokens": {
+          "n": 1286,
+          "p50": 400.5,
+          "p95": 776.75,
+          "mean": 397.6384136858476,
+          "total": 511363.0
+        },
+        "cost_usd": {
+          "n": 1286,
+          "p50": 0.010152000000000001,
+          "p95": 0.0149412,
+          "mean": 0.010180322239502333,
+          "total": 13.091894400000001
+        },
+        "generator_cost_per_judged_correct_answer_usd": null
+      }
+    },
+    "B5_short": {
+      "n_rows": 1286,
+      "n_answerable": 1207,
+      "n_unanswerable": 79,
+      "invalid_or_truncated_replies": 0,
+      "abstention": {
+        "abstention_recall": {
+          "value": 0.7088607594936709,
+          "ci_low": 0.5970089070775156,
+          "ci_high": 0.8055622977346277,
+          "n": 79,
+          "n_papers": 62
+        },
+        "false_abstention_rate": {
+          "value": 0.04971002485501243,
+          "ci_low": 0.03855614418296648,
+          "ci_high": 0.06188974095412011,
+          "n": 1207,
+          "n_papers": 407
+        },
+        "abstention_precision": {
+          "value": 0.4827586206896552,
+          "ci_low": 0.3783783783783784,
+          "ci_high": 0.5793135675153077,
+          "n": 116,
+          "n_papers": 99
+        },
+        "abstention_f1": {
+          "value": 0.5743589743589743,
+          "ci_low": 0.4742208450032775,
+          "ci_high": 0.6593465045592705,
+          "n": 195,
+          "n_papers": 111
+        },
+        "answered_on_unanswerable": {
+          "value": 0.2911392405063291,
+          "ci_low": 0.1944377022653722,
+          "ci_high": 0.40299109292248425,
+          "n": 79,
+          "n_papers": 62
+        },
+        "abstention_rate_overall": {
+          "value": 0.09020217729393468,
+          "ci_low": 0.07387507981567387,
+          "ci_high": 0.10789778720974967,
+          "n": 1286,
+          "n_papers": 409
+        },
+        "balanced_accuracy": 0.8295753673193292
+      },
+      "answerable": {
+        "JudgeCorrect_all": {
+          "value": 0.7628524046434494,
+          "ci_low": 0.7389054546413883,
+          "ci_high": 0.7864411193502825,
+          "n": 1206,
+          "n_papers": 407
+        },
+        "AnswerF1": {
+          "value": 0.5732111310125823,
+          "ci_low": 0.5520690482726623,
+          "ci_high": 0.5934291548494196,
+          "n": 1207,
+          "n_papers": 407
+        },
+        "YesNoAccuracy": {
+          "value": 0.8402061855670103,
+          "ci_low": 0.7837768180551685,
+          "ci_high": 0.8917560601838952,
+          "n": 194,
+          "n_papers": 157
+        },
+        "JudgeCorrect": {
+          "value": 0.8027923211169284,
+          "ci_low": 0.7796445756614399,
+          "ci_high": 0.8259780489035582,
+          "n": 1146,
+          "n_papers": 405
+        },
+        "JudgeCorrectOrPartial": {
+          "value": 0.9380453752181501,
+          "ci_low": 0.9234234234234234,
+          "ci_high": 0.9518906463724742,
+          "n": 1146,
+          "n_papers": 405
+        },
+        "AnswerF1_when_answered": {
+          "value": 0.603196020167556,
+          "ci_low": 0.5825263171387682,
+          "ci_high": 0.6233140392040641,
+          "n": 1147,
+          "n_papers": 405
+        }
+      },
+      "by_evidence_type": {
+        "table_or_figure_evidence": {
+          "false_abstention_rate": {
+            "value": 0.010869565217391304,
+            "ci_low": 0.0,
+            "ci_high": 0.03529411764705882,
+            "n": 92,
+            "n_papers": 76
+          },
+          "JudgeCorrect_all": {
+            "value": 0.8043478260869565,
+            "ci_low": 0.7159090909090909,
+            "ci_high": 0.8842316999395036,
+            "n": 92,
+            "n_papers": 76
+          },
+          "AnswerF1": {
+            "value": 0.5498732017144323,
+            "ci_low": 0.48473941305775603,
+            "ci_high": 0.6121509611997903,
+            "n": 92,
+            "n_papers": 76
+          }
+        },
+        "text_evidence_only": {
+          "false_abstention_rate": {
+            "value": 0.05291479820627803,
+            "ci_low": 0.040940265289572876,
+            "ci_high": 0.06574082083813917,
+            "n": 1115,
+            "n_papers": 400
+          },
+          "JudgeCorrect_all": {
+            "value": 0.7594254937163375,
+            "ci_low": 0.7341980290835924,
+            "ci_high": 0.7848787478747875,
+            "n": 1114,
+            "n_papers": 400
+          },
+          "AnswerF1": {
+            "value": 0.5751367718156584,
+            "ci_low": 0.5538544043287131,
+            "ci_high": 0.5964619733191627,
+            "n": 1115,
+            "n_papers": 400
+          }
+        }
+      },
+      "official": {
+        "OfficialAnswerF1": {
+          "value": 0.5807867293849726,
+          "ci_low": 0.5601376916636132,
+          "ci_high": 0.601182345359015,
+          "n": 1286,
+          "n_papers": 409
+        },
+        "OfficialEvidenceF1": {
+          "value": null,
+          "ci_low": null,
+          "ci_high": null,
+          "n": 0,
+          "n_papers": 0
+        },
+        "OfficialEvidenceF1TextOnly": {
+          "value": null,
+          "ci_low": null,
+          "ci_high": null,
+          "n": 0,
+          "n_papers": 0
+        },
+        "OfficialAnswerF1_by_type": {
+          "extractive": {
+            "value": 0.5870483017140777,
+            "ci_low": 0.5621670222396182,
+            "ci_high": 0.6109847016155969,
+            "n": 712,
+            "n_papers": 348
+          },
+          "abstractive": {
+            "value": 0.35570661219628336,
+            "ci_low": 0.32150200436859044,
+            "ci_high": 0.38899072156739917,
+            "n": 309,
+            "n_papers": 203
+          },
+          "boolean": {
+            "value": 0.8763440860215054,
+            "ci_low": 0.8268156424581006,
+            "ci_high": 0.9210526315789473,
+            "n": 186,
+            "n_papers": 154
+          },
+          "none": {
+            "value": 0.7088607594936709,
+            "ci_low": 0.6,
+            "ci_high": 0.8048859676908456,
+            "n": 79,
+            "n_papers": 62
+          }
+        }
+      },
+      "operational": {
+        "latency_ms": {
+          "n": 1286,
+          "p50": 99809.86900049902,
+          "p95": 110935.31500999961,
+          "mean": 95578.95959800917,
+          "total": 122914542.0430398
+        },
+        "prompt_tokens": {
+          "n": 1286,
+          "p50": 9850.5,
+          "p95": 16847.75,
+          "mean": 10042.770606531882,
+          "total": 12915003.0
+        },
+        "completion_tokens": {
+          "n": 1286,
+          "p50": 41.0,
+          "p95": 315.0,
+          "mean": 82.23405909797823,
+          "total": 105753.0
+        },
+        "cost_usd": {
+          "n": 1286,
+          "p50": 0.024505199999999998,
+          "p95": 0.041372400000000004,
+          "mean": 0.025089458164852252,
+          "total": 32.265043199999994
+        },
+        "generator_cost_per_judged_correct_answer_usd": 0.035070699130434785
+      }
+    },
+    "B5_long": {
+      "n_rows": 1286,
+      "n_answerable": 1207,
+      "n_unanswerable": 79,
+      "invalid_or_truncated_replies": 0,
+      "abstention": {
+        "abstention_recall": {
+          "value": 0.7341772151898734,
+          "ci_low": 0.6329113924050633,
+          "ci_high": 0.8289473684210527,
+          "n": 79,
+          "n_papers": 62
+        },
+        "false_abstention_rate": {
+          "value": 0.05716652858326429,
+          "ci_low": 0.044887516602228554,
+          "ci_high": 0.07044697613761111,
+          "n": 1207,
+          "n_papers": 407
+        },
+        "abstention_precision": {
+          "value": 0.4566929133858268,
+          "ci_low": 0.3566420014094433,
+          "ci_high": 0.5483870967741935,
+          "n": 127,
+          "n_papers": 108
+        },
+        "abstention_f1": {
+          "value": 0.5631067961165048,
+          "ci_low": 0.46390495348252453,
+          "ci_high": 0.645455747955748,
+          "n": 206,
+          "n_papers": 118
+        },
+        "answered_on_unanswerable": {
+          "value": 0.26582278481012656,
+          "ci_low": 0.17105263157894737,
+          "ci_high": 0.3670886075949367,
+          "n": 79,
+          "n_papers": 62
+        },
+        "abstention_rate_overall": {
+          "value": 0.09875583203732503,
+          "ci_low": 0.08189288030683266,
+          "ci_high": 0.11655047406581148,
+          "n": 1286,
+          "n_papers": 409
+        },
+        "balanced_accuracy": 0.8385053433033045
+      },
+      "citation_label_validity_pooled": {
+        "value": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0,
+        "n": 3722,
+        "n_papers": 403
+      },
+      "quote_verified_pooled": {
+        "value": 0.9966921645648129,
+        "ci_low": 0.9933527212297466,
+        "ci_high": 0.9989321144773462,
+        "n": 4837,
+        "n_papers": 403
+      },
+      "claim_supported_pooled": {
+        "value": 0.9775422659601312,
+        "ci_low": 0.9717729328176559,
+        "ci_high": 0.9830805355484864,
+        "n": 3963,
+        "n_papers": 403
+      },
+      "claim_supported_by_cited_pooled": {
+        "value": 0.8236184708554126,
+        "ci_low": 0.8074961426984305,
+        "ci_high": 0.8395362203763133,
+        "n": 3963,
+        "n_papers": 403
+      },
+      "per_answer": {
+        "CitationValidity": {
+          "value": 1.0,
+          "ci_low": 1.0,
+          "ci_high": 1.0,
+          "n": 1159,
+          "n_papers": 403
+        },
+        "HasCitation": {
+          "value": 1.0,
+          "ci_low": 1.0,
+          "ci_high": 1.0,
+          "n": 1159,
+          "n_papers": 403
+        },
+        "QuoteVerified": {
+          "value": 0.9973252804141503,
+          "ci_low": 0.9952192606090992,
+          "ci_high": 0.9990382253485182,
+          "n": 1159,
+          "n_papers": 403
+        },
+        "ClaimSupported": {
+          "value": 0.9767471958584987,
+          "ci_low": 0.9707834794912233,
+          "ci_high": 0.9824195105478303,
+          "n": 1159,
+          "n_papers": 403
+        },
+        "ClaimSupportedByCited": {
+          "value": 0.8291630716134599,
+          "ci_low": 0.8126856431548997,
+          "ci_high": 0.845119071352106,
+          "n": 1159,
+          "n_papers": 403
+        },
+        "AnswerFullySupported": {
+          "value": 0.9370146678170836,
+          "ci_low": 0.9231448570370485,
+          "ci_high": 0.9509470581852052,
+          "n": 1159,
+          "n_papers": 403
+        }
+      },
+      "unanswerable_answered_but_fully_supported": {
+        "value": 0.6666666666666666,
+        "ci_low": 0.47619047619047616,
+        "ci_high": 0.8571428571428571,
+        "n": 21,
+        "n_papers": 20
+      },
+      "by_evidence_type": {
+        "table_or_figure_evidence": {
+          "false_abstention_rate": {
+            "value": 0.010869565217391304,
+            "ci_low": 0.0,
+            "ci_high": 0.03529411764705882,
+            "n": 92,
+            "n_papers": 76
+          },
+          "ClaimSupported": {
+            "value": 0.9580586080586081,
+            "ci_low": 0.9293730811403508,
+            "ci_high": 0.9838386441736956,
+            "n": 91,
+            "n_papers": 75
+          },
+          "QuoteVerified": {
+            "value": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0,
+            "n": 91,
+            "n_papers": 75
+          }
+        },
+        "text_evidence_only": {
+          "false_abstention_rate": {
+            "value": 0.06098654708520179,
+            "ci_low": 0.04796364016299238,
+            "ci_high": 0.07488594532617222,
+            "n": 1115,
+            "n_papers": 400
+          },
+          "ClaimSupported": {
+            "value": 0.9805316778096149,
+            "ci_low": 0.9746566400997789,
+            "ci_high": 0.9859751066686501,
+            "n": 1047,
+            "n_papers": 396
+          },
+          "QuoteVerified": {
+            "value": 0.997039159503343,
+            "ci_low": 0.9947189435131724,
+            "ci_high": 0.9988846398980241,
+            "n": 1047,
+            "n_papers": 396
+          }
+        }
+      },
+      "official": {
+        "OfficialAnswerF1": {
+          "value": 0.2553349074311418,
+          "ci_low": 0.2415606470747874,
+          "ci_high": 0.2691605031007488,
+          "n": 1286,
+          "n_papers": 409
+        },
+        "OfficialEvidenceF1": {
+          "value": 0.615964878252671,
+          "ci_low": 0.5985822372686335,
+          "ci_high": 0.6331914209743307,
+          "n": 1286,
+          "n_papers": 409
+        },
+        "OfficialEvidenceF1TextOnly": {
+          "value": 0.6434026081398566,
+          "ci_low": 0.6267317767327389,
+          "ci_high": 0.6603097305722578,
+          "n": 1286,
+          "n_papers": 409
+        },
+        "OfficialAnswerF1_by_type": {
+          "extractive": {
+            "value": 0.2704214283869388,
+            "ci_low": 0.2581676763916361,
+            "ci_high": 0.2831492656819192,
+            "n": 720,
+            "n_papers": 340
+          },
+          "abstractive": {
+            "value": 0.22158080980061498,
+            "ci_low": 0.20268788164670504,
+            "ci_high": 0.24020408813886376,
+            "n": 320,
+            "n_papers": 205
+          },
+          "boolean": {
+            "value": 0.02845151725542292,
+            "ci_low": 0.022645344784652074,
+            "ci_high": 0.034653508056154594,
+            "n": 167,
+            "n_papers": 140
+          },
+          "none": {
+            "value": 0.7341772151898734,
+            "ci_low": 0.63156328320802,
+            "ci_high": 0.8271604938271605,
+            "n": 79,
+            "n_papers": 62
+          }
+        }
+      },
+      "operational": {
+        "latency_ms": {
+          "n": 1286,
+          "p50": 103365.18504150445,
+          "p95": 115057.06012475275,
+          "mean": 99228.12360240382,
+          "total": 127607366.95269132
+        },
+        "prompt_tokens": {
+          "n": 1286,
+          "p50": 10833.5,
+          "p95": 17997.25,
+          "mean": 11033.440124416797,
+          "total": 14189004.0
+        },
+        "completion_tokens": {
+          "n": 1286,
+          "p50": 465.0,
+          "p95": 889.25,
+          "mean": 473.9774494556765,
+          "total": 609535.0
+        },
+        "cost_usd": {
+          "n": 1286,
+          "p50": 0.0311688,
+          "p95": 0.050302799999999995,
+          "mean": 0.032167985692068427,
+          "total": 41.3680296
+        },
+        "generator_cost_per_judged_correct_answer_usd": null
+      }
+    }
+  },
+  "paired_differences": {
+    "B5 - B1 | short | JudgeCorrect_all | answerable": {
+      "value": 0.10696517412935323,
+      "ci_low": 0.08290749914309498,
+      "ci_high": 0.13241459209520573,
+      "n": 1206,
+      "n_papers": 407
+    },
+    "B5 - B1 | short | AnswerF1 | answerable": {
+      "value": 0.055370465601923866,
+      "ci_low": 0.036845846626113433,
+      "ci_high": 0.07443403189258974,
+      "n": 1207,
+      "n_papers": 407
+    },
+    "B5 - B1 | short | Abstained | answerable": {
+      "value": -0.06213753106876554,
+      "ci_low": -0.07723928505147136,
+      "ci_high": -0.04741664729679623,
+      "n": 1207,
+      "n_papers": 407
+    },
+    "B5 - B1 | short | Abstained | unanswerable": {
+      "value": -0.12658227848101267,
+      "ci_low": -0.20987654320987653,
+      "ci_high": -0.05194805194805195,
+      "n": 79,
+      "n_papers": 62
+    },
+    "B5 - B1 | long | ClaimSupported | answerable": {
+      "value": 0.023973256924546323,
+      "ci_low": 0.015620635326179527,
+      "ci_high": 0.03268441358024691,
+      "n": 1047,
+      "n_papers": 399
+    },
+    "B5 - B1 | long | AnswerFullySupported | answerable": {
+      "value": 0.06303724928366762,
+      "ci_low": 0.041943849800329655,
+      "ci_high": 0.0853437938368252,
+      "n": 1047,
+      "n_papers": 399
+    },
+    "B5 - B1 | long | Abstained | answerable": {
+      "value": -0.06710853355426678,
+      "ci_low": -0.08467808255517827,
+      "ci_high": -0.05025429224416544,
+      "n": 1207,
+      "n_papers": 407
+    },
+    "B5 - B1 | long | Abstained | unanswerable": {
+      "value": -0.05063291139240506,
+      "ci_low": -0.1232876712328767,
+      "ci_high": 0.013333333333333334,
+      "n": 79,
+      "n_papers": 62
+    }
+  },
+  "cells_per_question_interval": {
+    "B1_short": {
+      "n_rows": 1286,
+      "n_answerable": 1207,
+      "n_unanswerable": 79,
+      "invalid_or_truncated_replies": 0,
+      "abstention": {
+        "abstention_recall": {
+          "value": 0.8354430379746836,
+          "ci_low": 0.75,
+          "ci_high": 0.9125135869565215,
+          "n": 79,
+          "n_papers": 79
+        },
+        "false_abstention_rate": {
+          "value": 0.11184755592377796,
+          "ci_low": 0.09421487603305785,
+          "ci_high": 0.12967693655843968,
+          "n": 1207,
+          "n_papers": 1207
+        },
+        "abstention_precision": {
+          "value": 0.3283582089552239,
+          "ci_low": 0.26315111231687466,
+          "ci_high": 0.3969127657475459,
+          "n": 201,
+          "n_papers": 201
+        },
+        "abstention_f1": {
+          "value": 0.4714285714285714,
+          "ci_low": 0.3956814767965847,
+          "ci_high": 0.5448504983388704,
+          "n": 280,
+          "n_papers": 214
+        },
+        "answered_on_unanswerable": {
+          "value": 0.16455696202531644,
+          "ci_low": 0.08748641304347826,
+          "ci_high": 0.25,
+          "n": 79,
+          "n_papers": 79
+        },
+        "abstention_rate_overall": {
+          "value": 0.15629860031104198,
+          "ci_low": 0.13608087091757387,
+          "ci_high": 0.17651632970451012,
+          "n": 1286,
+          "n_papers": 1286
+        },
+        "balanced_accuracy": 0.8617977410254528
+      },
+      "answerable": {
+        "JudgeCorrect_all": {
+          "value": 0.6553438276719138,
+          "ci_low": 0.6288318144159072,
+          "ci_high": 0.6818558409279205,
+          "n": 1207,
+          "n_papers": 1207
+        },
+        "AnswerF1": {
+          "value": 0.5178406654106584,
+          "ci_low": 0.49780641084069527,
+          "ci_high": 0.5386838405841526,
+          "n": 1207,
+          "n_papers": 1207
+        },
+        "YesNoAccuracy": {
+          "value": 0.711340206185567,
+          "ci_low": 0.6494845360824743,
+          "ci_high": 0.7731958762886598,
+          "n": 194,
+          "n_papers": 194
+        },
+        "JudgeCorrect": {
+          "value": 0.7378731343283582,
+          "ci_low": 0.710820895522388,
+          "ci_high": 0.7639925373134329,
+          "n": 1072,
+          "n_papers": 1072
+        },
+        "JudgeCorrectOrPartial": {
+          "value": 0.917910447761194,
+          "ci_low": 0.9001865671641791,
+          "ci_high": 0.933768656716418,
+          "n": 1072,
+          "n_papers": 1072
+        },
+        "AnswerF1_when_answered": {
+          "value": 0.5830538089092022,
+          "ci_low": 0.5634225515304818,
+          "ci_high": 0.6033495803658977,
+          "n": 1072,
+          "n_papers": 1072
+        }
+      },
+      "AnswerF1_when_gold_evidence_in_context": {
+        "value": 0.569521383370509,
+        "ci_low": 0.5474898756715753,
+        "ci_high": 0.5910626653219364,
+        "n": 980,
+        "n_papers": 980
+      },
+      "AnswerF1_when_gold_evidence_missing": {
+        "value": 0.2752463899418968,
+        "ci_low": 0.22911199357948736,
+        "ci_high": 0.3228586846792079,
+        "n": 214,
+        "n_papers": 214
+      },
+      "gold_evidence_in_context_rate": {
+        "value": 0.8207705192629816,
+        "ci_low": 0.7981574539363484,
+        "ci_high": 0.8417085427135679,
+        "n": 1194,
+        "n_papers": 1194
+      },
+      "by_evidence_type": {
+        "table_or_figure_evidence": {
+          "false_abstention_rate": {
+            "value": 0.09782608695652174,
+            "ci_low": 0.043478260869565216,
+            "ci_high": 0.16304347826086957,
+            "n": 92,
+            "n_papers": 92
+          },
+          "JudgeCorrect_all": {
+            "value": 0.5,
+            "ci_low": 0.40217391304347827,
+            "ci_high": 0.5978260869565217,
+            "n": 92,
+            "n_papers": 92
+          },
+          "AnswerF1": {
+            "value": 0.43679058544932464,
+            "ci_low": 0.3723475433257329,
+            "ci_high": 0.5032972356458246,
+            "n": 92,
+            "n_papers": 92
+          }
+        },
+        "text_evidence_only": {
+          "false_abstention_rate": {
+            "value": 0.11300448430493273,
+            "ci_low": 0.09417040358744394,
+            "ci_high": 0.13183856502242153,
+            "n": 1115,
+            "n_papers": 1115
+          },
+          "JudgeCorrect_all": {
+            "value": 0.6681614349775785,
+            "ci_low": 0.6403587443946188,
+            "ci_high": 0.6959641255605381,
+            "n": 1115,
+            "n_papers": 1115
+          },
+          "AnswerF1": {
+            "value": 0.5245282056406518,
+            "ci_low": 0.5033131883292845,
+            "ci_high": 0.5462371014094928,
+            "n": 1115,
+            "n_papers": 1115
+          }
+        }
+      },
+      "official": {
+        "OfficialAnswerF1": {
+          "value": 0.5367002957066873,
+          "ci_low": 0.5157322850628855,
+          "ci_high": 0.5568921470680884,
+          "n": 1286,
+          "n_papers": 1286
+        },
+        "OfficialEvidenceF1": {
+          "value": null,
+          "ci_low": null,
+          "ci_high": null,
+          "n": 0,
+          "n_papers": 0
+        },
+        "OfficialEvidenceF1TextOnly": {
+          "value": null,
+          "ci_low": null,
+          "ci_high": null,
+          "n": 0,
+          "n_papers": 0
+        },
+        "OfficialAnswerF1_by_type": {
+          "extractive": {
+            "value": 0.5541508510794984,
+            "ci_low": 0.5305467089852869,
+            "ci_high": 0.5780210332346339,
+            "n": 715,
+            "n_papers": 715
+          },
+          "abstractive": {
+            "value": 0.29328507524009756,
+            "ci_low": 0.26272154189121055,
+            "ci_high": 0.3249918011985241,
+            "n": 306,
+            "n_papers": 306
+          },
+          "boolean": {
+            "value": 0.7431907996424126,
+            "ci_low": 0.6792693268499721,
+            "ci_high": 0.8040655207993918,
+            "n": 186,
+            "n_papers": 186
+          },
+          "none": {
+            "value": 0.8354430379746836,
+            "ci_low": 0.7468354430379747,
+            "ci_high": 0.9113924050632911,
+            "n": 79,
+            "n_papers": 79
+          }
+        }
+      },
+      "operational": {
+        "latency_ms": {
+          "n": 1286,
+          "p50": 99672.40504149231,
+          "p95": 111052.41980225401,
+          "mean": 95409.22726075078,
+          "total": 122696266.2573255
+        },
+        "prompt_tokens": {
+          "n": 1286,
+          "p50": 1610.0,
+          "p95": 1900.5,
+          "mean": 1613.6088646967341,
+          "total": 2075101.0
+        },
+        "completion_tokens": {
+          "n": 1286,
+          "p50": 40.0,
+          "p95": 321.75,
+          "mean": 84.25505443234837,
+          "total": 108352.0
+        },
+        "cost_usd": {
+          "n": 1286,
+          "p50": 0.0044724,
+          "p95": 0.0078624,
+          "mean": 0.004883721928460342,
+          "total": 6.2804664
+        },
+        "generator_cost_per_judged_correct_answer_usd": 0.007939906953223767
+      }
+    },
+    "B1_long": {
+      "n_rows": 1286,
+      "n_answerable": 1207,
+      "n_unanswerable": 79,
+      "invalid_or_truncated_replies": 0,
+      "abstention": {
+        "abstention_recall": {
+          "value": 0.7848101265822784,
+          "ci_low": 0.6923076923076923,
+          "ci_high": 0.8717948717948718,
+          "n": 79,
+          "n_papers": 79
+        },
+        "false_abstention_rate": {
+          "value": 0.12427506213753108,
+          "ci_low": 0.10583212809917356,
+          "ci_high": 0.14344608709680506,
+          "n": 1207,
+          "n_papers": 1207
+        },
+        "abstention_precision": {
+          "value": 0.29245283018867924,
+          "ci_low": 0.23286874800892002,
+          "ci_high": 0.35714285714285715,
+          "n": 212,
+          "n_papers": 212
+        },
+        "abstention_f1": {
+          "value": 0.4261168384879725,
+          "ci_low": 0.3525423728813559,
+          "ci_high": 0.49829408993231517,
+          "n": 291,
+          "n_papers": 229
+        },
+        "answered_on_unanswerable": {
+          "value": 0.21518987341772153,
+          "ci_low": 0.1282051282051282,
+          "ci_high": 0.3076923076923077,
+          "n": 79,
+          "n_papers": 79
+        },
+        "abstention_rate_overall": {
+          "value": 0.16485225505443235,
+          "ci_low": 0.14463452566096424,
+          "ci_high": 0.18584758942457233,
+          "n": 1286,
+          "n_papers": 1286
+        },
+        "balanced_accuracy": 0.8302675322223737
+      },
+      "citation_label_validity_pooled": {
+        "value": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0,
+        "n": 2315,
+        "n_papers": 1074
+      },
+      "quote_verified_pooled": {
+        "value": 0.9984905660377359,
+        "ci_low": 0.9971966844022659,
+        "ci_high": 0.9995088438791658,
+        "n": 3975,
+        "n_papers": 1074
+      },
+      "claim_supported_pooled": {
+        "value": 0.9557238566851151,
+        "ci_low": 0.9475673177554719,
+        "ci_high": 0.9634427343011699,
+        "n": 3433,
+        "n_papers": 1074
+      },
+      "claim_supported_by_cited_pooled": {
+        "value": 0.8986309350422371,
+        "ci_low": 0.8869486133745081,
+        "ci_high": 0.9099233343390261,
+        "n": 3433,
+        "n_papers": 1074
+      },
+      "per_answer": {
+        "CitationValidity": {
+          "value": 1.0,
+          "ci_low": 1.0,
+          "ci_high": 1.0,
+          "n": 1074,
+          "n_papers": 1074
+        },
+        "HasCitation": {
+          "value": 1.0,
+          "ci_low": 1.0,
+          "ci_high": 1.0,
+          "n": 1074,
+          "n_papers": 1074
+        },
+        "QuoteVerified": {
+          "value": 0.9983085040347611,
+          "ci_low": 0.9966014897579145,
+          "ci_high": 0.9996120422098077,
+          "n": 1074,
+          "n_papers": 1074
+        },
+        "ClaimSupported": {
+          "value": 0.957169459962756,
+          "ci_low": 0.949084419615145,
+          "ci_high": 0.9646958410924886,
+          "n": 1074,
+          "n_papers": 1074
+        },
+        "ClaimSupportedByCited": {
+          "value": 0.8970515207945375,
+          "ci_low": 0.8850069832402223,
+          "ci_high": 0.9087368094351319,
+          "n": 1074,
+          "n_papers": 1074
+        },
+        "AnswerFullySupported": {
+          "value": 0.8845437616387337,
+          "ci_low": 0.8649906890130353,
+          "ci_high": 0.9031657355679702,
+          "n": 1074,
+          "n_papers": 1074
+        }
+      },
+      "unanswerable_answered_but_fully_supported": {
+        "value": 0.8823529411764706,
+        "ci_low": 0.7058823529411765,
+        "ci_high": 1.0,
+        "n": 17,
+        "n_papers": 17
+      },
+      "by_evidence_type": {
+        "table_or_figure_evidence": {
+          "false_abstention_rate": {
+            "value": 0.08695652173913043,
+            "ci_low": 0.03260869565217391,
+            "ci_high": 0.15217391304347827,
+            "n": 92,
+            "n_papers": 92
+          },
+          "ClaimSupported": {
+            "value": 0.9426587301587303,
+            "ci_low": 0.9067460317460316,
+            "ci_high": 0.9722271825396825,
+            "n": 84,
+            "n_papers": 84
+          },
+          "QuoteVerified": {
+            "value": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0,
+            "n": 84,
+            "n_papers": 84
+          }
+        },
+        "text_evidence_only": {
+          "false_abstention_rate": {
+            "value": 0.1273542600896861,
+            "ci_low": 0.10852017937219731,
+            "ci_high": 0.14798206278026907,
+            "n": 1115,
+            "n_papers": 1115
+          },
+          "ClaimSupported": {
+            "value": 0.9584446728331619,
+            "ci_low": 0.950274066461116,
+            "ci_high": 0.9662213086673513,
+            "n": 973,
+            "n_papers": 973
+          },
+          "QuoteVerified": {
+            "value": 0.9981329222336417,
+            "ci_low": 0.9962658444672833,
+            "ci_high": 0.999571771154505,
+            "n": 973,
+            "n_papers": 973
+          }
+        }
+      },
+      "official": {
+        "OfficialAnswerF1": {
+          "value": 0.2527289099850033,
+          "ci_low": 0.2396396289068252,
+          "ci_high": 0.2663928337595402,
+          "n": 1286,
+          "n_papers": 1286
+        },
+        "OfficialEvidenceF1": {
+          "value": 0.4988330394759106,
+          "ci_low": 0.47971909696973597,
+          "ci_high": 0.5183092852533147,
+          "n": 1286,
+          "n_papers": 1286
+        },
+        "OfficialEvidenceF1TextOnly": {
+          "value": 0.5338423450139876,
+          "ci_low": 0.5144794639944715,
+          "ci_high": 0.5534881794007609,
+          "n": 1286,
+          "n_papers": 1286
+        },
+        "OfficialAnswerF1_by_type": {
+          "extractive": {
+            "value": 0.27110218775007183,
+            "ci_low": 0.257770571385962,
+            "ci_high": 0.28492675321977995,
+            "n": 720,
+            "n_papers": 720
+          },
+          "abstractive": {
+            "value": 0.19983814140014222,
+            "ci_low": 0.18223130630985912,
+            "ci_high": 0.21746243079384356,
+            "n": 320,
+            "n_papers": 320
+          },
+          "boolean": {
+            "value": 0.02315926833902369,
+            "ci_low": 0.017996254885520854,
+            "ci_high": 0.02846195083293397,
+            "n": 167,
+            "n_papers": 167
+          },
+          "none": {
+            "value": 0.7848101265822784,
+            "ci_low": 0.6962025316455697,
+            "ci_high": 0.8734177215189873,
+            "n": 79,
+            "n_papers": 79
+          }
+        }
+      },
+      "operational": {
+        "latency_ms": {
+          "n": 1286,
+          "p50": 102020.9944165108,
+          "p95": 113791.22639575507,
+          "mean": 97597.81582547235,
+          "total": 125510791.15155745
+        },
+        "prompt_tokens": {
+          "n": 1286,
+          "p50": 2250.0,
+          "p95": 2540.5,
+          "mean": 2253.608864696734,
+          "total": 2898141.0
+        },
+        "completion_tokens": {
+          "n": 1286,
+          "p50": 400.5,
+          "p95": 776.75,
+          "mean": 397.6384136858476,
+          "total": 511363.0
+        },
+        "cost_usd": {
+          "n": 1286,
+          "p50": 0.010152000000000001,
+          "p95": 0.0149412,
+          "mean": 0.010180322239502333,
+          "total": 13.091894400000001
+        },
+        "generator_cost_per_judged_correct_answer_usd": null
+      }
+    },
+    "B5_short": {
+      "n_rows": 1286,
+      "n_answerable": 1207,
+      "n_unanswerable": 79,
+      "invalid_or_truncated_replies": 0,
+      "abstention": {
+        "abstention_recall": {
+          "value": 0.7088607594936709,
+          "ci_low": 0.6052550357374918,
+          "ci_high": 0.8108108108108109,
+          "n": 79,
+          "n_papers": 79
+        },
+        "false_abstention_rate": {
+          "value": 0.04971002485501243,
+          "ci_low": 0.03807868278200472,
+          "ci_high": 0.06224066390041494,
+          "n": 1207,
+          "n_papers": 1207
+        },
+        "abstention_precision": {
+          "value": 0.4827586206896552,
+          "ci_low": 0.3909591050797726,
+          "ci_high": 0.5725806451612904,
+          "n": 116,
+          "n_papers": 116
+        },
+        "abstention_f1": {
+          "value": 0.5743589743589743,
+          "ci_low": 0.48647902045692104,
+          "ci_high": 0.6528601557007836,
+          "n": 195,
+          "n_papers": 139
+        },
+        "answered_on_unanswerable": {
+          "value": 0.2911392405063291,
+          "ci_low": 0.1891891891891892,
+          "ci_high": 0.394744964262508,
+          "n": 79,
+          "n_papers": 79
+        },
+        "abstention_rate_overall": {
+          "value": 0.09020217729393468,
+          "ci_low": 0.07465007776049767,
+          "ci_high": 0.1057542768273717,
+          "n": 1286,
+          "n_papers": 1286
+        },
+        "balanced_accuracy": 0.8295753673193292
+      },
+      "answerable": {
+        "JudgeCorrect_all": {
+          "value": 0.7628524046434494,
+          "ci_low": 0.7379767827529021,
+          "ci_high": 0.7877280265339967,
+          "n": 1206,
+          "n_papers": 1206
+        },
+        "AnswerF1": {
+          "value": 0.5732111310125823,
+          "ci_low": 0.5537803388306205,
+          "ci_high": 0.5925246044997646,
+          "n": 1207,
+          "n_papers": 1207
+        },
+        "YesNoAccuracy": {
+          "value": 0.8402061855670103,
+          "ci_low": 0.788659793814433,
+          "ci_high": 0.8917525773195877,
+          "n": 194,
+          "n_papers": 194
+        },
+        "JudgeCorrect": {
+          "value": 0.8027923211169284,
+          "ci_low": 0.7792321116928447,
+          "ci_high": 0.8254799301919721,
+          "n": 1146,
+          "n_papers": 1146
+        },
+        "JudgeCorrectOrPartial": {
+          "value": 0.9380453752181501,
+          "ci_low": 0.9240837696335078,
+          "ci_high": 0.9520069808027923,
+          "n": 1146,
+          "n_papers": 1146
+        },
+        "AnswerF1_when_answered": {
+          "value": 0.603196020167556,
+          "ci_low": 0.5842146825232909,
+          "ci_high": 0.6221813465618401,
+          "n": 1147,
+          "n_papers": 1147
+        }
+      },
+      "by_evidence_type": {
+        "table_or_figure_evidence": {
+          "false_abstention_rate": {
+            "value": 0.010869565217391304,
+            "ci_low": 0.0,
+            "ci_high": 0.03260869565217391,
+            "n": 92,
+            "n_papers": 92
+          },
+          "JudgeCorrect_all": {
+            "value": 0.8043478260869565,
+            "ci_low": 0.717391304347826,
+            "ci_high": 0.8804347826086957,
+            "n": 92,
+            "n_papers": 92
+          },
+          "AnswerF1": {
+            "value": 0.5498732017144323,
+            "ci_low": 0.4860094299545651,
+            "ci_high": 0.6132266490798028,
+            "n": 92,
+            "n_papers": 92
+          }
+        },
+        "text_evidence_only": {
+          "false_abstention_rate": {
+            "value": 0.05291479820627803,
+            "ci_low": 0.04035874439461883,
+            "ci_high": 0.06636771300448431,
+            "n": 1115,
+            "n_papers": 1115
+          },
+          "JudgeCorrect_all": {
+            "value": 0.7594254937163375,
+            "ci_low": 0.7333931777378815,
+            "ci_high": 0.7845601436265709,
+            "n": 1114,
+            "n_papers": 1114
+          },
+          "AnswerF1": {
+            "value": 0.5751367718156584,
+            "ci_low": 0.5549961470162563,
+            "ci_high": 0.5956896779757769,
+            "n": 1115,
+            "n_papers": 1115
+          }
+        }
+      },
+      "official": {
+        "OfficialAnswerF1": {
+          "value": 0.5807867293849727,
+          "ci_low": 0.561114724325093,
+          "ci_high": 0.5995227159183132,
+          "n": 1286,
+          "n_papers": 1286
+        },
+        "OfficialEvidenceF1": {
+          "value": null,
+          "ci_low": null,
+          "ci_high": null,
+          "n": 0,
+          "n_papers": 0
+        },
+        "OfficialEvidenceF1TextOnly": {
+          "value": null,
+          "ci_low": null,
+          "ci_high": null,
+          "n": 0,
+          "n_papers": 0
+        },
+        "OfficialAnswerF1_by_type": {
+          "extractive": {
+            "value": 0.5870483017140777,
+            "ci_low": 0.5646969418412796,
+            "ci_high": 0.6090671162572019,
+            "n": 712,
+            "n_papers": 712
+          },
+          "abstractive": {
+            "value": 0.35570661219628336,
+            "ci_low": 0.3241485524018616,
+            "ci_high": 0.38785577404761623,
+            "n": 309,
+            "n_papers": 309
+          },
+          "boolean": {
+            "value": 0.8763440860215054,
+            "ci_low": 0.8279569892473119,
+            "ci_high": 0.9193548387096774,
+            "n": 186,
+            "n_papers": 186
+          },
+          "none": {
+            "value": 0.7088607594936709,
+            "ci_low": 0.6075949367088608,
+            "ci_high": 0.810126582278481,
+            "n": 79,
+            "n_papers": 79
+          }
+        }
+      },
+      "operational": {
+        "latency_ms": {
+          "n": 1286,
+          "p50": 99809.86900049902,
+          "p95": 110935.31500999961,
+          "mean": 95578.95959800917,
+          "total": 122914542.0430398
+        },
+        "prompt_tokens": {
+          "n": 1286,
+          "p50": 9850.5,
+          "p95": 16847.75,
+          "mean": 10042.770606531882,
+          "total": 12915003.0
+        },
+        "completion_tokens": {
+          "n": 1286,
+          "p50": 41.0,
+          "p95": 315.0,
+          "mean": 82.23405909797823,
+          "total": 105753.0
+        },
+        "cost_usd": {
+          "n": 1286,
+          "p50": 0.024505199999999998,
+          "p95": 0.041372400000000004,
+          "mean": 0.025089458164852252,
+          "total": 32.265043199999994
+        },
+        "generator_cost_per_judged_correct_answer_usd": 0.035070699130434785
+      }
+    },
+    "B5_long": {
+      "n_rows": 1286,
+      "n_answerable": 1207,
+      "n_unanswerable": 79,
+      "invalid_or_truncated_replies": 0,
+      "abstention": {
+        "abstention_recall": {
+          "value": 0.7341772151898734,
+          "ci_low": 0.632904934125549,
+          "ci_high": 0.8309904883848546,
+          "n": 79,
+          "n_papers": 79
+        },
+        "false_abstention_rate": {
+          "value": 0.05716652858326429,
+          "ci_low": 0.04459124690338563,
+          "ci_high": 0.07025052950703929,
+          "n": 1207,
+          "n_papers": 1207
+        },
+        "abstention_precision": {
+          "value": 0.4566929133858268,
+          "ci_low": 0.37037037037037035,
+          "ci_high": 0.5431128185907046,
+          "n": 127,
+          "n_papers": 127
+        },
+        "abstention_f1": {
+          "value": 0.5631067961165048,
+          "ci_low": 0.47715736040609136,
+          "ci_high": 0.6407859896873692,
+          "n": 206,
+          "n_papers": 148
+        },
+        "answered_on_unanswerable": {
+          "value": 0.26582278481012656,
+          "ci_low": 0.1690095116151454,
+          "ci_high": 0.36709506587445095,
+          "n": 79,
+          "n_papers": 79
+        },
+        "abstention_rate_overall": {
+          "value": 0.09875583203732503,
+          "ci_low": 0.08320373250388803,
+          "ci_high": 0.1150855365474339,
+          "n": 1286,
+          "n_papers": 1286
+        },
+        "balanced_accuracy": 0.8385053433033045
+      },
+      "citation_label_validity_pooled": {
+        "value": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0,
+        "n": 3722,
+        "n_papers": 1159
+      },
+      "quote_verified_pooled": {
+        "value": 0.9966921645648129,
+        "ci_low": 0.9934464988994698,
+        "ci_high": 0.9989570296203588,
+        "n": 4837,
+        "n_papers": 1159
+      },
+      "claim_supported_pooled": {
+        "value": 0.9775422659601312,
+        "ci_low": 0.9716825882754737,
+        "ci_high": 0.9827974303593796,
+        "n": 3963,
+        "n_papers": 1159
+      },
+      "claim_supported_by_cited_pooled": {
+        "value": 0.8236184708554126,
+        "ci_low": 0.8088265023907957,
+        "ci_high": 0.8377968164113135,
+        "n": 3963,
+        "n_papers": 1159
+      },
+      "per_answer": {
+        "CitationValidity": {
+          "value": 1.0,
+          "ci_low": 1.0,
+          "ci_high": 1.0,
+          "n": 1159,
+          "n_papers": 1159
+        },
+        "HasCitation": {
+          "value": 1.0,
+          "ci_low": 1.0,
+          "ci_high": 1.0,
+          "n": 1159,
+          "n_papers": 1159
+        },
+        "QuoteVerified": {
+          "value": 0.9973252804141503,
+          "ci_low": 0.9951682484900777,
+          "ci_high": 0.998950244463618,
+          "n": 1159,
+          "n_papers": 1159
+        },
+        "ClaimSupported": {
+          "value": 0.9767471958584989,
+          "ci_low": 0.9708358498705778,
+          "ci_high": 0.9823698590739138,
+          "n": 1159,
+          "n_papers": 1159
+        },
+        "ClaimSupportedByCited": {
+          "value": 0.8291630716134599,
+          "ci_low": 0.8152430255967774,
+          "ci_high": 0.8437748058671252,
+          "n": 1159,
+          "n_papers": 1159
+        },
+        "AnswerFullySupported": {
+          "value": 0.9370146678170836,
+          "ci_low": 0.9223468507333908,
+          "ci_high": 0.9508196721311475,
+          "n": 1159,
+          "n_papers": 1159
+        }
+      },
+      "unanswerable_answered_but_fully_supported": {
+        "value": 0.6666666666666666,
+        "ci_low": 0.47619047619047616,
+        "ci_high": 0.8571428571428571,
+        "n": 21,
+        "n_papers": 21
+      },
+      "by_evidence_type": {
+        "table_or_figure_evidence": {
+          "false_abstention_rate": {
+            "value": 0.010869565217391304,
+            "ci_low": 0.0,
+            "ci_high": 0.03260869565217391,
+            "n": 92,
+            "n_papers": 92
+          },
+          "ClaimSupported": {
+            "value": 0.9580586080586081,
+            "ci_low": 0.9271016483516483,
+            "ci_high": 0.9835164835164835,
+            "n": 91,
+            "n_papers": 91
+          },
+          "QuoteVerified": {
+            "value": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0,
+            "n": 91,
+            "n_papers": 91
+          }
+        },
+        "text_evidence_only": {
+          "false_abstention_rate": {
+            "value": 0.06098654708520179,
+            "ci_low": 0.04753363228699552,
+            "ci_high": 0.07533632286995516,
+            "n": 1115,
+            "n_papers": 1115
+          },
+          "ClaimSupported": {
+            "value": 0.9805316778096147,
+            "ci_low": 0.9748324578159815,
+            "ci_high": 0.9860553963705823,
+            "n": 1047,
+            "n_papers": 1047
+          },
+          "QuoteVerified": {
+            "value": 0.997039159503343,
+            "ci_low": 0.9946673034065585,
+            "ci_high": 0.9988697866921362,
+            "n": 1047,
+            "n_papers": 1047
+          }
+        }
+      },
+      "official": {
+        "OfficialAnswerF1": {
+          "value": 0.2553349074311418,
+          "ci_low": 0.24253058069416794,
+          "ci_high": 0.2682853731491717,
+          "n": 1286,
+          "n_papers": 1286
+        },
+        "OfficialEvidenceF1": {
+          "value": 0.6159648782526711,
+          "ci_low": 0.5985541578699722,
+          "ci_high": 0.6331595084718735,
+          "n": 1286,
+          "n_papers": 1286
+        },
+        "OfficialEvidenceF1TextOnly": {
+          "value": 0.6434026081398566,
+          "ci_low": 0.6263737923168268,
+          "ci_high": 0.6600302641128043,
+          "n": 1286,
+          "n_papers": 1286
+        },
+        "OfficialAnswerF1_by_type": {
+          "extractive": {
+            "value": 0.27042142838693883,
+            "ci_low": 0.258536754879206,
+            "ci_high": 0.2823300469117633,
+            "n": 720,
+            "n_papers": 720
+          },
+          "abstractive": {
+            "value": 0.22158080980061498,
+            "ci_low": 0.20481330596302313,
+            "ci_high": 0.23848720887597058,
+            "n": 320,
+            "n_papers": 320
+          },
+          "boolean": {
+            "value": 0.02845151725542292,
+            "ci_low": 0.022887205863304724,
+            "ci_high": 0.03467752366639188,
+            "n": 167,
+            "n_papers": 167
+          },
+          "none": {
+            "value": 0.7341772151898734,
+            "ci_low": 0.6329113924050633,
+            "ci_high": 0.8227848101265823,
+            "n": 79,
+            "n_papers": 79
+          }
+        }
+      },
+      "operational": {
+        "latency_ms": {
+          "n": 1286,
+          "p50": 103365.18504150445,
+          "p95": 115057.06012475275,
+          "mean": 99228.12360240382,
+          "total": 127607366.95269132
+        },
+        "prompt_tokens": {
+          "n": 1286,
+          "p50": 10833.5,
+          "p95": 17997.25,
+          "mean": 11033.440124416797,
+          "total": 14189004.0
+        },
+        "completion_tokens": {
+          "n": 1286,
+          "p50": 465.0,
+          "p95": 889.25,
+          "mean": 473.9774494556765,
+          "total": 609535.0
+        },
+        "cost_usd": {
+          "n": 1286,
+          "p50": 0.0311688,
+          "p95": 0.050302799999999995,
+          "mean": 0.032167985692068427,
+          "total": 41.3680296
+        },
+        "generator_cost_per_judged_correct_answer_usd": null
+      }
+    }
+  },
+  "paired_differences_per_question_interval": {
+    "B5 - B1 | short | JudgeCorrect_all | answerable": {
+      "value": 0.10696517412935323,
+      "ci_low": 0.08289800995024876,
+      "ci_high": 0.1318407960199005,
+      "n": 1206,
+      "n_papers": 1206
+    },
+    "B5 - B1 | short | AnswerF1 | answerable": {
+      "value": 0.055370465601923866,
+      "ci_low": 0.039306833602188576,
+      "ci_high": 0.07144937367138189,
+      "n": 1207,
+      "n_papers": 1207
+    },
+    "B5 - B1 | short | Abstained | answerable": {
+      "value": -0.06213753106876554,
+      "ci_low": -0.07705053852526926,
+      "ci_high": -0.04722452361226181,
+      "n": 1207,
+      "n_papers": 1207
+    },
+    "B5 - B1 | short | Abstained | unanswerable": {
+      "value": -0.12658227848101267,
+      "ci_low": -0.21518987341772153,
+      "ci_high": -0.05063291139240506,
+      "n": 79,
+      "n_papers": 79
+    },
+    "B5 - B1 | long | ClaimSupported | answerable": {
+      "value": 0.023973256924546323,
+      "ci_low": 0.015312798471824254,
+      "ci_high": 0.03260148042024831,
+      "n": 1047,
+      "n_papers": 1047
+    },
+    "B5 - B1 | long | AnswerFullySupported | answerable": {
+      "value": 0.06303724928366762,
+      "ci_low": 0.04202483285577841,
+      "ci_high": 0.08500477554918816,
+      "n": 1047,
+      "n_papers": 1047
+    },
+    "B5 - B1 | long | Abstained | answerable": {
+      "value": -0.06710853355426678,
+      "ci_low": -0.08285004142502071,
+      "ci_high": -0.05136702568351284,
+      "n": 1207,
+      "n_papers": 1207
+    },
+    "B5 - B1 | long | Abstained | unanswerable": {
+      "value": -0.05063291139240506,
+      "ci_low": -0.12658227848101267,
+      "ci_high": 0.012658227848101266,
+      "n": 79,
+      "n_papers": 79
+    }
+  },
+  "b5_paper_over_budget": [],
+  "n_rows": 5144,
+  "n_expected": 5800,
+  "generation_failures": [],
+  "judge_failures": [
+    {
+      "question_id": "2002.00175:b424ad7f9214076b963a0077d7345d7bb5a7a205",
+      "arm": "B5_short",
+      "reason": "AI_COMPLETE returned NULL (the output limit was probably reached)"
+    }
+  ],
+  "cost_usd": {
+    "generator": 93.0054336,
+    "judge": 51.726244799999996,
+    "total": 144.7316784,
+    "note": "from reported token usage and generation.prices; failed attempts and warehouse compute are not included"
+  },
+  "interval": "95% paper-clustered bootstrap, 5000 resamples, seed 0; the *_per_question_interval entries resample questions instead",
+  "official_all_questions": {
+    "B1_short": {
+      "n_rows": 1450,
+      "n_answerable": 1207,
+      "n_unanswerable": 243,
+      "invalid_or_truncated_replies": 0,
+      "abstention": {
+        "abstention_recall": {
+          "value": 0.5390946502057613,
+          "ci_low": 0.47465437788018433,
+          "ci_high": 0.6,
+          "n": 243,
+          "n_papers": 176
+        },
+        "false_abstention_rate": {
+          "value": 0.11184755592377796,
+          "ci_low": 0.09385651722500193,
+          "ci_high": 0.12973916812298522,
+          "n": 1207,
+          "n_papers": 407
+        },
+        "abstention_precision": {
+          "value": 0.4924812030075188,
+          "ci_low": 0.4254525101763908,
+          "ci_high": 0.560607302533532,
+          "n": 266,
+          "n_papers": 198
+        },
+        "abstention_f1": {
+          "value": 0.5147347740667977,
+          "ci_low": 0.4550859654082393,
+          "ci_high": 0.5704453701293064,
+          "n": 509,
+          "n_papers": 250
+        },
+        "answered_on_unanswerable": {
+          "value": 0.4609053497942387,
+          "ci_low": 0.4,
+          "ci_high": 0.5253456221198156,
+          "n": 243,
+          "n_papers": 176
+        },
+        "abstention_rate_overall": {
+          "value": 0.18344827586206897,
+          "ci_low": 0.1636217906647065,
+          "ci_high": 0.20406733306392186,
+          "n": 1450,
+          "n_papers": 416
+        },
+        "balanced_accuracy": 0.7136235471409916
+      },
+      "answerable": {
+        "JudgeCorrect_all": {
+          "value": 0.6553438276719138,
+          "ci_low": 0.6275493309906744,
+          "ci_high": 0.6821833194007847,
+          "n": 1207,
+          "n_papers": 407
+        },
+        "AnswerF1": {
+          "value": 0.5178406654106584,
+          "ci_low": 0.49601286421066043,
+          "ci_high": 0.539354779892134,
+          "n": 1207,
+          "n_papers": 407
+        },
+        "YesNoAccuracy": {
+          "value": 0.711340206185567,
+          "ci_low": 0.6451572580645161,
+          "ci_high": 0.7743589743589744,
+          "n": 194,
+          "n_papers": 157
+        },
+        "JudgeCorrect": {
+          "value": 0.7378731343283582,
+          "ci_low": 0.7112922942754017,
+          "ci_high": 0.7636070644346327,
+          "n": 1072,
+          "n_papers": 399
+        },
+        "JudgeCorrectOrPartial": {
+          "value": 0.917910447761194,
+          "ci_low": 0.8999113447056115,
+          "ci_high": 0.9347214517015415,
+          "n": 1072,
+          "n_papers": 399
+        },
+        "AnswerF1_when_answered": {
+          "value": 0.5830538089092022,
+          "ci_low": 0.5624675351203993,
+          "ci_high": 0.6036002981377543,
+          "n": 1072,
+          "n_papers": 399
+        }
+      },
+      "AnswerF1_when_gold_evidence_in_context": {
+        "value": 0.5695213833705091,
+        "ci_low": 0.5468031445665492,
+        "ci_high": 0.5913419008665618,
+        "n": 980,
+        "n_papers": 384
+      },
+      "AnswerF1_when_gold_evidence_missing": {
+        "value": 0.2752463899418968,
+        "ci_low": 0.22983022701969175,
+        "ci_high": 0.3232525135493949,
+        "n": 214,
+        "n_papers": 162
+      },
+      "gold_evidence_in_context_rate": {
+        "value": 0.8207705192629816,
+        "ci_low": 0.7974570838765754,
+        "ci_high": 0.843049955659595,
+        "n": 1194,
+        "n_papers": 405
+      },
+      "by_evidence_type": {
+        "table_or_figure_evidence": {
+          "false_abstention_rate": {
+            "value": 0.09782608695652174,
+            "ci_low": 0.04395604395604396,
+            "ci_high": 0.16091954022988506,
+            "n": 92,
+            "n_papers": 76
+          },
+          "JudgeCorrect_all": {
+            "value": 0.5,
+            "ci_low": 0.4,
+            "ci_high": 0.6024535642570276,
+            "n": 92,
+            "n_papers": 76
+          },
+          "AnswerF1": {
+            "value": 0.43679058544932464,
+            "ci_low": 0.37156735207248137,
+            "ci_high": 0.4999143131544939,
+            "n": 92,
+            "n_papers": 76
+          }
+        },
+        "text_evidence_only": {
+          "false_abstention_rate": {
+            "value": 0.11300448430493273,
+            "ci_low": 0.09506718259401055,
+            "ci_high": 0.13164783577026518,
+            "n": 1115,
+            "n_papers": 400
+          },
+          "JudgeCorrect_all": {
+            "value": 0.6681614349775785,
+            "ci_low": 0.6390072356576172,
+            "ci_high": 0.6969196655289295,
+            "n": 1115,
+            "n_papers": 400
+          },
+          "AnswerF1": {
+            "value": 0.524528205640652,
+            "ci_low": 0.5028783506311497,
+            "ci_high": 0.5468825047084821,
+            "n": 1115,
+            "n_papers": 400
+          }
+        }
+      },
+      "official": {
+        "OfficialAnswerF1": {
+          "value": 0.5497146835826704,
+          "ci_low": 0.5286224695762132,
+          "ci_high": 0.5705884590028747,
+          "n": 1450,
+          "n_papers": 416
+        },
+        "OfficialEvidenceF1": {
+          "value": null,
+          "ci_low": null,
+          "ci_high": null,
+          "n": 0,
+          "n_papers": 0
+        },
+        "OfficialEvidenceF1TextOnly": {
+          "value": null,
+          "ci_low": null,
+          "ci_high": null,
+          "n": 0,
+          "n_papers": 0
+        },
+        "OfficialAnswerF1_by_type": {
+          "extractive": {
+            "value": 0.5449358758319566,
+            "ci_low": 0.5211539458378047,
+            "ci_high": 0.5687848038577905,
+            "n": 763,
+            "n_papers": 358
+          },
+          "abstractive": {
+            "value": 0.29132007911248536,
+            "ci_low": 0.26216911225135336,
+            "ci_high": 0.3220172290773338,
+            "n": 333,
+            "n_papers": 217
+          },
+          "boolean": {
+            "value": 0.7551262639932591,
+            "ci_low": 0.6938648731394268,
+            "ci_high": 0.8134882909080227,
+            "n": 203,
+            "n_papers": 166
+          },
+          "none": {
+            "value": 0.8675496688741722,
+            "ci_low": 0.8129496402877698,
+            "ci_high": 0.9187542229729728,
+            "n": 151,
+            "n_papers": 118
+          }
+        }
+      },
+      "operational": {
+        "latency_ms": {
+          "n": 1450,
+          "p50": 99648.4209374903,
+          "p95": 111177.53211004456,
+          "mean": 95678.89727409896,
+          "total": 138734401.04744348
+        },
+        "prompt_tokens": {
+          "n": 1450,
+          "p50": 1609.5,
+          "p95": 1906.55,
+          "mean": 1612.628275862069,
+          "total": 2338311.0
+        },
+        "completion_tokens": {
+          "n": 1450,
+          "p50": 39.0,
+          "p95": 327.1999999999998,
+          "mean": 85.13655172413793,
+          "total": 123448.0
+        },
+        "cost_usd": {
+          "n": 1450,
+          "p50": 0.0044724,
+          "p95": 0.007873799999999999,
+          "mean": 0.004891946482758621,
+          "total": 7.0933224
+        },
+        "generator_cost_per_judged_correct_answer_usd": 0.008967537800252844
+      }
+    },
+    "B1_long": {
+      "n_rows": 1450,
+      "n_answerable": 1207,
+      "n_unanswerable": 243,
+      "invalid_or_truncated_replies": 0,
+      "abstention": {
+        "abstention_recall": {
+          "value": 0.5185185185185185,
+          "ci_low": 0.45081967213114754,
+          "ci_high": 0.5798342757177221,
+          "n": 243,
+          "n_papers": 176
+        },
+        "false_abstention_rate": {
+          "value": 0.12427506213753108,
+          "ci_low": 0.10468938108366856,
+          "ci_high": 0.14439971454401548,
+          "n": 1207,
+          "n_papers": 407
+        },
+        "abstention_precision": {
+          "value": 0.45652173913043476,
+          "ci_low": 0.3894736842105263,
+          "ci_high": 0.5247148288973384,
+          "n": 276,
+          "n_papers": 201
+        },
+        "abstention_f1": {
+          "value": 0.48554913294797686,
+          "ci_low": 0.4263550449365329,
+          "ci_high": 0.5415179911877047,
+          "n": 519,
+          "n_papers": 258
+        },
+        "answered_on_unanswerable": {
+          "value": 0.48148148148148145,
+          "ci_low": 0.420165724282278,
+          "ci_high": 0.5491803278688525,
+          "n": 243,
+          "n_papers": 176
+        },
+        "abstention_rate_overall": {
+          "value": 0.19034482758620688,
+          "ci_low": 0.16904131813533732,
+          "ci_high": 0.21203798283324457,
+          "n": 1450,
+          "n_papers": 416
+        },
+        "balanced_accuracy": 0.6971217281904938
+      },
+      "citation_label_validity_pooled": {
+        "value": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0,
+        "n": 2547,
+        "n_papers": 406
+      },
+      "quote_verified_pooled": {
+        "value": 0.9986146386515816,
+        "ci_low": 0.997426268426458,
+        "ci_high": 0.9995466934111878,
+        "n": 4331,
+        "n_papers": 406
+      },
+      "claim_supported_pooled": {
+        "value": 0.9554191137213027,
+        "ci_low": 0.9470215694351835,
+        "ci_high": 0.9634182101611234,
+        "n": 3746,
+        "n_papers": 406
+      },
+      "claim_supported_by_cited_pooled": {
+        "value": 0.900427122263748,
+        "ci_low": 0.8889729947109554,
+        "ci_high": 0.9113990486150252,
+        "n": 3746,
+        "n_papers": 406
+      },
+      "per_answer": {
+        "CitationValidity": {
+          "value": 1.0,
+          "ci_low": 1.0,
+          "ci_high": 1.0,
+          "n": 1174,
+          "n_papers": 406
+        },
+        "HasCitation": {
+          "value": 1.0,
+          "ci_low": 1.0,
+          "ci_high": 1.0,
+          "n": 1174,
+          "n_papers": 406
+        },
+        "QuoteVerified": {
+          "value": 0.9984525837592277,
+          "ci_low": 0.9969006462106559,
+          "ci_high": 0.9996218646015453,
+          "n": 1174,
+          "n_papers": 406
+        },
+        "ClaimSupported": {
+          "value": 0.9556218057921634,
+          "ci_low": 0.9474886942032759,
+          "ci_high": 0.9634637765284692,
+          "n": 1174,
+          "n_papers": 406
+        },
+        "ClaimSupportedByCited": {
+          "value": 0.8978989210675753,
+          "ci_low": 0.886023767403624,
+          "ci_high": 0.9094157443731878,
+          "n": 1174,
+          "n_papers": 406
+        },
+        "AnswerFullySupported": {
+          "value": 0.8824531516183987,
+          "ci_low": 0.8627276576006125,
+          "ci_high": 0.9018616491398278,
+          "n": 1174,
+          "n_papers": 406
+        }
+      },
+      "unanswerable_answered_but_fully_supported": {
+        "value": 0.8632478632478633,
+        "ci_low": 0.7999579831932774,
+        "ci_high": 0.923728813559322,
+        "n": 117,
+        "n_papers": 102
+      },
+      "by_evidence_type": {
+        "table_or_figure_evidence": {
+          "false_abstention_rate": {
+            "value": 0.08695652173913043,
+            "ci_low": 0.03409090909090909,
+            "ci_high": 0.14737739234449745,
+            "n": 92,
+            "n_papers": 76
+          },
+          "ClaimSupported": {
+            "value": 0.94265873015873,
+            "ci_low": 0.9046179545769283,
+            "ci_high": 0.9750981602517548,
+            "n": 84,
+            "n_papers": 71
+          },
+          "QuoteVerified": {
+            "value": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0,
+            "n": 84,
+            "n_papers": 71
+          }
+        },
+        "text_evidence_only": {
+          "false_abstention_rate": {
+            "value": 0.1273542600896861,
+            "ci_low": 0.10759449266438527,
+            "ci_high": 0.14824804048587015,
+            "n": 1115,
+            "n_papers": 400
+          },
+          "ClaimSupported": {
+            "value": 0.9584446728331619,
+            "ci_low": 0.9497370770951209,
+            "ci_high": 0.9663627261426775,
+            "n": 973,
+            "n_papers": 389
+          },
+          "QuoteVerified": {
+            "value": 0.9981329222336417,
+            "ci_low": 0.9963054646720305,
+            "ci_high": 0.9995833333333333,
+            "n": 973,
+            "n_papers": 389
+          }
+        }
+      },
+      "official": {
+        "OfficialAnswerF1": {
+          "value": 0.2817003141798486,
+          "ci_low": 0.26588888425981166,
+          "ci_high": 0.29832374717568827,
+          "n": 1450,
+          "n_papers": 416
+        },
+        "OfficialEvidenceF1": {
+          "value": 0.513940059365392,
+          "ci_low": 0.49443082082085904,
+          "ci_high": 0.532954862586159,
+          "n": 1450,
+          "n_papers": 416
+        },
+        "OfficialEvidenceF1TextOnly": {
+          "value": 0.5449371465693758,
+          "ci_low": 0.5254603081527219,
+          "ci_high": 0.5639757163239689,
+          "n": 1450,
+          "n_papers": 416
+        },
+        "OfficialAnswerF1_by_type": {
+          "extractive": {
+            "value": 0.26961886165350896,
+            "ci_low": 0.25551093982825673,
+            "ci_high": 0.28397096708453634,
+            "n": 771,
+            "n_papers": 357
+          },
+          "abstractive": {
+            "value": 0.20113478968018036,
+            "ci_low": 0.1830868780505607,
+            "ci_high": 0.21820995038559485,
+            "n": 349,
+            "n_papers": 221
+          },
+          "boolean": {
+            "value": 0.024272218936696708,
+            "ci_low": 0.019032506622766173,
+            "ci_high": 0.02974572617408364,
+            "n": 181,
+            "n_papers": 149
+          },
+          "none": {
+            "value": 0.8456375838926175,
+            "ci_low": 0.7870967741935484,
+            "ci_high": 0.9006634258606924,
+            "n": 149,
+            "n_papers": 114
+          }
+        }
+      },
+      "operational": {
+        "latency_ms": {
+          "n": 1450,
+          "p50": 101834.01285401487,
+          "p95": 113943.96177950694,
+          "mean": 97808.9061189775,
+          "total": 141822913.87251738
+        },
+        "prompt_tokens": {
+          "n": 1450,
+          "p50": 2249.5,
+          "p95": 2546.55,
+          "mean": 2252.628275862069,
+          "total": 3266311.0
+        },
+        "completion_tokens": {
+          "n": 1450,
+          "p50": 389.5,
+          "p95": 776.0,
+          "mean": 388.8937931034483,
+          "total": 563896.0
+        },
+        "cost_usd": {
+          "n": 1450,
+          "p50": 0.010045199999999999,
+          "p95": 0.014918879999999999,
+          "mean": 0.010073033379310346,
+          "total": 14.605898400000001
+        },
+        "generator_cost_per_judged_correct_answer_usd": null
+      }
+    },
+    "B5_short": {
+      "n_rows": 1450,
+      "n_answerable": 1207,
+      "n_unanswerable": 243,
+      "invalid_or_truncated_replies": 0,
+      "abstention": {
+        "abstention_recall": {
+          "value": 0.4156378600823045,
+          "ci_low": 0.34854771784232363,
+          "ci_high": 0.48113306228783453,
+          "n": 243,
+          "n_papers": 176
+        },
+        "false_abstention_rate": {
+          "value": 0.04971002485501243,
+          "ci_low": 0.03801623446732494,
+          "ci_high": 0.06190158728805308,
+          "n": 1207,
+          "n_papers": 407
+        },
+        "abstention_precision": {
+          "value": 0.6273291925465838,
+          "ci_low": 0.5467581214531481,
+          "ci_high": 0.7051300578034683,
+          "n": 161,
+          "n_papers": 133
+        },
+        "abstention_f1": {
+          "value": 0.5,
+          "ci_low": 0.43137254901960786,
+          "ci_high": 0.563067632071212,
+          "n": 404,
+          "n_papers": 214
+        },
+        "answered_on_unanswerable": {
+          "value": 0.5843621399176955,
+          "ci_low": 0.5188669377121655,
+          "ci_high": 0.6514522821576764,
+          "n": 243,
+          "n_papers": 176
+        },
+        "abstention_rate_overall": {
+          "value": 0.11103448275862068,
+          "ci_low": 0.0936633940222457,
+          "ci_high": 0.12871988728537803,
+          "n": 1450,
+          "n_papers": 416
+        },
+        "balanced_accuracy": 0.682963917613646
+      },
+      "answerable": {
+        "JudgeCorrect_all": {
+          "value": 0.7628524046434494,
+          "ci_low": 0.7389054546413883,
+          "ci_high": 0.7864411193502825,
+          "n": 1206,
+          "n_papers": 407
+        },
+        "AnswerF1": {
+          "value": 0.5732111310125823,
+          "ci_low": 0.5520690482726623,
+          "ci_high": 0.5934291548494196,
+          "n": 1207,
+          "n_papers": 407
+        },
+        "YesNoAccuracy": {
+          "value": 0.8402061855670103,
+          "ci_low": 0.7837768180551685,
+          "ci_high": 0.8917560601838952,
+          "n": 194,
+          "n_papers": 157
+        },
+        "JudgeCorrect": {
+          "value": 0.8027923211169284,
+          "ci_low": 0.7796445756614399,
+          "ci_high": 0.8259780489035582,
+          "n": 1146,
+          "n_papers": 405
+        },
+        "JudgeCorrectOrPartial": {
+          "value": 0.9380453752181501,
+          "ci_low": 0.9234234234234234,
+          "ci_high": 0.9518906463724742,
+          "n": 1146,
+          "n_papers": 405
+        },
+        "AnswerF1_when_answered": {
+          "value": 0.603196020167556,
+          "ci_low": 0.5825263171387682,
+          "ci_high": 0.6233140392040641,
+          "n": 1147,
+          "n_papers": 405
+        }
+      },
+      "by_evidence_type": {
+        "table_or_figure_evidence": {
+          "false_abstention_rate": {
+            "value": 0.010869565217391304,
+            "ci_low": 0.0,
+            "ci_high": 0.03529411764705882,
+            "n": 92,
+            "n_papers": 76
+          },
+          "JudgeCorrect_all": {
+            "value": 0.8043478260869565,
+            "ci_low": 0.7159090909090909,
+            "ci_high": 0.8842316999395036,
+            "n": 92,
+            "n_papers": 76
+          },
+          "AnswerF1": {
+            "value": 0.5498732017144323,
+            "ci_low": 0.48473941305775603,
+            "ci_high": 0.6121509611997903,
+            "n": 92,
+            "n_papers": 76
+          }
+        },
+        "text_evidence_only": {
+          "false_abstention_rate": {
+            "value": 0.05291479820627803,
+            "ci_low": 0.040940265289572876,
+            "ci_high": 0.06574082083813917,
+            "n": 1115,
+            "n_papers": 400
+          },
+          "JudgeCorrect_all": {
+            "value": 0.7594254937163375,
+            "ci_low": 0.7341980290835924,
+            "ci_high": 0.7848787478747875,
+            "n": 1114,
+            "n_papers": 400
+          },
+          "AnswerF1": {
+            "value": 0.5751367718156584,
+            "ci_low": 0.5538544043287131,
+            "ci_high": 0.5964619733191627,
+            "n": 1115,
+            "n_papers": 400
+          }
+        }
+      },
+      "official": {
+        "OfficialAnswerF1": {
+          "value": 0.5875819222034809,
+          "ci_low": 0.5676902508832844,
+          "ci_high": 0.6077017852488458,
+          "n": 1450,
+          "n_papers": 416
+        },
+        "OfficialEvidenceF1": {
+          "value": null,
+          "ci_low": null,
+          "ci_high": null,
+          "n": 0,
+          "n_papers": 0
+        },
+        "OfficialEvidenceF1TextOnly": {
+          "value": null,
+          "ci_low": null,
+          "ci_high": null,
+          "n": 0,
+          "n_papers": 0
+        },
+        "OfficialAnswerF1_by_type": {
+          "extractive": {
+            "value": 0.579706580245607,
+            "ci_low": 0.5556699655858363,
+            "ci_high": 0.6040260368611247,
+            "n": 765,
+            "n_papers": 361
+          },
+          "abstractive": {
+            "value": 0.35616931723790574,
+            "ci_low": 0.3256488451256596,
+            "ci_high": 0.3876729323601598,
+            "n": 341,
+            "n_papers": 219
+          },
+          "boolean": {
+            "value": 0.886021505376344,
+            "ci_low": 0.8414359344715627,
+            "ci_high": 0.9266138829542121,
+            "n": 210,
+            "n_papers": 172
+          },
+          "none": {
+            "value": 0.753731343283582,
+            "ci_low": 0.6771653543307087,
+            "ci_high": 0.8283582089552238,
+            "n": 134,
+            "n_papers": 106
+          }
+        }
+      },
+      "operational": {
+        "latency_ms": {
+          "n": 1450,
+          "p50": 99781.0255420045,
+          "p95": 111147.58921873436,
+          "mean": 95858.75399351114,
+          "total": 138995193.29059115
+        },
+        "prompt_tokens": {
+          "n": 1450,
+          "p50": 9813.5,
+          "p95": 16661.55,
+          "mean": 9953.966206896552,
+          "total": 14433251.0
+        },
+        "completion_tokens": {
+          "n": 1450,
+          "p50": 43.0,
+          "p95": 329.0999999999999,
+          "mean": 88.01862068965518,
+          "total": 127627.0
+        },
+        "cost_usd": {
+          "n": 1450,
+          "p50": 0.0243324,
+          "p95": 0.04132055999999999,
+          "mean": 0.024945742344827587,
+          "total": 36.1713264
+        },
+        "generator_cost_per_judged_correct_answer_usd": 0.03931665913043478
+      }
+    },
+    "B5_long": {
+      "n_rows": 1450,
+      "n_answerable": 1207,
+      "n_unanswerable": 243,
+      "invalid_or_truncated_replies": 0,
+      "abstention": {
+        "abstention_recall": {
+          "value": 0.43209876543209874,
+          "ci_low": 0.36563434354156715,
+          "ci_high": 0.4977203245340701,
+          "n": 243,
+          "n_papers": 176
+        },
+        "false_abstention_rate": {
+          "value": 0.05716652858326429,
+          "ci_low": 0.04426971360565111,
+          "ci_high": 0.0699835581787521,
+          "n": 1207,
+          "n_papers": 407
+        },
+        "abstention_precision": {
+          "value": 0.603448275862069,
+          "ci_low": 0.5251396648044693,
+          "ci_high": 0.6797759727680301,
+          "n": 174,
+          "n_papers": 143
+        },
+        "abstention_f1": {
+          "value": 0.5035971223021583,
+          "ci_low": 0.43717733403861414,
+          "ci_high": 0.566268834737446,
+          "n": 417,
+          "n_papers": 219
+        },
+        "answered_on_unanswerable": {
+          "value": 0.5679012345679012,
+          "ci_low": 0.5022796754659298,
+          "ci_high": 0.6343656564584328,
+          "n": 243,
+          "n_papers": 176
+        },
+        "abstention_rate_overall": {
+          "value": 0.12,
+          "ci_low": 0.10205444506569751,
+          "ci_high": 0.13818492407220465,
+          "n": 1450,
+          "n_papers": 416
+        },
+        "balanced_accuracy": 0.6874661184244172
+      },
+      "citation_label_validity_pooled": {
+        "value": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0,
+        "n": 4090,
+        "n_papers": 410
+      },
+      "quote_verified_pooled": {
+        "value": 0.9966018501038324,
+        "ci_low": 0.9936854190585533,
+        "ci_high": 0.9986812482881257,
+        "n": 5297,
+        "n_papers": 410
+      },
+      "claim_supported_pooled": {
+        "value": 0.976338157592465,
+        "ci_low": 0.9707381448406815,
+        "ci_high": 0.9814860302369927,
+        "n": 4353,
+        "n_papers": 410
+      },
+      "claim_supported_by_cited_pooled": {
+        "value": 0.8251780381346198,
+        "ci_low": 0.8092457587126676,
+        "ci_high": 0.8402623977533266,
+        "n": 4353,
+        "n_papers": 410
+      },
+      "per_answer": {
+        "CitationValidity": {
+          "value": 1.0,
+          "ci_low": 1.0,
+          "ci_high": 1.0,
+          "n": 1276,
+          "n_papers": 410
+        },
+        "HasCitation": {
+          "value": 1.0,
+          "ci_low": 1.0,
+          "ci_high": 1.0,
+          "n": 1276,
+          "n_papers": 410
+        },
+        "QuoteVerified": {
+          "value": 0.9969174503657262,
+          "ci_low": 0.9948224042775887,
+          "ci_high": 0.9986859992132799,
+          "n": 1276,
+          "n_papers": 410
+        },
+        "ClaimSupported": {
+          "value": 0.9752742946708465,
+          "ci_low": 0.9693137128394121,
+          "ci_high": 0.9807373084932589,
+          "n": 1276,
+          "n_papers": 410
+        },
+        "ClaimSupportedByCited": {
+          "value": 0.8288793103448276,
+          "ci_low": 0.8131773157122778,
+          "ci_high": 0.8440133492482886,
+          "n": 1276,
+          "n_papers": 410
+        },
+        "AnswerFullySupported": {
+          "value": 0.932601880877743,
+          "ci_low": 0.9183164272309584,
+          "ci_high": 0.9462618566048263,
+          "n": 1276,
+          "n_papers": 410
+        }
+      },
+      "unanswerable_answered_but_fully_supported": {
+        "value": 0.855072463768116,
+        "ci_low": 0.7943262411347518,
+        "ci_high": 0.9103448275862069,
+        "n": 138,
+        "n_papers": 116
+      },
+      "by_evidence_type": {
+        "table_or_figure_evidence": {
+          "false_abstention_rate": {
+            "value": 0.010869565217391304,
+            "ci_low": 0.0,
+            "ci_high": 0.03529411764705882,
+            "n": 92,
+            "n_papers": 76
+          },
+          "ClaimSupported": {
+            "value": 0.9580586080586081,
+            "ci_low": 0.9293730811403508,
+            "ci_high": 0.9838386441736956,
+            "n": 91,
+            "n_papers": 75
+          },
+          "QuoteVerified": {
+            "value": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0,
+            "n": 91,
+            "n_papers": 75
+          }
+        },
+        "text_evidence_only": {
+          "false_abstention_rate": {
+            "value": 0.06098654708520179,
+            "ci_low": 0.04796364016299238,
+            "ci_high": 0.07488594532617222,
+            "n": 1115,
+            "n_papers": 400
+          },
+          "ClaimSupported": {
+            "value": 0.9805316778096149,
+            "ci_low": 0.9746566400997789,
+            "ci_high": 0.9859751066686501,
+            "n": 1047,
+            "n_papers": 396
+          },
+          "QuoteVerified": {
+            "value": 0.997039159503343,
+            "ci_low": 0.9947189435131724,
+            "ci_high": 0.9988846398980241,
+            "n": 1047,
+            "n_papers": 396
+          }
+        }
+      },
+      "official": {
+        "OfficialAnswerF1": {
+          "value": 0.2726588382931364,
+          "ci_low": 0.25832932504891176,
+          "ci_high": 0.28766579375209606,
+          "n": 1450,
+          "n_papers": 416
+        },
+        "OfficialEvidenceF1": {
+          "value": 0.6166095765075775,
+          "ci_low": 0.5987108218510625,
+          "ci_high": 0.6336625728618309,
+          "n": 1450,
+          "n_papers": 416
+        },
+        "OfficialEvidenceF1TextOnly": {
+          "value": 0.6406681424626952,
+          "ci_low": 0.6236210014437596,
+          "ci_high": 0.6570477454784122,
+          "n": 1450,
+          "n_papers": 416
+        },
+        "OfficialAnswerF1_by_type": {
+          "extractive": {
+            "value": 0.26701887478516273,
+            "ci_low": 0.2552081379313867,
+            "ci_high": 0.2792042570782513,
+            "n": 776,
+            "n_papers": 354
+          },
+          "abstractive": {
+            "value": 0.21791252958078994,
+            "ci_low": 0.20051990719065133,
+            "ci_high": 0.23560448624363442,
+            "n": 357,
+            "n_papers": 227
+          },
+          "boolean": {
+            "value": 0.02925626028098124,
+            "ci_low": 0.023706931271520532,
+            "ci_high": 0.035425296453228346,
+            "n": 183,
+            "n_papers": 151
+          },
+          "none": {
+            "value": 0.7835820895522388,
+            "ci_low": 0.7111111111111111,
+            "ci_high": 0.8493227932845812,
+            "n": 134,
+            "n_papers": 105
+          }
+        }
+      },
+      "operational": {
+        "latency_ms": {
+          "n": 1450,
+          "p50": 103285.61156200885,
+          "p95": 115299.02209810098,
+          "mean": 99452.89675711813,
+          "total": 144206700.29782128
+        },
+        "prompt_tokens": {
+          "n": 1450,
+          "p50": 10778.5,
+          "p95": 17834.499999999996,
+          "mean": 10940.12827586207,
+          "total": 15863186.0
+        },
+        "completion_tokens": {
+          "n": 1450,
+          "p50": 460.5,
+          "p95": 894.55,
+          "mean": 471.2351724137931,
+          "total": 683291.0
+        },
+        "cost_usd": {
+          "n": 1450,
+          "p50": 0.030943199999999997,
+          "p95": 0.050219639999999996,
+          "mean": 0.03191112993103448,
+          "total": 46.2711384
+        },
+        "generator_cost_per_judged_correct_answer_usd": null
+      }
+    }
+  }
+}
