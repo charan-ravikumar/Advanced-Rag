@@ -1,0 +1,15 @@
+{
+  "query_tag": "advrag-eval/full",
+  "looked_up_utc": "2026-12-10T02:22:37+00:00",
+  "by_model": {
+    "claude-sonnet-5-5": {
+      "calls": 3226,
+      "ai_credits": 12.3116808
+    },
+    "gemini-4-argon": {
+      "calls": 1600,
+      "ai_credits": 7.1574864
+    }
+  },
+  "note": "AI credits only; the usage view lags; warehouse compute is separate"
+}

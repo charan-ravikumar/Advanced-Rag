@@ -26,6 +26,13 @@ OFFICIAL_METRICS = ("OfficialAnswerF1", "OfficialEvidenceF1", "OfficialEvidenceF
 OFFICIAL_TYPES = ("extractive", "abstractive", "boolean", "none")  # the type of the best-matching reference
 
 
+BOOTSTRAP_UNIT = "paper"  # "paper": the PRIMARY paper-clustered bootstrap; "question": rows resampled as independent (a second reading of the same numbers)
+
+
+def _unit(row: dict) -> str:
+    return row["paper_id"] if BOOTSTRAP_UNIT == "paper" else row["question_id"]
+
+
 def ratio_interval(pairs: Sequence[tuple[float, float]], clusters: Sequence[str], *, n_resamples: int = RESAMPLES, seed: int = SEED) -> dict:
     """``sum(numerator) / sum(denominator)`` with a paper-clustered bootstrap interval. ``pairs`` holds one (numerator, denominator) per row.
     A mean is the case denominator = 1. ``n`` is the denominator total; a resample with a zero denominator is dropped."""
@@ -54,11 +61,11 @@ def ratio_interval(pairs: Sequence[tuple[float, float]], clusters: Sequence[str]
 def metric_interval(rows: Sequence[dict], metric: str, **kw) -> dict:
     """Mean of ``row["metrics"][metric]`` over the rows where it is defined."""
     defined = [r for r in rows if r["metrics"].get(metric) is not None]
-    return ratio_interval([(float(r["metrics"][metric]), 1.0) for r in defined], [r["paper_id"] for r in defined], **kw)
+    return ratio_interval([(float(r["metrics"][metric]), 1.0) for r in defined], [_unit(r) for r in defined], **kw)
 
 
 def _rate(rows: Sequence[dict], num: Callable[[dict], bool], den: Callable[[dict], bool], **kw) -> dict:
-    return ratio_interval([(float(den(r) and num(r)), float(den(r))) for r in rows], [r["paper_id"] for r in rows], **kw)
+    return ratio_interval([(float(den(r) and num(r)), float(den(r))) for r in rows], [_unit(r) for r in rows], **kw)
 
 
 def abstention_metrics(rows: Sequence[dict], **kw) -> dict:
@@ -66,7 +73,7 @@ def abstention_metrics(rows: Sequence[dict], **kw) -> dict:
     answerable = lambda r: r["answerable"]  # noqa: E731
     abstained = lambda r: bool(r["abstained"])  # noqa: E731
     every = lambda r: True  # noqa: E731
-    clusters = [r["paper_id"] for r in rows]
+    clusters = [_unit(r) for r in rows]
     recall = _rate(rows, abstained, unanswerable, **kw)
     false_rate = _rate(rows, abstained, answerable, **kw)
     scorable = rows if any(unanswerable(r) for r in rows) else []  # without an unanswerable question precision and F1 mean nothing (B4)
@@ -85,7 +92,7 @@ def abstention_metrics(rows: Sequence[dict], **kw) -> dict:
 def pooled(rows: Sequence[dict], numerator: str, denominator: str, **kw) -> dict:
     """Pooled rate from per-row counts in ``row["counts"]`` (for example valid cited labels / cited labels)."""
     return ratio_interval([(float(r.get("counts", {}).get(numerator, 0)), float(r.get("counts", {}).get(denominator, 0))) for r in rows],
-                          [r["paper_id"] for r in rows], **kw)
+                          [_unit(r) for r in rows], **kw)
 
 
 def _percentiles(values: Sequence[float]) -> dict:
@@ -107,7 +114,7 @@ def summarize_cell(rows: Sequence[dict], mode: str, **kw) -> dict:
             out["AnswerF1_when_gold_evidence_in_context"] = metric_interval([r for r in retrieved if r["gold_evidence_in_context"]], "AnswerF1", **kw)
             out["AnswerF1_when_gold_evidence_missing"] = metric_interval([r for r in retrieved if not r["gold_evidence_in_context"]], "AnswerF1", **kw)
             out["gold_evidence_in_context_rate"] = ratio_interval([(float(r["gold_evidence_in_context"]), 1.0) for r in retrieved],
-                                                                  [r["paper_id"] for r in retrieved], **kw)
+                                                                  [_unit(r) for r in retrieved], **kw)
     else:
         out["citation_label_validity_pooled"] = pooled(rows, "valid_citations", "citations", **kw)
         out["quote_verified_pooled"] = pooled(rows, "verified_quotes", "quotes", **kw)
@@ -130,7 +137,7 @@ def summarize_cell(rows: Sequence[dict], mode: str, **kw) -> dict:
     return out
 
 
-PAIRED = (("B1k10", "B1"), ("B4", "B1"), ("B4", "B1k10"), ("B1", "B0"))
+PAIRED = (("B1k10", "B1"), ("B4", "B1"), ("B4", "B1k10"), ("B1", "B0"), ("B5", "B1"), ("B5", "B0"), ("B4", "B5"))
 PAIRED_METRICS = {"short": ("JudgeCorrect_all", "AnswerF1", "Abstained"), "long": ("ClaimSupported", "AnswerFullySupported", "Abstained")}
 
 
@@ -149,7 +156,7 @@ def paired_differences(rows: Sequence[dict], **kw) -> dict:
                     defined = [(x, y) for x, y in pairs if x["answerable"] is keep and x["metrics"].get(metric) is not None and y["metrics"].get(metric) is not None]
                     if not defined:
                         continue
-                    diff = ratio_interval([(x["metrics"][metric] - y["metrics"][metric], 1.0) for x, y in defined], [x["paper_id"] for x, _ in defined], **kw)
+                    diff = ratio_interval([(x["metrics"][metric] - y["metrics"][metric], 1.0) for x, y in defined], [_unit(x) for x, _ in defined], **kw)
                     out[f"{first} - {second} | {mode} | {metric} | {group}"] = diff
     return out
 

@@ -126,7 +126,7 @@ def test_defaults_equal_the_generation_section_of_config_yaml_and_top_k_is_five(
     assert defaults.top_k == 5 and defaults.providers == ["snowflake_sql"] and defaults.max_question_chars == 500
     assert defaults.judge == {"provider": "snowflake", "model": "gemini-4-argon", "temperature": 0.0, "max_output_tokens": 4096}
     # prices are never typed by hand or estimated: the code default is empty, config.yaml holds what scripts/fetch_prices.py wrote, with its source
-    assert defaults.prices == {} and set(from_yaml.prices) == {defaults.snowflake_model, defaults.judge["model"]}
+    assert defaults.prices == {} and set(from_yaml.prices) == {defaults.snowflake_model, defaults.judge["model"], "claude-haiku-5-5"}  # Haiku: the offline query-transform stage
     text = (ROOT / "config.yaml").read_text(encoding="utf-8")
     assert "scripts/fetch_prices.py" in text and "CreditConsumptionTable.pdf" in text and "sha256" in text
 

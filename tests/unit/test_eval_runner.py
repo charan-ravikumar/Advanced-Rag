@@ -170,7 +170,7 @@ def test_the_new_arms_reach_the_retriever_with_their_settings():
 
 def test_arm_registry_holds_the_preregistered_stage_2a_fifteen_and_the_routed_arms():
     assert rre.ARM_ALIASES["all"] == ["A", "B", "C", "D", "E", "F", "G", "H", "R20_05", "R20_07", "R20_10", "R60_05", "R60_10", "B2", "D2"]
-    assert list(rre.ARMS)[15:] == ["RT1", "RT3", "RT5"] and rre.ARM_ALIASES["2b_corpus"] == ["D", "RT1", "RT3", "RT5"]
+    assert list(rre.ARMS)[15:18] == ["RT1", "RT3", "RT5"] and list(rre.ARMS)[18:23] == ["R0", "R1", "R2", "R3", "R4"] and rre.ARM_ALIASES["2b_corpus"] == ["D", "RT1", "RT3", "RT5"]
     assert rre.select_arms("core") == [rre.ARMS[n] for n in "ABCDEF"]
     assert rre.arm_config(rre.select_arms("core"))["rerank"] is False and rre.arm_config(rre.select_arms("G"))["rerank"] is True
 

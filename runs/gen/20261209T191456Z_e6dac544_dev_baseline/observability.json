@@ -1,0 +1,100 @@
+{
+  "query_tag": "advrag-eval/full",
+  "statements": 4826,
+  "by_model": {
+    "claude-sonnet-5-5": {
+      "statements": 3226,
+      "rows": 4649,
+      "null_rows": 0,
+      "failed_statements": 0,
+      "statement_seconds": 9754.159,
+      "tokens": {
+        "completion_tokens": 909270,
+        "prompt_tokens": 5713384,
+        "total_tokens": 6622654
+      }
+    },
+    "gemini-4-argon": {
+      "statements": 1600,
+      "rows": 3093,
+      "null_rows": 0,
+      "failed_statements": 0,
+      "statement_seconds": 9224.229,
+      "tokens": {
+        "completion_tokens": 153081,
+        "prompt_tokens": 2216881,
+        "total_tokens": 2369962
+      }
+    }
+  },
+  "errors": {},
+  "by_arm": {
+    "B0_short": {
+      "answers": 1001,
+      "prompt_tokens": 171577,
+      "completion_tokens": 48560,
+      "generator_cost_usd": 0.9945048,
+      "judge_cost_usd": 0.22571519999999998,
+      "from_cache": 0,
+      "invalid_replies": 0,
+      "finish_reasons": {
+        "stop": 1001
+      }
+    },
+    "B1_long": {
+      "answers": 1001,
+      "prompt_tokens": 2258073,
+      "completion_tokens": 400037,
+      "generator_cost_usd": 10.219819199999998,
+      "judge_cost_usd": 6.684676799999993,
+      "from_cache": 0,
+      "invalid_replies": 0,
+      "finish_reasons": {
+        "stop": 1001
+      }
+    },
+    "B1_short": {
+      "answers": 1001,
+      "prompt_tokens": 1617433,
+      "completion_tokens": 98476,
+      "generator_cost_usd": 5.063551199999996,
+      "judge_cost_usd": 1.7822063999999995,
+      "from_cache": 0,
+      "invalid_replies": 0,
+      "finish_reasons": {
+        "stop": 1001
+      }
+    },
+    "B4_long": {
+      "answers": 823,
+      "prompt_tokens": 1087526,
+      "completion_tokens": 296557,
+      "generator_cost_usd": 6.168746400000005,
+      "judge_cost_usd": 3.9286559999999993,
+      "from_cache": 0,
+      "invalid_replies": 0,
+      "finish_reasons": {
+        "stop": 823
+      }
+    },
+    "B4_short": {
+      "answers": 823,
+      "prompt_tokens": 578775,
+      "completion_tokens": 65640,
+      "generator_cost_usd": 2.176740000000002,
+      "judge_cost_usd": 1.695768,
+      "from_cache": 0,
+      "invalid_replies": 0,
+      "finish_reasons": {
+        "stop": 823
+      }
+    }
+  },
+  "cost_usd": {
+    "generator": 24.6233616,
+    "judge": 14.317022399999999,
+    "total": 38.940383999999995,
+    "note": "from reported token usage and generation.prices; failed attempts and warehouse compute are not included"
+  },
+  "langfuse": null
+}
