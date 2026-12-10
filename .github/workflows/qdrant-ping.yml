@@ -22,7 +22,7 @@ jobs:
         with:
           python-version: "3.13"
       # the collections the app serves: the configured one and the hosted copy's (app/cloud_app.py)
-      - run: python scripts/qdrant_ping.py --require rag_dev200_recursive_minilm --require rag_dev200_recursive_qwen3
+      - run: python scripts/qdrant_ping.py --require dev281_arctic_headers
         env:
           QDRANT_CLUSTER_ENDPOINT: ${{ secrets.QDRANT_CLUSTER_ENDPOINT }}
           QDRANT_API_KEY: ${{ secrets.QDRANT_API_KEY }}

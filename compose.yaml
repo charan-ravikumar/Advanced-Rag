@@ -3,7 +3,8 @@
 #   docker compose run --rm --build ingest    # once: build the index (the served Qdrant collection, or the data volume with ADVRAG_STORE=chroma)
 #   docker compose up --build                 # API on http://127.0.0.1:8000/docs, UI on http://127.0.0.1:8501
 #
-# Needs the pinned models in the host's HuggingFace cache (default ~/.cache/huggingface; set HF_CACHE_DIR to the folder that holds hub/).
+# The API and the UI need NO model, no HuggingFace cache and no local index: every model call goes to Snowflake Cortex and the index is Qdrant Cloud.
+# Only the one-shot `ingest` tool mounts the host's HuggingFace cache (default ~/.cache/huggingface; HF_CACHE_DIR names the folder that holds hub/).
 # Keys: compose reads a .env file next to this file ONLY to fill the ${...} names below, so only these variables reach a container.
 # `docker compose config` prints their values: use `docker compose config --quiet` to check the file.
 # Ports are published on the host's loopback address only.
@@ -15,12 +16,6 @@ x-index: &index
   build: .
   volumes:
     - data:/data
-    - type: bind
-      source: ${HF_CACHE_DIR:-${HOME}/.cache/huggingface}
-      target: /models
-      read_only: true
-      bind:
-        create_host_path: false   # a wrong path is an error, not a silently empty cache
 
 services:
   api:
@@ -28,11 +23,9 @@ services:
     command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
     init: true
     environment:
-      ADVRAG_STORE: ${ADVRAG_STORE:-}   # empty: config.yaml (qdrant); "chroma" uses the data volume
+      ADVRAG_STORE: ${ADVRAG_STORE:-}   # empty: config.yaml (qdrant, the only store the API serves from)
       QDRANT_CLUSTER_ENDPOINT: ${QDRANT_CLUSTER_ENDPOINT:-}
       QDRANT_API_KEY: ${QDRANT_API_KEY:-}
-      CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:-}
-      CLOUDFLARE_WORKERS_AI_TOKEN: ${CLOUDFLARE_WORKERS_AI_TOKEN:-}
       SNOWFLAKE_ACCOUNT_URL: ${SNOWFLAKE_ACCOUNT_URL:-}
       SNOWFLAKE_PAT: ${SNOWFLAKE_PAT:-}
       SNOWFLAKE_WAREHOUSE: ${SNOWFLAKE_WAREHOUSE:-}
@@ -51,7 +44,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 3
-      start_period: 180s
+      start_period: 60s
 
   ui:
     image: advrag:local
@@ -77,6 +70,14 @@ services:
     <<: *index
     profiles: ["tools"]
     command: ["python", "scripts/ingest.py", "--strategy", "recursive"]
+    volumes:
+      - data:/data
+      - type: bind
+        source: ${HF_CACHE_DIR:-${HOME}/.cache/huggingface}
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false   # a wrong path is an error, not a silently empty cache
     environment:   # used only by the qdrant backend
       ADVRAG_STORE: ${ADVRAG_STORE:-}
       QDRANT_CLUSTER_ENDPOINT: ${QDRANT_CLUSTER_ENDPOINT:-}

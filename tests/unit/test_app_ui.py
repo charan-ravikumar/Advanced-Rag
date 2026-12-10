@@ -252,27 +252,12 @@ def test_the_four_example_questions_come_from_the_artifact_and_asking_one_sets_i
     assert at.selectbox(key="paper_id").value == ex["paper_id"] and any("not representative" in c for c in texts(at.caption))
 
 
-def test_the_reranker_toggle_is_off_by_default_shows_its_measured_cost_from_the_artifact_and_turns_reranking_on():
-    arts = real_artifacts()
-    res = make_resources(artifacts=arts)
+def test_the_served_ui_has_no_reranker_switch_and_never_asks_for_reranking():
+    res = make_resources(artifacts=real_artifacts())
     at = clean(run_app(res))
-    toggle = at.toggle(key="rerank")
-    assert toggle.value is False
-    facts = next(g for g in arts.results["retrieval_test"]["arms"] if g["arm"] == "G")
-    d = next(a for a in arts.results["retrieval_test"]["arms"] if a["arm"] == "D")
-    caption = next(c for c in texts(at.sidebar.caption) if c.startswith("Measured on the TEST split"))
-    assert f"nDCG@10 {d['metrics']['nDCG@10']['mean']:.3f} without" in caption and f"{facts['metrics']['nDCG@10']['mean']:.3f} with" in caption
-    assert "1.2 s" in caption and f"{facts['latency']['rerank_p50_ms'] / 1000:.1f} s" in caption
+    assert [t.key for t in at.toggle if "erank" in str(t.label)] == [] and not any("erank" in c for c in texts(at.sidebar.caption))
     clean(ask(at, Q))
     assert res._fake["retriever"].calls[-1]["rerank"] is False
-    toggle.set_value(True).run()
-    clean(ask(at, Q2))
-    assert res._fake["retriever"].calls[-1]["rerank"] is True
-
-
-def test_without_a_cached_reranker_the_toggle_is_disabled_and_says_why():
-    at = clean(run_app(make_resources(rerank_available=False)))
-    assert at.toggle(key="rerank").proto.disabled and any("not in the local cache" in c for c in texts(at.sidebar.caption))
 
 
 def test_top_k_has_no_slider_and_the_sidebar_names_the_default():

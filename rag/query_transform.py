@@ -137,3 +137,26 @@ class QueryTransformer:
         """What ``Retriever.retrieve(extra_queries=...)`` takes: one ``(text, role)``."""
         t = self.transform(mode, question, title, abstract)
         return [(t.text, t.role)]
+
+
+class ServingExpander:
+    """The served form of the frozen configuration's transform: ``expander(question) -> [(text, role)]`` for ``Retriever.retrieve(extra_queries=...)``.
+
+    One call of the model per NEW question (the in-memory cache answers a repeat). A failed or unusable transformation gives the question itself, as in
+    the pre-registered runs (the lists then duplicate); an error that is not a failed call gives no extra query, and the search is the plain hybrid one."""
+
+    def __init__(self, transformer: QueryTransformer, mode: str):
+        if mode not in MODES:
+            raise ValueError(f"mode must be one of {MODES}")
+        self.transformer, self.mode = transformer, mode
+
+    @property
+    def identity(self) -> str:
+        """Part of an answer's cache key: an answer found with another transform is not the same answer."""
+        return f"{self.mode}:{self.transformer.model}:{prompts.TRANSFORM_PROMPT_VERSION}"
+
+    def __call__(self, question: str) -> list[tuple[str, str]]:
+        try:
+            return self.transformer.extra_queries(self.mode, question)
+        except Exception:  # noqa: BLE001 - optional enrichment: never fail a search because of it
+            return []

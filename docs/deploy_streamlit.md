@@ -1,10 +1,9 @@
 # Deploy on Streamlit Community Cloud
 
 The host runs one script, `app/cloud_app.py`. It starts the API as a second process on `127.0.0.1:8000` (not reachable from outside) and runs
-the ordinary page, which calls it. The hosted copy embeds questions with **Qwen3 on Cloudflare** and searches `rag_dev200_recursive_qwen3`
-(the 200 evaluation papers). It needs no model file and no PyTorch: `app/requirements.txt` is what the host installs.
-
-H13 did not support Qwen3 over MiniLM; serving it here is the owner's choice (2026-12-01). Local runs and evaluation still use MiniLM.
+the ordinary page, which calls it. The hosted copy embeds questions, rewrites them (HyDE) and answers through **Snowflake Cortex**, and searches `dev281_arctic_headers`,
+the collection arm R4 of `eval/final_freeze.json` was measured on. It needs no model file and no PyTorch: `app/requirements.txt` is what the host installs.
+Secrets: the Qdrant and Snowflake names only (no Cloudflare). `/v1/ready` reports Cortex reachability.
 
 ## Create the app
 

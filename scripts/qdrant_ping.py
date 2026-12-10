@@ -1,6 +1,6 @@
 """Keep the free Qdrant cluster active and prove it still answers: a real vector search on every collection, then the demo's ``/v1/ready``.
 
-    python scripts/qdrant_ping.py --require rag_dev200_recursive_minilm
+    python scripts/qdrant_ping.py --require dev281_arctic_headers
 
 Standard library only (the scheduled GitHub Actions job installs nothing). Reads ``QDRANT_CLUSTER_ENDPOINT`` and ``QDRANT_API_KEY`` from the
 environment and never prints them. Exit code 1, with a GitHub error annotation, when the cluster cannot be reached, has no collection, lacks a

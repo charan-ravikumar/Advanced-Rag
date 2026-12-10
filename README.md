@@ -224,7 +224,7 @@ docker compose up --build
 docker compose down        # stop (a local index stays in the volume)
 ```
 
-- **Models:** the host's HuggingFace cache is mounted read-only. The default is `~/.cache/huggingface`; set `HF_CACHE_DIR` to the folder that holds `hub/` if yours is elsewhere (on Windows usually `%USERPROFILE%\.cache\huggingface`). The containers run offline and never download. Without the pinned reranker the app still runs, with reranking unavailable.
+- **Models:** the API and the UI load none and need no HuggingFace cache: queries are embedded (Arctic), rewritten (a HyDE passage by Claude Haiku) and answered by Snowflake Cortex, and the index is Qdrant Cloud. Only the one-shot `ingest` tool mounts the host's HuggingFace cache read-only (default `~/.cache/huggingface`; set `HF_CACHE_DIR` to the folder that holds `hub/`); nothing downloads.
 - **Keys:** put `SNOWFLAKE_ACCOUNT_URL`, `SNOWFLAKE_PAT` (and optionally the Langfuse names, `ADVRAG_API_TOKEN`, `APP_ACCESS_CODE`) in your shell or a `.env` file; only the names listed in `compose.yaml` reach a container. Without Snowflake credentials retrieval works and no answer is generated. `docker compose config` prints the values, so check the file with `docker compose config --quiet`.
 - Ports are published on `127.0.0.1` only (`API_PORT`, `UI_PORT` change them).
 - An index built on the host cannot be reused: ingest manifests record the store location, and the API checks it.
