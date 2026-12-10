@@ -47,8 +47,10 @@ def test_the_postgres_job_cannot_skip_and_uses_the_images_of_the_compose_file():
         assert f"port={job['services'][name]['ports'][0].split(':')[0]} " in job["env"][variable]
 
 
-def test_the_smoke_test_requires_ready_and_only_removes_its_own_volume():
-    assert "/v1/ready" in SMOKE and '["ready"] is True' in SMOKE and "set -euo pipefail" in SMOKE
+def test_the_smoke_test_needs_no_model_cache_and_only_removes_its_own_volume():
+    assert "/v1/ready" in SMOKE and "Snowflake Cortex reachable" in SMOKE and "set -euo pipefail" in SMOKE
+    assert "/models" in SMOKE and "torch" in SMOKE and "ingest" not in SMOKE
+    assert "HF_CACHE_DIR" not in TEXT and "ci_fetch_model" not in TEXT and "actions/cache" not in runs("docker")
     assert "-p advrag-smoke --env-file /dev/null" in SMOKE
     assert [line for line in SMOKE.splitlines() if "down -v" in line and not line.lstrip().startswith("#")] == \
         [line for line in SMOKE.splitlines() if line.strip().startswith("compose --profile tools down -v")]
@@ -59,13 +61,3 @@ def test_every_ignored_advisory_is_a_single_id_with_a_reason():
     lines = (ROOT / ".github" / "pip-audit-ignore.txt").read_text(encoding="utf-8").splitlines()
     entries = [line for line in lines if line.strip() and not line.startswith("#")]
     assert entries and all(re.fullmatch(r"PYSEC-\d{4}-\d+\s+# .{20,}", line) for line in entries)
-
-
-def test_the_model_download_script_refuses_outside_ci(monkeypatch):
-    import importlib.util
-
-    spec = importlib.util.spec_from_file_location("ci_fetch_model", ROOT / "scripts" / "ci_fetch_model.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    monkeypatch.delenv("CI", raising=False)
-    assert module.main() == 2

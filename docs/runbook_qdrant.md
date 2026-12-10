@@ -12,8 +12,8 @@ GitHub Actions secrets. Never print or commit them.
 | `rag_traindev_recursive_minilm` | Qasper train + dev (1,169) | MiniLM, 384 | `--target full_minilm` |
 | `rag_traindev_recursive_qwen3` | Qasper train + dev (1,169) | Qwen3 on Cloudflare, 1024 | `--target full_qwen3` |
 
-The app, ingestion and evaluation use `store.qdrant.serving` (`dev200_minilm`) when `store.backend` is `qdrant`; `ADVRAG_STORE=chroma` goes
-back to the local store. `ADVRAG_SERVING` names another collection; the hosted copy uses `dev200_qwen3` ([deploy_streamlit.md](deploy_streamlit.md)). Every point carries `embed_model`, and the app refuses a collection whose model is not its own. `--stamp-only` records
+The app serves `store.qdrant.serving` (`dev281_arctic_headers`, the frozen collection; vectors from Snowflake Cortex). `ADVRAG_SERVING` names another collection ([deploy_streamlit.md](deploy_streamlit.md)).
+Collections `rag_dev200_recursive_minilm` and `dev281_arctic_raw` are retired (deleted on 2026-12-10 by the owner's instruction); the Qwen3 and `full_*` rows below no longer exist in the cluster. Every point carries `embed_model`, and the app refuses a collection whose model is not its own. `--stamp-only` records
 the model and the size on a collection built without them.
 
 Names and settings: `store.qdrant` in `config.yaml`. The official Qasper test papers are never uploaded (CLAUDE.md rule 28).

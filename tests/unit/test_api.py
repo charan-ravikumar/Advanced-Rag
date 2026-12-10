@@ -81,9 +81,9 @@ def test_answer_returns_the_same_result_as_one_json_body(api):
 def test_retrieve_returns_passages_and_never_calls_the_model(api):
     svc, retriever, provider, *_ = make()
     client = api(svc)
-    response = client.post("/v1/retrieve", json={"question": Q, "doc_ids": ["1234.00001"], "rerank": True})
+    response = client.post("/v1/retrieve", json={"question": Q, "doc_ids": ["1234.00001"]})
     assert response.status_code == 200 and [s["label"] for s in response.json()["sources"]] == ["S1", "S2", "S3", "S4", "S5"]
-    assert provider.calls == [] and retriever.calls[-1]["doc_ids"] == ["1234.00001"] and retriever.calls[-1]["rerank"] is True
+    assert provider.calls == [] and retriever.calls[-1]["doc_ids"] == ["1234.00001"] and retriever.calls[-1]["rerank"] is False
 
 
 def test_feedback_is_recorded_and_the_meta_never_shows_the_server_path(api):
@@ -98,7 +98,7 @@ def test_feedback_is_recorded_and_the_meta_never_shows_the_server_path(api):
 @pytest.mark.parametrize("path", ["/v1/ask", "/v1/answer", "/v1/retrieve"])
 def test_every_query_endpoint_rejects_unknown_fields_wrong_types_and_non_objects(api, path):
     client = api()
-    for body in ({"question": Q, "model": "gpt-9"}, {"question": 5}, {"question": Q, "rerank": "maybe"}, {}, [Q], "just text"):
+    for body in ({"question": Q, "model": "gpt-9"}, {"question": 5}, {"question": Q, "rerank": True}, {}, [Q], "just text"):
         response = client.post(path, json=body)
         assert response.status_code == 422 and code_of(response) == "invalid_request", body
     assert client.post(path, content=b"{not json", headers={"Content-Type": "application/json"}).status_code == 422

@@ -34,7 +34,6 @@ class QueryRequest(StrictModel):
                           examples=["What dataset do the authors evaluate on?"])
     doc_ids: list[DocId] | None = Field(None, max_length=50, description="Restrict the search to these paper ids (Qasper ids: letters, digits, `.`, `_`, `-`; at most 64 characters each). "
                                         "Omit to search all papers.", examples=[["1601.02403"]])
-    rerank: bool = Field(False, description="Re-score the best passages with the cross-encoder before choosing the ones the model sees (slower).")
     session_id: str | None = Field(None, pattern=ID_PATTERN, description="An opaque id chosen by the client (letters, digits, `_`, `-`; at most 64 characters), used to group traces. "
                                    "The rate limit is keyed by the `X-Session-Id` HEADER (same id), else by the client address.")
 
@@ -136,12 +135,11 @@ class Flags(BaseModel):
     langfuse_keys_present: bool
     tracing_on: bool
     prices_configured: bool
-    reranker_available: bool
 
 
 class MetaResponse(BaseModel):
     api_version: str = API_VERSION
-    version_info: dict[str, Any] = Field(..., description="What is running: index, embedder, reranker, generator, prompt, retrieval settings.")
+    version_info: dict[str, Any] = Field(..., description="What is running: index, embedder, query transform, generator, prompt, retrieval settings.")
     limits: Limits
     budget: Budget
     flags: Flags
