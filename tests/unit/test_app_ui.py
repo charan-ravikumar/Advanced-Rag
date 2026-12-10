@@ -535,6 +535,24 @@ def test_the_evaluation_tab_renders_exactly_the_numbers_of_the_artifact():
             assert shown[arm] == (_ci(row["arms"][arm]) if arm in row["arms"] else "—"), (row["metric"], arm)
 
 
+def test_the_official_test_section_comes_first_and_shows_exactly_the_report_numbers():
+    arts = real_artifacts()
+    at = clean(run_app(make_resources(artifacts=arts)))
+    official = arts.results["official_test"]
+    assert official["scope"]["label"] == "TEST" and official["scope"]["split"] == "official test"
+    headings = [m for m in texts(at.markdown) if m.startswith("####")]
+    assert headings[0].startswith("#### Final result on Qasper's official test set")
+    rframe = _frame(at, "Arm", "nDCG@10", "Official Evidence-F1@10")
+    for r, (_, row) in zip(official["retrieval"], rframe.iterrows()):
+        assert row["Arm"] == r["arm"] and row["nDCG@10"] == _ci(r["metrics"]["nDCG@10"]) and row["Official Evidence-F1@10"] == _ci(r["metrics"]["OfficialEvidenceF1@10"])
+    gframe = _frame(at, "Arm", "Official Answer-F1", "Judged correct, PPI-corrected")
+    for g, (_, row) in zip(official["generation"], gframe.iterrows()):
+        assert row["Official Answer-F1"] == _ci(g["official_answer_f1"])
+        assert ("NOT QUOTABLE" in row["Judged correct, PPI-corrected"]) == (not g["judged_correct_ppi"]["quotable"])
+    captions = " ".join(texts(at.caption))
+    assert f"`{official['scope']['run_folder']}`" in captions and "LED-base" in captions and "DEV answers" in captions
+
+
 def test_every_table_has_a_scope_caption_with_its_label_run_folder_and_fingerprint():
     arts = real_artifacts()
     at = clean(run_app(make_resources(artifacts=arts)))
@@ -560,7 +578,7 @@ def test_ragas_scores_are_shown_only_from_a_complete_run_and_labelled_uncalibrat
 def test_the_what_the_data_does_not_show_section_is_always_present_and_states_the_limits_plainly():
     at = clean(run_app(make_resources(artifacts=real_artifacts())))
     text = " ".join(texts(at.markdown))
-    for phrase in ("No generation result on the TEST split", "not exactly repeatable", "uncalibrated", "Answer-F1 is word overlap", "One dataset", "No comparison with other systems"):
+    for phrase in ("The official test set was used once", "not exactly repeatable", "uncalibrated", "Answer-F1 is word overlap", "One dataset", "No comparison with other systems"):
         assert phrase in text
 
 
