@@ -164,15 +164,21 @@ class QdrantStore:
     """VectorStore over one Qdrant collection (made by ``ensure_collection``)."""
 
     def __init__(self, client, collection: str, *, batch_size: int = 128, ef_search: int = 100, embed_model: str | None = None,
-                 attempts: int = 4, retry_wait_s: float | None = None):
+                 attempts: int = 4, retry_wait_s: float | None = None, index_text: Callable[[Chunk], str] | None = None):
         """``embed_model`` names the model of the vectors this store writes; it is stored on every point. ``attempts`` and
-        ``retry_wait_s`` are those of ``call`` for every request of this store and its lexical index (the defaults suit a build)."""
+        ``retry_wait_s`` are those of ``call`` for every request of this store and its lexical index (the defaults suit a build).
+        ``index_text`` (optional) maps a chunk to the text its BM25 sparse vector is made from (``rag.contextual.HeaderText``); the payload text
+        stays the raw chunk. Without it the sparse vector is made from the chunk text."""
+        self.index_text = index_text
         self.attempts, self.retry_wait_s = attempts, retry_wait_s
         self.client, self._name, self._batch, self.ef_search, self.embed_model = client, collection, batch_size, ef_search, embed_model
         self._avglen: float | None = None
 
     def _call(self, fn: Callable[[], Any]) -> Any:
         return metrics.dependency("qdrant")(call)(fn, attempts=self.attempts, wait_s=self.retry_wait_s)
+
+    def sparse_text(self, chunk: Chunk) -> str:
+        return chunk.text if self.index_text is None else self.index_text(chunk)
 
     @property
     def name(self) -> str:
@@ -239,7 +245,7 @@ class QdrantStore:
 
         for i in reversed(range(0, len(chunks), self._batch)):
             part = chunks[i : i + self._batch]
-            terms = sparse.document_vectors([c.text for c in part], self.avglen)
+            terms = sparse.document_vectors([self.sparse_text(c) for c in part], self.avglen)
             points = [models.PointStruct(id=point_id(c.chunk_id),
                                          vector={DENSE: [float(x) for x in e], SPARSE: models.SparseVector(indices=ids, values=values)},
                                          payload=c.to_metadata() | {"text": c.text} | ({} if self.embed_model is None else {MODEL_KEY: self.embed_model}))
@@ -356,7 +362,7 @@ class QdrantLexicalIndex:
         size = self.store._batch
         for i in range(0, len(chunks), size):
             part = chunks[i : i + size]
-            terms = sparse.document_vectors([c.text for c in part], self.store.avglen)
+            terms = sparse.document_vectors([self.store.sparse_text(c) for c in part], self.store.avglen)
             points = [models.PointVectors(id=point_id(c.chunk_id), vector={SPARSE: models.SparseVector(indices=ids, values=values)})
                       for c, (ids, values) in zip(part, terms, strict=True)]
             self.store._call(lambda points=points: self.store.client.update_vectors(self.store.name, points=points, wait=True))

@@ -19,6 +19,7 @@ Behaviour guaranteed by tests/unit/test_retriever.py
 from __future__ import annotations
 
 import asyncio
+import threading
 import time
 from collections.abc import Callable, Generator, Sequence
 from concurrent.futures import wait
@@ -26,8 +27,8 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from rag.concurrency import RetrievalExecutors, Stage, run_chain
-from rag.embedders import EmbeddingUnavailable, embed_query
-from rag.fusion import fuse_rrf, naive_interleave
+from rag.embedders import EmbeddingUnavailable, embed_documents, embed_query
+from rag.fusion import fuse_rrf, fuse_rrf_lists, naive_interleave
 from rag_core import metrics
 
 MODES = ("hybrid", "vector", "lexical")
@@ -148,6 +149,7 @@ class Retriever:
         rrf_k: int | None = None,
         vector_weight: float | None = None,
         lexical_weight: float | None = None,
+        extra_queries: Sequence[tuple[str, str]] = (),
     ) -> Generator[list[list[Stage]], list[Any], RetrievalResult]:
         """The pipeline as a generator, so that ``retrieve`` and ``aretrieve`` share it: it yields the legs to run, receives their
         results and returns the ``RetrievalResult``. What runs in this generator itself (fusion, assembly) is cheap and never blocks."""
@@ -169,6 +171,11 @@ class Retriever:
         if rerank and rerank_k < top_k:
             raise ValueError(f"rerank_k ({rerank_k}) must be >= top_k ({top_k}) when rerank is on")
         limit = rerank_k if rerank else top_k  # the fused list is never longer than this
+        extra_queries = list(extra_queries)
+        if extra_queries and (mode != "hybrid" or fusion != "rrf" or rerank):
+            raise ValueError("extra_queries need mode='hybrid', fusion='rrf' and no rerank")
+        if any(role not in ("query", "document") for _, role in extra_queries):
+            raise ValueError("an extra query's role is 'query' or 'document'")
 
         t_total = time.perf_counter()
         lat = {s: 0.0 for s in STAGES}
@@ -181,16 +188,31 @@ class Retriever:
                 lat["total"] = (time.perf_counter() - t_total) * 1000
                 return RetrievalResult(query, mode, fusion if mode == "hybrid" else None, [], lat, 0, False, params)
 
+        lat_lock = threading.Lock()
+
         def timed(stage: str, fn: Callable[[Any], Any]) -> Callable[[Any], Any]:
             def run(value: Any) -> Any:  # measured inside the task: the waiting time for a worker is only in "total"
                 t = time.perf_counter()
                 out = fn(value)
-                lat[stage] = (time.perf_counter() - t) * 1000
+                with lat_lock:  # extra queries add their own work to the same stage (the sum of work, not of waiting)
+                    lat[stage] += (time.perf_counter() - t) * 1000
                 return out
 
             return run
 
         unavailable: list[str] = []  # set when the embedder could not answer
+
+        def embedder_for(text: str, role: str) -> Callable[[Any], Any]:
+            def embed(_: Any) -> Any:
+                try:
+                    return embed_query(self.embedder, text) if role == "query" else embed_documents(self.embedder, [text])[0]
+                except EmbeddingUnavailable as exc:
+                    if mode != "hybrid":  # nothing to fall back to
+                        raise
+                    unavailable.append(type(exc).__name__)
+                    return None
+
+            return embed
 
         def embed(_: Any) -> Any:
             try:
@@ -220,6 +242,9 @@ class Retriever:
                                      ("db", timed("vector", vector_search))]
         if mode in ("hybrid", "lexical"):
             search_legs["lexical"] = [("db", timed("lexical", lambda _: self.lexical.search(query, candidate_k, doc_ids=doc_ids)))]
+        for i, (text, role) in enumerate(extra_queries, 1):  # a transformed query gets its own pair of legs
+            search_legs[f"vector_{i}"] = [("embed", timed("embed", embedder_for(text, role))), ("db", timed("vector", vector_search))]
+            search_legs[f"lexical_{i}"] = [("db", timed("lexical", lambda _, text=text: self.lexical.search(text, candidate_k, doc_ids=doc_ids)))]
         found = dict(zip(search_legs, (yield list(search_legs.values()))))
         vec_hits: list[tuple] = found.get("vector", [])  # (chunk_id, similarity, text, doc_id, section, char_start, char_end)
         lex_hits: list[tuple[str, float]] = found.get("lexical", [])
@@ -233,11 +258,23 @@ class Retriever:
             legs.setdefault(cid, {})["lexical"] = LegHit(rank, score)
         vec_ids = [h[0] for h in vec_hits]
         lex_ids = [h[0] for h in lex_hits]
+        ranked_lists: list[tuple[list[str], float]] = [(vec_ids, vector_weight), (lex_ids, lexical_weight)]
+        extra_vec_hits: list[tuple] = []
+        for i in range(1, len(extra_queries) + 1):
+            xv, xl = found[f"vector_{i}"], found[f"lexical_{i}"]
+            for rank, (cid, sim, *_rest) in enumerate(xv, 1):
+                legs.setdefault(cid, {})[f"vector_{i}"] = LegHit(rank, sim)
+            for rank, (cid, score) in enumerate(xl, 1):
+                legs.setdefault(cid, {})[f"lexical_{i}"] = LegHit(rank, score)
+            ranked_lists += [([h[0] for h in xv], vector_weight), ([h[0] for h in xl], lexical_weight)]
+            extra_vec_hits += xv
 
         if mode == "vector":
             fused = [(cid, legs[cid]["vector"].score) for cid in vec_ids]
         elif mode == "lexical":
             fused = [(cid, legs[cid]["lexical"].score) for cid in lex_ids]
+        elif extra_queries:
+            fused = fuse_rrf_lists(ranked_lists, k=rrf_k)
         elif fusion == "rrf":
             fused = fuse_rrf(vec_ids, lex_ids, vector_weight=vector_weight,
                              lexical_weight=lexical_weight, k=rrf_k)
@@ -249,7 +286,7 @@ class Retriever:
         lat["fuse"] = (time.perf_counter() - t) * 1000
 
         # ---- hydrate text / doc_id for the survivors (lexical-only hits have neither yet) ------------
-        known = {cid: (text, doc, sec, cs, ce) for cid, _s, text, doc, sec, cs, ce in vec_hits}
+        known = {cid: (text, doc, sec, cs, ce) for cid, _s, text, doc, sec, cs, ce in vec_hits + extra_vec_hits}
         need = [cid for cid, _ in fused if cid not in known]
         if need:
             (chunks,) = yield [[("db", timed("hydrate", lambda _: self.store.get_chunks(need)))]]

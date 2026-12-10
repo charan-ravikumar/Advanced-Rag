@@ -166,6 +166,35 @@ def validate_template(name: str, messages, *, max_chars: int = DEFAULT_MAX_PROMP
     return problems
 
 
+# ---- query transformation (rag/query_transform.py): fixed BEFORE any run, versioned here, never edited after results are seen --------------
+# A change to any text below bumps TRANSFORM_PROMPT_VERSION (it is part of the cache key of the saved transformations). The answer prompts above
+# and PROMPT_VERSION are unaffected.
+TRANSFORM_PROMPT_VERSION = "2026-12-10.1"
+TRANSFORM_SYSTEMS = {
+    "rewrite": (
+        "You rewrite a reader's question about one scientific paper into a standalone search query for finding passages in that paper. "
+        "Use the paper's title and abstract only to resolve what the question refers to and to add the paper's own terminology. "
+        "Do not answer the question. Do not invent facts. Output only the rewritten query, on one line, at most 40 words."
+    ),
+    "hyde": (
+        "Write a hypothetical passage of 2 to 3 sentences, in the style of a scientific paper, that would answer the question below. "
+        "It may be wrong in its details; it is only used to find real passages. Output only the passage."
+    ),
+}
+TRANSFORM_USER = {
+    "rewrite": "<title>\n{title}\n</title>\n<abstract>\n{abstract}\n</abstract>\n<question>\n{question}\n</question>",
+    "hyde": "<question>\n{question}\n</question>",
+}
+
+
+def transform_messages(mode: str, question: str, title: str = "", abstract: str = "") -> list[dict]:
+    """The two messages of a query transformation (``mode`` in {"rewrite", "hyde"}); every untrusted text is escaped. HyDE sees the question only."""
+    if mode not in TRANSFORM_SYSTEMS:
+        raise ValueError(f"mode must be one of {sorted(TRANSFORM_SYSTEMS)}, got {mode!r}")
+    user = TRANSFORM_USER[mode].format(title=escape_text(title), abstract=escape_text(abstract), question=escape_text(question))
+    return [{"role": "system", "content": TRANSFORM_SYSTEMS[mode]}, {"role": "user", "content": user}]
+
+
 def escape_text(text: str) -> str:
     """Escape ``&``, ``<`` and ``>`` so untrusted text can never form or close a tag."""
     return html.escape(str(text), quote=False)

@@ -27,19 +27,19 @@ LABELS = {"correctness": ("correct", "partially_correct", "incorrect"), "support
 COLUMNS = ("item", "kind", "question", "references_or_sources", "answer_or_claim", "allowed_labels", "human_label")
 
 
-def candidates(rows: Sequence[dict], references: dict[str, list[str]]) -> dict[str, list[tuple[dict, str]]]:
+def candidates(rows: Sequence[dict], references: dict[str, list[str]], baselines: Sequence[str] = ("B1",)) -> dict[str, list[tuple[dict, str]]]:
     correctness, support = [], []
     for r in sorted(rows, key=lambda r: (r["arm"], r["question_id"])):
-        if r["baseline"] != "B1" or not r.get("judge"):
+        if r["baseline"] not in baselines or not r.get("judge"):
             continue
         if r["mode"] == "short" and r["answerable"]:
             correctness.append(({"question": r["question"], "references_or_sources": "\n".join(f"- {a}" for a in references[r["question_id"]]),
-                                 "answer_or_claim": r["short_answer"], "question_id": r["question_id"]}, r["judge"]["verdict"]))
+                                 "answer_or_claim": r["short_answer"], "question_id": r["question_id"], "arm": r["baseline"]}, r["judge"]["verdict"]))
         elif r["mode"] == "long":
             sources = "\n\n".join(f"[{s['label']}] {s['text']}" for s in r["used_sources"])
             for verdict in r["judge"]["claims"]:
                 claim = r["claims"][verdict["claim"] - 1]
-                support.append(({"question": r["question"], "references_or_sources": sources, "answer_or_claim": claim["text"], "question_id": r["question_id"]},
+                support.append(({"question": r["question"], "references_or_sources": sources, "answer_or_claim": claim["text"], "question_id": r["question_id"], "arm": r["baseline"]},
                                 "yes" if verdict["supported"] else "no"))
     return {"correctness": correctness, "support": support}
 
@@ -58,6 +58,36 @@ def make(rows: Sequence[dict], references: dict[str, list[str]], out: Path, *, p
             writer.writerow({"item": i, "kind": kind, "allowed_labels": " | ".join(LABELS[kind]), "human_label": "",
                              **{k: data[k] for k in ("question", "references_or_sources", "answer_or_claim")}})
     key = {str(i): {"kind": kind, "question_id": data["question_id"], "judge_label": verdict} for i, (kind, data, verdict) in enumerate(items, 1)}
+    (out / "key.json").write_text(json.dumps(key, indent=2), encoding="utf-8")
+    return len(items)
+
+
+def make_stratified(rows: Sequence[dict], references: dict[str, list[str]], out: Path, *, total: int = 200, baselines: Sequence[str] = ("B0", "B1", "B4", "B5"),
+                    seed: int = SEED) -> int:
+    """``total`` items spread as evenly as the pools allow over (arm, kind, judge verdict); the sheet is shuffled and hides arm and verdict.
+    The arm and verdict stay in key.json. A stratum with fewer items than its share gives the rest to the others."""
+    if (out / "sheet.csv").exists():
+        raise SystemExit(f"REFUSED: {out / 'sheet.csv'} exists; it may hold labels.")
+    rng, strata = random.Random(seed), {}
+    for kind, pool in candidates(rows, references, baselines).items():
+        for data, verdict in pool:
+            strata.setdefault((data["arm"], kind, verdict), []).append((kind, data, verdict))
+    for pool in strata.values():
+        rng.shuffle(pool)
+    items: list[tuple[str, dict, str]] = []
+    while len(items) < total and any(strata.values()):
+        for key in sorted(strata):  # one item per stratum per round: equal shares, small strata run dry first
+            if strata[key] and len(items) < total:
+                items.append(strata[key].pop())
+    rng.shuffle(items)
+    out.mkdir(parents=True, exist_ok=True)
+    with open(out / "sheet.csv", "w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=COLUMNS)
+        writer.writeheader()
+        for i, (kind, data, _) in enumerate(items, 1):
+            writer.writerow({"item": i, "kind": kind, "allowed_labels": " | ".join(LABELS[kind]), "human_label": "",
+                             **{k: data[k] for k in ("question", "references_or_sources", "answer_or_claim")}})
+    key = {str(i): {"kind": kind, "question_id": data["question_id"], "arm": data["arm"], "judge_label": verdict} for i, (kind, data, verdict) in enumerate(items, 1)}
     (out / "key.json").write_text(json.dumps(key, indent=2), encoding="utf-8")
     return len(items)
 
@@ -93,6 +123,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("action", choices=["make", "score"])
     parser.add_argument("folder")
+    parser.add_argument("--stratified", type=int, metavar="N", help="make: N items stratified by arm and verdict over B0, B1, B4, B5")
+    parser.add_argument("--golden", default=str(ROOT / "eval" / "datasets" / "qasper_dev" / "golden_set_v2.json"))
     args = parser.parse_args(argv)
     if args.action == "score":
         print(json.dumps(score(Path(args.folder)), indent=2))
@@ -102,10 +134,10 @@ def main(argv: list[str] | None = None) -> int:
 
     run = Path(args.folder)
     _, rows, _ = load_run(run)
-    golden = json.loads((ROOT / "eval" / "datasets" / "qasper_dev" / "golden_set_v2.json").read_text(encoding="utf-8"))["questions"]
+    golden = json.loads(Path(args.golden).read_text(encoding="utf-8"))["questions"]
     references = {q["id"]: [str(r["answer"]) for r in usable_references(q.get("references") or [])] for q in golden}
     out = ROOT / "eval" / "labels" / run.name
-    n = make(rows, references, out)
+    n = make_stratified(rows, references, out, total=args.stratified) if args.stratified else make(rows, references, out)
     print(f"wrote {n} items to {out / 'sheet.csv'}")
     return 0
 
