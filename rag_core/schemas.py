@@ -85,6 +85,7 @@ class Claim(BaseModel):
 
     text: str
     citations: list[SpanCitation] = Field(default_factory=list)
+    support: str | None = None  # "SUPPORTS" | "PARTIAL" | "NOT_SUPPORTED" when the optional support check ran (rag_core/support.py); None otherwise
 
 
 class AnswerResult(BaseModel):
