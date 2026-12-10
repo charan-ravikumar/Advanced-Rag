@@ -1,9 +1,9 @@
 {
  "schema": 1,
- "built_utc": "2026-12-10T04:58:29+00:00",
+ "built_utc": "2026-12-10T14:19:49+00:00",
  "sources": {
-  "claims_log_sha256": "8017db4a70336851f13e5725693c051e502eebe0d682b312425ad55e7b166034",
-  "claims_log_rows": 184
+  "claims_log_sha256": "e1f5e6857c97ad4e6a95dbd50f19235a5a9dacaca1e13dcebad65e38ae4c9586",
+  "claims_log_rows": 199
  },
  "retrieval_test": {
   "scope": {
@@ -2966,6 +2966,141 @@
    ],
    "code_fingerprint": "e6dac54485fb70cb949f06465d7bd685b3195daa66c701d4e58b06afebd8a9cd",
    "scope_note": "DEV SAMPLE (not a published result): 609 saved long answers (1,903 claims) of B1/B4/B5 from the 250-question sample run, claude-haiku-5-5 support check (prompt 2026-12-10.1, `eval/support/20261209T211053Z_e6dac544_dev_baseline/`), compared with 72 human claim-support labels (`eval/labels/20261209T211053Z_e6dac544_dev_baseline/support_eval.json`); only 2 of the 72 are human 'not supported'"
+  },
+  {
+   "metric": "OFFICIAL TEST retrieval R0 (MiniLM, raw chunks): nDCG@10",
+   "value": "0.476 [0.459, 0.494] over 1208 answerable questions (paper-clustered 0.476 [0.455, 0.496])",
+   "run_folders": [
+    "runs/final/20261210T141905Z_report"
+   ],
+   "code_fingerprint": "15bc2e90bce5f85e7d1e97eae711731d9e24e450733d4dceb2a244f7a418680a",
+   "scope_note": "OFFICIAL TEST (Qasper official test file, opened once on 2026-12-10 through eval/heldout.py; frozen arms R0 and R4 of eval/final_freeze.json; 1450 questions of 416 papers incl. 164 disputed; intervals: 95% bootstrap over questions, paper-clustered in the report; the frozen code fingerprint is in eval/heldout_freeze.json)"
+  },
+  {
+   "metric": "OFFICIAL TEST retrieval R0 (MiniLM, raw chunks): official Evidence-F1@10",
+   "value": "0.151 [0.145, 0.157] over 1208 answerable questions (paper-clustered 0.151 [0.144, 0.158])",
+   "run_folders": [
+    "runs/final/20261210T141905Z_report"
+   ],
+   "code_fingerprint": "15bc2e90bce5f85e7d1e97eae711731d9e24e450733d4dceb2a244f7a418680a",
+   "scope_note": "OFFICIAL TEST (Qasper official test file, opened once on 2026-12-10 through eval/heldout.py; frozen arms R0 and R4 of eval/final_freeze.json; 1450 questions of 416 papers incl. 164 disputed; intervals: 95% bootstrap over questions, paper-clustered in the report; the frozen code fingerprint is in eval/heldout_freeze.json)"
+  },
+  {
+   "metric": "OFFICIAL TEST retrieval frozen R4 (Arctic headers, HyDE): nDCG@10",
+   "value": "0.598 [0.581, 0.615] over 1208 answerable questions (paper-clustered 0.598 [0.577, 0.617])",
+   "run_folders": [
+    "runs/final/20261210T141905Z_report"
+   ],
+   "code_fingerprint": "15bc2e90bce5f85e7d1e97eae711731d9e24e450733d4dceb2a244f7a418680a",
+   "scope_note": "OFFICIAL TEST (Qasper official test file, opened once on 2026-12-10 through eval/heldout.py; frozen arms R0 and R4 of eval/final_freeze.json; 1450 questions of 416 papers incl. 164 disputed; intervals: 95% bootstrap over questions, paper-clustered in the report; the frozen code fingerprint is in eval/heldout_freeze.json)"
+  },
+  {
+   "metric": "OFFICIAL TEST retrieval frozen R4 (Arctic headers, HyDE): official Evidence-F1@10",
+   "value": "0.175 [0.169, 0.181] over 1208 answerable questions (paper-clustered 0.175 [0.167, 0.182])",
+   "run_folders": [
+    "runs/final/20261210T141905Z_report"
+   ],
+   "code_fingerprint": "15bc2e90bce5f85e7d1e97eae711731d9e24e450733d4dceb2a244f7a418680a",
+   "scope_note": "OFFICIAL TEST (Qasper official test file, opened once on 2026-12-10 through eval/heldout.py; frozen arms R0 and R4 of eval/final_freeze.json; 1450 questions of 416 papers incl. 164 disputed; intervals: 95% bootstrap over questions, paper-clustered in the report; the frozen code fingerprint is in eval/heldout_freeze.json)"
+  },
+  {
+   "metric": "OFFICIAL TEST frozen RAG: official Answer-F1 (short answers, all questions)",
+   "value": "54.97 [52.94, 56.99] (paper-clustered 54.97 [52.86, 57.06])",
+   "run_folders": [
+    "runs/final/20261210T141905Z_report"
+   ],
+   "code_fingerprint": "15bc2e90bce5f85e7d1e97eae711731d9e24e450733d4dceb2a244f7a418680a",
+   "scope_note": "OFFICIAL TEST (Qasper official test file, opened once on 2026-12-10 through eval/heldout.py; frozen arms R0 and R4 of eval/final_freeze.json; 1450 questions of 416 papers incl. 164 disputed; intervals: 95% bootstrap over questions, paper-clustered in the report; the frozen code fingerprint is in eval/heldout_freeze.json)"
+  },
+  {
+   "metric": "OFFICIAL TEST frozen RAG: official Evidence-F1 (long answers, cited passages, all questions)",
+   "value": "51.39 [49.53, 53.19]",
+   "run_folders": [
+    "runs/final/20261210T141905Z_report"
+   ],
+   "code_fingerprint": "15bc2e90bce5f85e7d1e97eae711731d9e24e450733d4dceb2a244f7a418680a",
+   "scope_note": "OFFICIAL TEST (Qasper official test file, opened once on 2026-12-10 through eval/heldout.py; frozen arms R0 and R4 of eval/final_freeze.json; 1450 questions of 416 papers incl. 164 disputed; intervals: 95% bootstrap over questions, paper-clustered in the report; the frozen code fingerprint is in eval/heldout_freeze.json)"
+  },
+  {
+   "metric": "OFFICIAL TEST frozen RAG: judged correct, PPI-corrected (transferred dev rectifier)",
+   "value": "judge 0.737, PPI 0.813 [0.755, 0.871]; kappa binary 0.69, pooled 0.63",
+   "run_folders": [
+    "runs/final/20261210T141905Z_report"
+   ],
+   "code_fingerprint": "15bc2e90bce5f85e7d1e97eae711731d9e24e450733d4dceb2a244f7a418680a",
+   "scope_note": "OFFICIAL TEST (Qasper official test file, opened once on 2026-12-10 through eval/heldout.py; frozen arms R0 and R4 of eval/final_freeze.json; 1450 questions of 416 papers incl. 164 disputed; intervals: 95% bootstrap over questions, paper-clustered in the report; the frozen code fingerprint is in eval/heldout_freeze.json)"
+  },
+  {
+   "metric": "OFFICIAL TEST frozen RAG: cost per judged-correct answer (short answers)",
+   "value": "0.0122 [0.0117, 0.0128] USD",
+   "run_folders": [
+    "runs/final/20261210T141905Z_report"
+   ],
+   "code_fingerprint": "15bc2e90bce5f85e7d1e97eae711731d9e24e450733d4dceb2a244f7a418680a",
+   "scope_note": "OFFICIAL TEST (Qasper official test file, opened once on 2026-12-10 through eval/heldout.py; frozen arms R0 and R4 of eval/final_freeze.json; 1450 questions of 416 papers incl. 164 disputed; intervals: 95% bootstrap over questions, paper-clustered in the report; the frozen code fingerprint is in eval/heldout_freeze.json)"
+  },
+  {
+   "metric": "OFFICIAL TEST frozen RAG: cost per judged-correct answer (all modes)",
+   "value": "0.0430 [0.0412, 0.0452] USD",
+   "run_folders": [
+    "runs/final/20261210T141905Z_report"
+   ],
+   "code_fingerprint": "15bc2e90bce5f85e7d1e97eae711731d9e24e450733d4dceb2a244f7a418680a",
+   "scope_note": "OFFICIAL TEST (Qasper official test file, opened once on 2026-12-10 through eval/heldout.py; frozen arms R0 and R4 of eval/final_freeze.json; 1450 questions of 416 papers incl. 164 disputed; intervals: 95% bootstrap over questions, paper-clustered in the report; the frozen code fingerprint is in eval/heldout_freeze.json)"
+  },
+  {
+   "metric": "OFFICIAL TEST B5 whole paper: official Answer-F1 (short answers, all questions)",
+   "value": "58.76 [56.89, 60.62] (paper-clustered 58.76 [56.77, 60.77])",
+   "run_folders": [
+    "runs/final/20261210T141905Z_report"
+   ],
+   "code_fingerprint": "15bc2e90bce5f85e7d1e97eae711731d9e24e450733d4dceb2a244f7a418680a",
+   "scope_note": "OFFICIAL TEST (Qasper official test file, opened once on 2026-12-10 through eval/heldout.py; frozen arms R0 and R4 of eval/final_freeze.json; 1450 questions of 416 papers incl. 164 disputed; intervals: 95% bootstrap over questions, paper-clustered in the report; the frozen code fingerprint is in eval/heldout_freeze.json)"
+  },
+  {
+   "metric": "NOT QUOTABLE: OFFICIAL TEST B5 whole paper: judged correct, PPI-corrected (transferred dev rectifier)",
+   "value": "judge 0.802, PPI 0.903 [0.862, 0.945]; kappa binary 0.53, pooled 0.63",
+   "run_folders": [
+    "runs/final/20261210T141905Z_report"
+   ],
+   "code_fingerprint": "15bc2e90bce5f85e7d1e97eae711731d9e24e450733d4dceb2a244f7a418680a",
+   "scope_note": "OFFICIAL TEST (Qasper official test file, opened once on 2026-12-10 through eval/heldout.py; frozen arms R0 and R4 of eval/final_freeze.json; 1450 questions of 416 papers incl. 164 disputed; intervals: 95% bootstrap over questions, paper-clustered in the report; the frozen code fingerprint is in eval/heldout_freeze.json)"
+  },
+  {
+   "metric": "OFFICIAL TEST B5 whole paper: cost per judged-correct answer (short answers)",
+   "value": "0.0423 [0.0406, 0.0442] USD",
+   "run_folders": [
+    "runs/final/20261210T141905Z_report"
+   ],
+   "code_fingerprint": "15bc2e90bce5f85e7d1e97eae711731d9e24e450733d4dceb2a244f7a418680a",
+   "scope_note": "OFFICIAL TEST (Qasper official test file, opened once on 2026-12-10 through eval/heldout.py; frozen arms R0 and R4 of eval/final_freeze.json; 1450 questions of 416 papers incl. 164 disputed; intervals: 95% bootstrap over questions, paper-clustered in the report; the frozen code fingerprint is in eval/heldout_freeze.json)"
+  },
+  {
+   "metric": "OFFICIAL TEST B5 whole paper: cost per judged-correct answer (all modes)",
+   "value": "0.1373 [0.1320, 0.1433] USD",
+   "run_folders": [
+    "runs/final/20261210T141905Z_report"
+   ],
+   "code_fingerprint": "15bc2e90bce5f85e7d1e97eae711731d9e24e450733d4dceb2a244f7a418680a",
+   "scope_note": "OFFICIAL TEST (Qasper official test file, opened once on 2026-12-10 through eval/heldout.py; frozen arms R0 and R4 of eval/final_freeze.json; 1450 questions of 416 papers incl. 164 disputed; intervals: 95% bootstrap over questions, paper-clustered in the report; the frozen code fingerprint is in eval/heldout_freeze.json)"
+  },
+  {
+   "metric": "OFFICIAL TEST frozen RAG minus B5: official Answer-F1 difference (paired)",
+   "value": "-3.79 [-5.32, -2.27] points; wins 378, losses 483, ties 589 (paper-clustered -3.79 [-5.52, -2.06])",
+   "run_folders": [
+    "runs/final/20261210T141905Z_report"
+   ],
+   "code_fingerprint": "15bc2e90bce5f85e7d1e97eae711731d9e24e450733d4dceb2a244f7a418680a",
+   "scope_note": "OFFICIAL TEST (Qasper official test file, opened once on 2026-12-10 through eval/heldout.py; frozen arms R0 and R4 of eval/final_freeze.json; 1450 questions of 416 papers incl. 164 disputed; intervals: 95% bootstrap over questions, paper-clustered in the report; the frozen code fingerprint is in eval/heldout_freeze.json)"
+  },
+  {
+   "metric": "Published LED-base reference (Dasigi et al. 2021), official test",
+   "value": "Answer-F1 33.63, Evidence-F1 29.85 (LED-large Evidence-F1 39.37)",
+   "run_folders": [
+    "runs/final/20261210T141905Z_report"
+   ],
+   "code_fingerprint": "15bc2e90bce5f85e7d1e97eae711731d9e24e450733d4dceb2a244f7a418680a",
+   "scope_note": "OFFICIAL TEST (Qasper official test file, opened once on 2026-12-10 through eval/heldout.py; frozen arms R0 and R4 of eval/final_freeze.json; 1450 questions of 416 papers incl. 164 disputed; intervals: 95% bootstrap over questions, paper-clustered in the report; the frozen code fingerprint is in eval/heldout_freeze.json)"
   }
  ]
 }

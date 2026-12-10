@@ -1,0 +1,138 @@
+{
+  "kind": "build test416 collection",
+  "target": "test416_minilm_raw",
+  "collection": "test416_minilm_raw",
+  "complete": true,
+  "created_this_run": true,
+  "started_utc": "2026-12-10T07:14:27.000544+00:00",
+  "code_fingerprint": "15bc2e90bce5f85e7d1e97eae711731d9e24e450733d4dceb2a244f7a418680a",
+  "source": {
+    "corpus_file": "corpus_test.json (private folder, not in the repository)",
+    "sha256": "98681c2747ba2435e94ffc4523eaec44f1a2bfdcf4774a6364519ef615af49e8",
+    "papers": 416,
+    "chunks": 15305,
+    "target": "test416_minilm_raw",
+    "collection": "test416_minilm_raw",
+    "bm25_avglen": 106.48624632473047,
+    "term_id_collisions": 0,
+    "chunk_report_raw": {
+      "chunks": 15305,
+      "minilm_tokens": {
+        "max": 256,
+        "mean": 151.8
+      },
+      "chars": {
+        "max": 1286,
+        "mean": 672.9
+      },
+      "longest_chunk": {
+        "chunk_id": "1d96488f11fb1313",
+        "chars": 1286,
+        "minilm_tokens": 232
+      }
+    },
+    "chunk_report_embedded_text": {
+      "chunks": 15305,
+      "minilm_tokens": {
+        "max": 256,
+        "mean": 151.8
+      },
+      "chars": {
+        "max": 1286,
+        "mean": 672.9
+      },
+      "longest_chunk": {
+        "chunk_id": "1d96488f11fb1313",
+        "chars": 1286,
+        "minilm_tokens": 232
+      }
+    }
+  },
+  "embedder": {
+    "chunker": [
+      "sentence-transformers/all-MiniLM-L6-v2",
+      "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+    ],
+    "vectors": [
+      "sentence-transformers/all-MiniLM-L6-v2",
+      "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+    ],
+    "dims": 384,
+    "stats": null,
+    "query_tag": null
+  },
+  "server": {
+    "collection": {
+      "points": 15305,
+      "indexed_vectors": 28711,
+      "segments": 2,
+      "status": "green"
+    },
+    "memory_bytes_before": {
+      "memory_active_bytes": 109772800.0,
+      "memory_allocated_bytes": 53073360.0,
+      "memory_metadata_bytes": 4863184.0,
+      "memory_resident_bytes": 113573888.0,
+      "memory_retained_bytes": 259719168.0
+    },
+    "memory_bytes": {
+      "memory_active_bytes": 138608640.0,
+      "memory_allocated_bytes": 72826208.0,
+      "memory_metadata_bytes": 5190864.0,
+      "memory_resident_bytes": 147849216.0,
+      "memory_retained_bytes": 225443840.0
+    }
+  },
+  "report": {
+    "ingest_signature": "bf5b8f6fad0b65dbdb0546130427860c4be206a0ca3b1aeaad4876bdcf6bb2e9",
+    "docs": {
+      "ingested": 416,
+      "skipped_unchanged": 0,
+      "replaced_old_version": 0,
+      "lexical_backfilled": 0
+    },
+    "chunks": {
+      "written_this_run": 15305,
+      "total_in_store_for_processed_docs": 15305,
+      "per_doc": {
+        "min": 8,
+        "median": 35.0,
+        "max": 199
+      }
+    },
+    "verification": {
+      "store_count": 15305,
+      "sum_of_chunk_counts": 15305,
+      "orphan_doc_ids": 0,
+      "duplicate_chunk_ids": 0,
+      "docs_without_chunks": 0,
+      "docs_with_missing_chunks": 0,
+      "round_trip": {
+        "sampled": 20,
+        "unlocated_skipped": 0,
+        "mismatches": 0
+      },
+      "token_check": {
+        "counter": "wordpiece-real",
+        "max_seq_length": 256,
+        "chunks_checked": 15305,
+        "chunks_over_max_seq_length": 0
+      },
+      "lexical": {
+        "count": 15305,
+        "store_count": 15305,
+        "count_parity": true,
+        "id_set_parity": true,
+        "missing_in_lexical": 0,
+        "extra_in_lexical": 0,
+        "fts_rows": null
+      },
+      "ok": true,
+      "problems": []
+    },
+    "chunk_ids_equal_expected": true,
+    "sparse_ids_equal_expected": true,
+    "signature_check": true
+  },
+  "duration_s": 1828.9
+}
