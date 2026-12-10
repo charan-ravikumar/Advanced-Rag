@@ -170,11 +170,11 @@ python -m venv "$env:LOCALAPPDATA\advrag\venv"
 & "$env:LOCALAPPDATA\advrag\venv\Scripts\python.exe" -m pip install -r requirements.lock
 & "$env:LOCALAPPDATA\advrag\venv\Scripts\python.exe" -m pip install -e . --no-deps
 
-# one-time: build the served Qdrant collection (needs QDRANT_CLUSTER_ENDPOINT and QDRANT_API_KEY; incremental; never clears a collection).
-# For the local store instead, set $env:ADVRAG_STORE = "chroma" and $env:CHROMA_LOCAL_PATH to its folder.
+# only if the served Qdrant collection does not exist yet: build it (needs the QDRANT_* and SNOWFLAKE_* variables; resumable;
+# never clears a collection). For an offline local store instead, set $env:ADVRAG_STORE = "chroma" and $env:CHROMA_LOCAL_PATH.
 & "$env:LOCALAPPDATA\advrag\venv\Scripts\python.exe" scripts\ingest.py --strategy recursive
 
-# 1) start the API (opens the index and loads the models; set SNOWFLAKE_ACCOUNT_URL and SNOWFLAKE_PAT in the environment or in .env to enable answers)
+# 1) start the API (opens the Qdrant collection, loads no model; needs SNOWFLAKE_ACCOUNT_URL and SNOWFLAKE_PAT in the environment or in .env)
 & "$env:LOCALAPPDATA\advrag\venv\Scripts\python.exe" -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 #    docs: http://127.0.0.1:8000/docs    readiness: http://127.0.0.1:8000/v1/ready
 
@@ -204,8 +204,8 @@ Settings live in [config.yaml](config.yaml). Environment variables (values are n
 | Variable | Read by | Purpose |
 |---|---|---|
 | `QDRANT_CLUSTER_ENDPOINT`, `QDRANT_API_KEY` | API | the served index ([runbook](docs/runbook_qdrant.md)) |
-| `ADVRAG_STORE` | API | optional: `qdrant` (default, from `config.yaml`) or `chroma` |
-| `ADVRAG_INDEX_DIR` or `CHROMA_LOCAL_PATH` | API | `chroma` only: folder of the store (no default: nothing opens a store you did not name) |
+| `ADVRAG_STORE` | ingestion, evaluation | optional: `qdrant` (default, from `config.yaml`) or `chroma` (offline only; the API serves Qdrant only) |
+| `ADVRAG_INDEX_DIR` or `CHROMA_LOCAL_PATH` | ingestion, evaluation | `chroma` only: folder of the store (no default: nothing opens a store you did not name) |
 | `SNOWFLAKE_ACCOUNT_URL`, `SNOWFLAKE_PAT` | API | query embeddings (`AI_EMBED`), the HyDE rewrite and answers (`AI_COMPLETE`); answers arrive at once, not streamed |
 | `SNOWFLAKE_WAREHOUSE` | API | optional; otherwise the user's default warehouse |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | API | optional tracing and metrics |
@@ -224,27 +224,29 @@ The suite is hermetic: it blocks non-loopback network access and `chromadb.Cloud
 
 ## Continuous integration
 
-Every push and pull request runs [ci.yml](.github/workflows/ci.yml): ruff, mypy on `rag_core`, the fast test subset (slow and model tests are skipped), the Qdrant and Postgres integration tests against service containers, a Docker build with a smoke test that indexes five papers and requires `GET /v1/ready` to report ready, and `pip-audit` on the runtime lock. Advisories that are ignored are listed with their reasons in [pip-audit-ignore.txt](.github/pip-audit-ignore.txt). The badge does not cover answer quality: no model is called. CI also rebuilds [runs/index.jsonl](runs/index.jsonl), one row per saved run (code fingerprint, config hash, split, metrics), and fails if the committed file is out of date; after adding a run, run `python scripts/runs_index.py`.
+Every push and pull request runs [ci.yml](.github/workflows/ci.yml): ruff, mypy on `rag_core`, the fast test subset (slow and model tests are skipped), the Qdrant and Postgres integration tests against service containers, a Docker build with a smoke test that starts the API and the UI with no key, model or index and checks that `/v1/ready` names the failing Snowflake and Qdrant checks and that no local model was loaded, and `pip-audit` on the runtime lock. Advisories that are ignored are listed with their reasons in [pip-audit-ignore.txt](.github/pip-audit-ignore.txt). The badge does not cover answer quality: no model is called. CI also rebuilds [runs/index.jsonl](runs/index.jsonl), one row per saved run (code fingerprint, config hash, split, metrics), and fails if the committed file is out of date; after adding a run, run `python scripts/runs_index.py`.
 
 ## Docker
 
-`compose.yaml` runs the API and the UI from one image. The build uses public PyPI at the locked versions plus PyTorch's public CPU wheel index; it needs no credentials. The image holds code and packages only: models, the index and API keys are supplied at run time.
+`compose.yaml` runs the API and the UI from one image. The build uses public PyPI at the locked versions plus PyTorch's public CPU wheel index; it needs no credentials. The image holds code and packages only: the index and API keys are supplied at run time.
 
 ```bash
-# once: build the index (needs the pinned embedding model in your HuggingFace cache). By default this builds the served
-# Qdrant collection (needs the QDRANT_* variables); `export ADVRAG_STORE=chroma` first to build into the data volume instead.
+# only if the served collection does not exist yet (it lives in Qdrant Cloud, so normally it does): build it.
+# Builds `dev281_arctic_headers` (store.qdrant.serving) with Arctic vectors from Snowflake Cortex, so it needs the QDRANT_*
+# and SNOWFLAKE_* variables, plus the MiniLM tokenizer in your HuggingFace cache (it decides the chunk boundaries).
+# Resumable: papers already stored are skipped and vectors are cached in the data volume.
 docker compose run --rm --build ingest
 
 # API on http://127.0.0.1:8000/docs, UI on http://127.0.0.1:8501
 docker compose up --build
 
-docker compose down        # stop (a local index stays in the volume)
+docker compose down        # stop (the index is in Qdrant Cloud; the data volume keeps ingest manifests, the vector cache and feedback)
 ```
 
-- **Models:** the API and the UI load none and need no HuggingFace cache: queries are embedded (Arctic), rewritten (a HyDE passage by Claude Haiku) and answered by Snowflake Cortex, and the index is Qdrant Cloud. Only the one-shot `ingest` tool mounts the host's HuggingFace cache read-only (default `~/.cache/huggingface`; set `HF_CACHE_DIR` to the folder that holds `hub/`); nothing downloads.
-- **Keys:** put `SNOWFLAKE_ACCOUNT_URL`, `SNOWFLAKE_PAT` (and optionally the Langfuse names, `ADVRAG_API_TOKEN`, `APP_ACCESS_CODE`) in your shell or a `.env` file; only the names listed in `compose.yaml` reach a container. Without Snowflake credentials retrieval works and no answer is generated. `docker compose config` prints the values, so check the file with `docker compose config --quiet`.
+- **Models:** the API and the UI load none and need no HuggingFace cache: queries are embedded (Arctic), rewritten (a HyDE passage by Claude Haiku) and answered by Snowflake Cortex, and the index is Qdrant Cloud. Only the one-shot `ingest` tool mounts the host's HuggingFace cache read-only, for the chunking tokenizer (default `~/.cache/huggingface`; set `HF_CACHE_DIR` to the folder that holds `hub/`); nothing downloads.
+- **Keys:** put `QDRANT_CLUSTER_ENDPOINT`, `QDRANT_API_KEY`, `SNOWFLAKE_ACCOUNT_URL`, `SNOWFLAKE_PAT` (and optionally `SNOWFLAKE_WAREHOUSE`, the Langfuse names, `ADVRAG_API_TOKEN`, `APP_ACCESS_CODE`) in your shell or a `.env` file; only the names listed in `compose.yaml` reach a container. Without Snowflake credentials the API reports not ready: queries cannot be embedded, so neither retrieval nor answers work. `docker compose config` prints the values, so check the file with `docker compose config --quiet`.
 - Ports are published on `127.0.0.1` only (`API_PORT`, `UI_PORT` change them).
-- An index built on the host cannot be reused: ingest manifests record the store location, and the API checks it.
+- `ADVRAG_STORE=chroma` makes `ingest` build a local Chroma store in the data volume, for offline evaluation only: the API serves from Qdrant only and reports not ready with any other store.
 
 ## Postgres store (optional)
 
