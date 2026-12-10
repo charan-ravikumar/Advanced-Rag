@@ -3,8 +3,8 @@
 ``store.backend`` in config.yaml (the environment variable ``ADVRAG_STORE`` overrides it): ``qdrant`` (Qdrant Cloud, the owner's choice of
 2026-11-30, made although H7-Qdrant did not pass) or ``chroma`` (the local Chroma store and SQLite FTS5 index; kept, used by CI's Docker smoke
 test and by runs that must match earlier ones). ``store.qdrant.serving`` names the collection that is served (``ADVRAG_SERVING`` overrides it;
-the Streamlit Cloud entry point sets it to the Qwen3 collection); its suffix says which model made its vectors, so the query embedder always
-matches the collection.
+the hosted copy serves the same one). The served path loads no model: queries are embedded by Snowflake Cortex (Arctic), and the serving self-check refuses
+a collection whose recorded embedder is not the one the API embeds with.
 
 Importing this module does no I/O."""
 
@@ -30,13 +30,9 @@ def backend(cfg, env: Mapping | None = None) -> str:
 def serving_target(cfg, env: Mapping | None = None) -> str:
     env = os.environ if env is None else env
     target = (env.get(SERVING_VARIABLE) or cfg.store.qdrant.serving).strip()
-    if not hasattr(cfg.store.qdrant.collections, target) or not target.endswith(("minilm", "qwen3")):
-        raise ValueError(f"store.qdrant.serving must name a collection ending in minilm or qwen3, got {target!r}")
+    if not hasattr(cfg.store.qdrant.collections, target):
+        raise ValueError(f"store.qdrant.serving must name one of store.qdrant.collections, got {target!r}")
     return target
-
-
-def uses_remote_embedder(cfg, env: Mapping | None = None) -> bool:
-    return serving_target(cfg, env).endswith("qwen3")
 
 
 def open_qdrant(cfg, env: Mapping | None = None, *, client: Any = None):

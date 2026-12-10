@@ -1,6 +1,6 @@
 """Entry point for a host that runs only one Streamlit script (Streamlit Community Cloud):  streamlit run app/cloud_app.py
 
-It starts the API (``api.main``) as a second process on the loopback address, serving the Qwen3 collection, and then runs the ordinary page
+It starts the API (``api.main``) as a second process on the loopback address, serving the frozen collection (store.qdrant.serving), and then runs the ordinary page
 (``app/streamlit_app.py``), which is a client of that API as everywhere else. See ``docs/deploy_streamlit.md``. Importing this module does nothing."""
 
 from __future__ import annotations

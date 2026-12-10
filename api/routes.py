@@ -55,6 +55,7 @@ from api.schemas import (
 )
 from api.sse import OPEN_COMMENT, encode_event, encode_service_event
 from rag.concurrency import Ticket
+from rag_core.cortex_probe import CHECK_NAME as CORTEX_CHECK
 from rag_core.errors import InvalidQuestion
 from rag_core.schemas import AnswerResult, ErrorInfo
 
@@ -123,9 +124,9 @@ class _AdmittedStream(StreamingResponse):
             self._ticket.release()
 
 
-def _budget_events(service, question: str, doc_ids, rerank: bool) -> Iterator[dict]:
+def _budget_events(service, question: str, doc_ids) -> Iterator[dict]:
     """The daily budget is used up: the retrieved passages and the typed notice, in the same event shapes as a real answer."""
-    result = service.passages_only(question, doc_ids, rerank)
+    result = service.passages_only(question, doc_ids)
     if result.errors:
         yield {"type": "error", "error": result.errors[-1]}
     yield {"type": "done", "result": result}
@@ -161,9 +162,9 @@ def _open_events(state: ApiState, body, cleaned: str) -> tuple[Iterator[dict], b
     """``(events, acquired)``: the real pipeline when the daily budget allows an LLM call, else the passages-only events."""
     service = state.resources.service
     if not state.resources.daily.try_acquire():
-        return _budget_events(service, cleaned, body.doc_ids, body.rerank), False
+        return _budget_events(service, cleaned, body.doc_ids), False
     try:
-        return service.answer_stream(cleaned, doc_ids=body.doc_ids, rerank=body.rerank, session_id=body.session_id), True
+        return service.answer_stream(cleaned, doc_ids=body.doc_ids, session_id=body.session_id), True
     except Exception:
         state.resources.daily.release()
         raise
@@ -229,7 +230,7 @@ async def retrieve(body: RetrieveRequest, request: Request, state: ApiState = De
     cleaned = _validated(state, body)
     ticket = _admit(state)
     try:
-        sources, latency_ms, lexical_only = await service.aretrieve_sources(cleaned, body.doc_ids, body.rerank)
+        sources, latency_ms, lexical_only = await service.aretrieve_sources(cleaned, body.doc_ids)
     except Exception as exc:  # noqa: BLE001
         raise ApiException(503, "retrieval_failed", f"{type(exc).__name__} while retrieving passages") from None
     finally:
@@ -258,12 +259,18 @@ async def health():
     return HealthResponse()
 
 
-@router.get("/ready", tags=["operations"], summary="Readiness: the self-check (index, models, keys)", response_model=ReadyResponse, responses={
+@router.get("/ready", tags=["operations"], summary="Readiness: the self-check (index, Cortex, keys)", response_model=ReadyResponse, responses={
     401: COMMON_ERRORS[401], 503: {"model": ReadyResponse, "description": "A fatal check failed; the body lists every check."}})
 async def ready(state: ApiState = Depends(authenticate)):
     resources = state.resources
     checks = [CheckModel(name=c.name, ok=c.ok, detail=c.detail, fatal=c.fatal) for c in (resources.selfcheck.checks if resources is not None else [])]
-    body = ReadyResponse(ready=state.ready, checks=checks)
+    cortex_ok = True
+    probe = getattr(resources, "cortex_probe", None)
+    if probe is not None:  # every model call of the served path goes to Cortex: ask again now (the answer is cached for a few seconds), not only at startup
+        cortex_ok, detail = await run_in_threadpool(probe.check)
+        live = CheckModel(name=CORTEX_CHECK, ok=cortex_ok, detail=detail, fatal=True)
+        checks = [live if c.name == CORTEX_CHECK else c for c in checks] if any(c.name == CORTEX_CHECK for c in checks) else [*checks, live]
+    body = ReadyResponse(ready=state.ready and cortex_ok, checks=checks)
     return JSONResponse(status_code=200 if body.ready else 503, content=body.model_dump())
 
 
@@ -276,7 +283,7 @@ async def meta(state: ApiState = Depends(ready_state)):
         version_info=version_info, limits=Limits(top_k=res.service.cfg.top_k, max_question_chars=res.service.cfg.max_question_chars),
         budget=Budget(cap=daily.cap, used=daily.used, remaining=daily.remaining),
         flags=Flags(llm_key_present=res.llm_key_present, langfuse_keys_present=res.langfuse_keys_present, tracing_on=res.tracing_on,
-                    prices_configured=res.prices_configured, reranker_available=res.reranker_available),
+                    prices_configured=res.prices_configured),
         warmup_ms=res.warmup_ms)
 
 
