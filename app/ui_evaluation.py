@@ -17,7 +17,8 @@ METRIC_COLUMNS = [("nDCG@10", "nDCG@10"), ("MRR", "MRR"), ("HitRate@5", "HitRate
 LABEL_HELP = {"TEST": "final split, run once", "DEV": "development split: configurations were chosen on it, so it is optimistic", "EXPLORATORY": "small sample, not a result"}
 
 NOT_SHOWN = (
-    "**No generation result on the TEST split.** The test split was run once, for retrieval only. The generation numbers below are on the dev split and are exploratory.",
+    "**The official test set was used once, for the frozen configuration only.** The other generation numbers below are on the dev split and are exploratory; the older \"TEST split\" "
+    "is a slice of the dev set, measured for retrieval only.",
     "**The judge is uncalibrated.** Judged correctness, claim support and the RAGAS scores come from an LLM that has not been compared with human labels: they are its opinion, "
     "not a measurement of correctness.",
     "**Generation is not exactly repeatable.** The same question and passages can give a differently worded answer.",
@@ -75,8 +76,49 @@ def _interval_chart(df: pd.DataFrame, category: str, mean: str, lo: str, hi: str
     return layers.properties(height=max(120, 46 * len(df)))
 
 
+def _ppi_cell(p: dict | None) -> str:
+    if not p:
+        return "—"
+    flag = "" if p["quotable"] else " (NOT QUOTABLE)"
+    return f"{p['mean']:.3f} [{p['ci_low']:.3f}, {p['ci_high']:.3f}]{flag}"
+
+
+def _official_test(section: dict) -> None:
+    st.markdown("#### Final result on Qasper's official test set (run once)")
+    _caption(section)
+    st.markdown("##### Retrieval (answerable questions, the question's paper is given)")
+    st.dataframe(pd.DataFrame([{"Arm": r["arm"], "Configuration": r["description"], "nDCG@10": _fmt(r["metrics"]["nDCG@10"]),
+                                "Official Evidence-F1@10": _fmt(r["metrics"]["OfficialEvidenceF1@10"]), "Questions": r["n"]} for r in section["retrieval"]]),
+                 hide_index=True, width="stretch")
+    d = section["retrieval_difference"]["nDCG@10"]
+    st.caption(f"R4 minus R0, nDCG@10: {d['mean']:+.3f} [{d['ci_low']:+.3f}, {d['ci_high']:+.3f}] (paired; R4 better on {d['wins']}, worse on {d['losses']}, tied on {d['ties']} questions).")
+    df = pd.DataFrame([{"Arm": r["arm"], "mean": r["metrics"]["nDCG@10"]["mean"], "low": r["metrics"]["nDCG@10"]["ci_low"], "high": r["metrics"]["nDCG@10"]["ci_high"]}
+                       for r in section["retrieval"]])
+    st.altair_chart(_interval_chart(df, "Arm", "mean", "low", "high", "nDCG@10 with 95% interval"), width="stretch")
+    st.markdown("##### Answers (every test question)")
+    st.caption(f"Generator: {section['generator']}; judge: {section['judge']}. Answer-F1 and Evidence-F1 are Qasper's official metrics (0-100). "
+               "Evidence-F1 scores the passages a long answer cites; the whole-paper arm cites no passages, so it has none.")
+    rows = []
+    for g in section["generation"]:
+        rows.append({"Arm": g["arm"], "Configuration": g["description"], "Official Answer-F1": _fmt(g["official_answer_f1"]), "Official Evidence-F1": _fmt(g["official_evidence_f1"]),
+                     "Judged correct (raw judge)": _fmt(g["judged_correct_raw"]), "Judged correct, PPI-corrected": _ppi_cell(g["judged_correct_ppi"]),
+                     "Cost per correct answer, USD (short / short + long)": f"{_fmt(g['usd_per_correct_short'])} / {_fmt(g['usd_per_correct_all_modes'])}",
+                     "Abstained on unanswerable / on answerable": f"{g['abstention']['recall_on_unanswerable']:.2f} / {g['abstention']['false_abstention_on_answerable']:.2f}"})
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+    gd = section["generation_difference"]
+    st.caption(f"Frozen RAG minus whole paper, official Answer-F1: {gd['mean']:+.2f} points [{gd['ci_low']:+.2f}, {gd['ci_high']:+.2f}] (paired; {gd['wins']} wins, "
+               f"{gd['losses']} losses, {gd['ties']} ties). The whole paper scores higher; retrieval costs about a third as much per correct answer.")
+    st.caption("PPI: the judge's correct share corrected with the owner's 200 human labels. Those labels are on DEV answers (no test answer was labelled), so the correction assumes the "
+               "judge errs on test as it did on dev. A value with judge-human kappa below 0.6 is NOT QUOTABLE. "
+               + ("" if section["claim_support_quotable"] else "Claim support is not shown: its judge-human kappa was about 0.06."))
+    pb = section["published_baseline"]
+    st.caption(f"For reference only (not compared by a test): the published LED-base baseline on the same test set scores Answer-F1 {pb['answer_f1']} and Evidence-F1 "
+               f"{pb['evidence_f1']} (LED-large Evidence-F1 {pb['evidence_f1_led_large']}); {pb['source']}. Cost of this run: about {section['run_cost_usd']:.0f} USD. "
+               f"{section['interval']}.")
+
+
 def _retrieval_test(section: dict) -> None:
-    st.markdown("#### Retrieval on the TEST split")
+    st.markdown("#### Earlier retrieval result on the project's own TEST split (2026-11-22, older configuration)")
     st.caption("\"TEST split\" is a held-out slice of the Qasper dev set made by this project, not Qasper's official test set.")
     _caption(section)
     st.dataframe(arms_dataframe(section["arms"], with_ci=True), hide_index=True, width="stretch")
@@ -152,6 +194,8 @@ def render_evaluation(res) -> None:
     if not results:
         st.info("No evaluation results are available. Build them with `python scripts/build_app_artifacts.py`.")
     else:
+        if results.get("official_test"):
+            _official_test(results["official_test"])
         if results.get("retrieval_test"):
             _retrieval_test(results["retrieval_test"])
         if results.get("retrieval_dev"):
