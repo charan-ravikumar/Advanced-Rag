@@ -60,6 +60,9 @@ store:
     serving_timeout_s: 5          # the app's searches (db/serving.py), so that an outage cannot hold the database workers for minutes
     serving_attempts: 2
     serving_retry_wait_s: 0.5
+    serving_embed_timeout_s: 30   # one Cortex query embedding (AI_EMBED) at serve time
+    serving_query_cache_size: 2048   # query vectors kept in memory by the API process
+    serving_transform: "hyde"     # the frozen configuration (eval/final_freeze.json: transform hyde): a hypothetical passage written by claude-haiku-5-5 is searched too. "" = none
     serving_db_workers: 16        # replaces app.db_workers when the app serves Qdrant: a worker waits on the network (runs/load/*qdrant*)
     hnsw_m: 16                    # the three HNSW settings equal Chroma's defaults, so a comparison changes the store, not the graph settings
     hnsw_ef_construction: 100
@@ -67,7 +70,7 @@ store:
     int8_quantization: false      # only if memory is tight; applies to collections created from then on
     query_prefix: "query: "       # Arctic QUERY side (model card: the prefix goes on queries only); decided in eval/PREREGISTRATION_final.md Deviations
     header_separator: " | "       # contextual-header collections: '<paper title><separator><section title>' + newline + chunk is what is embedded and BM25-indexed
-    serving: "dev200_minilm"      # the collection the app searches (one of the names below); its suffix picks the query embedder
+    serving: "dev281_arctic_headers"   # the collection the app searches (one of the names below): EXACTLY the collection that arm R4 of eval/final_freeze.json was evaluated on
     collections:                  # one per corpus and embedder; a collection is never cleared or replaced by code
       dev200_minilm: "rag_dev200_recursive_minilm"     # the 200 evaluation papers, vectors copied from the local Chroma store (H7)
       dev200_qwen3: "rag_dev200_recursive_qwen3"       # the same chunks with Qwen3 vectors (H13). NOT in the cluster as of 2026-12-10 (listed by name only)

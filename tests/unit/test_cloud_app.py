@@ -28,12 +28,11 @@ def test_the_hosted_requirements_are_a_light_subset_of_the_lock():
     assert {"streamlit", "fastapi", "uvicorn", "slowapi", "qdrant-client", "httpx", "numpy", "pyyaml", "python-dotenv"} <= set(hosted)
 
 
-def test_the_hosted_copy_serves_qwen_and_the_configured_default_stays_minilm():
+def test_the_hosted_copy_serves_the_same_frozen_collection_as_everything_else():
     env = bs.hosted_api_environment({"ADVRAG_STORE": "", "OTHER": "x"})
-    assert env["ADVRAG_STORE"] == "qdrant" and env["OTHER"] == "x"
-    assert serving.serving_target(cfg, env) == "dev200_qwen3" and serving.uses_remote_embedder(cfg, env)
-    assert serving.serving_target(cfg, {}) == cfg.store.qdrant.serving == "dev200_minilm"
-    assert bs.hosted_api_environment({"ADVRAG_SERVING": "full_qwen3"})["ADVRAG_SERVING"] == "full_qwen3"
+    assert env["ADVRAG_STORE"] == "qdrant" and env["OTHER"] == "x" and "ADVRAG_SERVING" not in env  # nothing re-points the hosted copy
+    assert serving.serving_target(cfg, env) == serving.serving_target(cfg, {}) == cfg.store.qdrant.serving == "dev281_arctic_headers"
+    assert bs.hosted_api_environment({"ADVRAG_SERVING": "dev281_minilm_raw"})["ADVRAG_SERVING"] == "dev281_minilm_raw"
     with pytest.raises(ValueError):
         serving.serving_target(cfg, {"ADVRAG_SERVING": "no_such_collection"})
 
@@ -75,7 +74,7 @@ def test_the_api_starts_on_the_loopback_address_and_is_waited_for():
     result, calls = start({"QDRANT_API_KEY": "k"}, [False, False, True], process)
     command, kwargs = calls[0]
     assert result is process and command[:4] == [sys.executable, "-m", "uvicorn", "api.main:app"]
-    assert command[command.index("--host") + 1] == "127.0.0.1" and kwargs["env"]["ADVRAG_SERVING"] == "dev200_qwen3"
+    assert command[command.index("--host") + 1] == "127.0.0.1" and kwargs["env"]["ADVRAG_STORE"] == "qdrant" and "ADVRAG_SERVING" not in kwargs["env"]
     assert kwargs["env"]["QDRANT_API_KEY"] == "k" and "k" not in command
 
 
@@ -100,10 +99,8 @@ def test_thread_setting_is_skipped_without_pytorch(monkeypatch):
     set_torch_threads(1)
 
 
-def test_the_about_tab_says_which_embedder_this_copy_uses():
-    qwen = type("R", (), {"version_info": {"embedder": {"name": "@cf/qwen/qwen3-embedding-0.6b"}}})()
-    minilm = type("R", (), {"version_info": {"embedder": {"name": "sentence-transformers/all-MiniLM-L6-v2"}}})()
-    assert ui_about.serves_qwen(qwen) and not ui_about.serves_qwen(minilm)
-    assert ui_about.QWEN_DECISION in ui_about.decisions(None, True) and ui_about.QWEN_DECISION not in ui_about.decisions(None)
-    assert not any("in process with MiniLM" in d for d in ui_about.decisions(None, True))
-    assert "(MiniLM)" in ui_about.ARCHITECTURE
+def test_the_about_tab_describes_the_served_configuration_not_a_local_model():
+    assert ui_about.SERVED_DECISION in ui_about.decisions(None)
+    text = " ".join(ui_about.decisions(None) + list(ui_about.LIMITATIONS) + list(ui_about.PRIVACY)) + ui_about.ARCHITECTURE
+    assert "Arctic" in ui_about.ARCHITECTURE and "MiniLM" not in ui_about.ARCHITECTURE and "Qwen3" not in text and "Cloudflare" not in text
+    assert "measured with other configurations" in text and "in process with MiniLM" not in text

@@ -1,12 +1,13 @@
 # syntax=docker/dockerfile:1.7
 #
-# One image, run by compose.yaml as two services: the API (`uvicorn api.main:app`, needs the index, the models and the keys) and the
+# One image, run by compose.yaml as two services: the API (`uvicorn api.main:app`, needs Qdrant Cloud and Snowflake Cortex keys, NO model files) and the
 # Streamlit UI (the default CMD; a client of the API, it needs none of them). `docker compose up --build` is the whole build.
 # Packages come from public PyPI, at the versions in requirements.lock; torch comes from PyTorch's public CPU-only wheel index (no CUDA).
 # No credentials are needed or accepted. The image holds code and packages only:
 #   - no API keys (compose passes the named variables at run time),
-#   - no embedding / reranker models (compose mounts the host's HuggingFace cache read-only; the app never downloads),
-#   - no vector index (built once into the data volume: `docker compose run --rm ingest`).
+#   - no embedding / reranker models (the served path embeds and answers through Snowflake Cortex; only the one-shot `ingest` tool mounts a
+#     HuggingFace cache, read-only, and nothing downloads),
+#   - no vector index (the served index is the Qdrant Cloud collection; `docker compose run --rm ingest` builds one).
 
 # ---- builder: install the locked packages into a virtualenv ------------------------------------------------------------------------
 FROM python:3.13-slim AS builder

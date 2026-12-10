@@ -1,10 +1,7 @@
 """Pure and support-level tests of the app: chat helpers, artifacts, bootstrap (with fake factories), threading, and the artifact builder. No browser, no network, no real index."""
 
 import json
-import os
-import shutil
 import threading
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -187,41 +184,7 @@ def test_make_gate_reads_the_environment_at_call_time_and_uses_the_configured_li
     assert not bs.make_gate(s, {}).required and bs.make_gate(s, {"APP_ACCESS_CODE": "x"}).required and bs.make_gate(s, {"APP_ACCESS_CODE": "x"}).max_attempts == 2
 
 
-# ---- manifest -----------------------------------------------------------------------------------------------------------------------
-
-def write_manifest(root: Path, name: str, location: str, count: int, strategy="recursive"):
-    d = root / "runs" / "ingest" / f"{strategy}_{name}"
-    d.mkdir(parents=True)
-    (d / "manifest.json").write_text(json.dumps({"store": {"location": location}, "verification": {"store_count": count}}), encoding="utf-8")
-    return d / "manifest.json"
-
-
-def test_find_manifest_returns_the_newest_manifest_written_for_this_index_directory(tmp_path):
-    index = tmp_path / "chroma_v2"
-    write_manifest(tmp_path, "20261121T080000", str(tmp_path / "other_store"), 1)
-    write_manifest(tmp_path, "20261121T090000", str(index), 2)
-    newest = write_manifest(tmp_path, "20261121T110000", str(index).upper() if os.name == "nt" else str(index), 3)
-    write_manifest(tmp_path, "20261121T120000", str(index), 4, strategy="semantic")
-    path, manifest = bs.find_manifest(tmp_path / "runs" / "ingest", "recursive", index)
-    assert path == newest and manifest["verification"]["store_count"] == 3
-    assert bs.find_manifest(tmp_path / "runs" / "ingest", "recursive", tmp_path / "unknown") is None and bs.find_manifest(tmp_path / "missing", "recursive", index) is None
-    (tmp_path / "runs" / "ingest" / "recursive_20261122T000000").mkdir()
-    (tmp_path / "runs" / "ingest" / "recursive_20261122T000000" / "manifest.json").write_text("{ broken", encoding="utf-8")
-    assert bs.find_manifest(tmp_path / "runs" / "ingest", "recursive", index)[0] == newest  # a broken manifest is skipped, not fatal
-
-
-# ---- build_resources with fake factories ----------------------------------------------------------------------------------------------
-
-class FakeStore:
-    def __init__(self, n=8, signature="sig" * 8):
-        self.n, self.signature = n, signature
-
-    def count(self):
-        return self.n
-
-    def get_signature(self):
-        return self.signature
-
+# ---- build_resources with fake factories ---------------------------------------------------------------------------------------------
 
 class FakeLexical:
     def __init__(self, n=8):
@@ -231,138 +194,194 @@ class FakeLexical:
         return self.n
 
 
-def factories(store_n=8, lex_n=8, **over):
+class FakeQdrant:
+    """A served collection: its size, its last verified build and the embedder it records."""
+
+    name = "dev281_arctic_headers"
+
+    def __init__(self, n=8, verified=8, model="snowflake-arctic-embed-l-v2.0@cortex-ai_embed", signature="sig" * 8):
+        self.n, self._verified, self._model, self.signature = n, verified, model, signature
+
+    def count(self):
+        return self.n
+
+    def verified_chunks(self):
+        return self._verified
+
+    def get_embed_model(self):
+        return self._model
+
+    def get_signature(self):
+        return self.signature
+
+
+class FakeCortexEmbedder:
+    """What ``Factories.make_embedder`` returns in tests: a Cortex-shaped embedder that never leaves the process."""
+
+    name, revision = "snowflake-arctic-embed-l-v2.0", "cortex-ai_embed"
+
+    def encode_query(self, text):
+        return [0.0] * 4
+
+
+class FakeProbe:
+    def __init__(self, ok=True, detail="reachable (SELECT 1)"):
+        self.ok, self.detail, self.calls = ok, detail, 0
+
+    def check(self):
+        self.calls += 1
+        return self.ok, self.detail
+
+
+class FakeExpander:
+    identity = "hyde:claude-haiku-5-5:test"
+
+    def __call__(self, question):
+        return [("a hypothetical passage", "document")]
+
+
+def factories(store=None, lexical=8, probe=None, expander=None, **over):
     from rag_core.gateway import LLMGateway
     from tests.unit.rag_core_fakes import ScriptedProvider, ok
 
-    base = dict(set_torch_threads=lambda threads: None, open_store=lambda cfg, strategy, path: FakeStore(store_n), open_lexical=lambda cfg, strategy, path: FakeLexical(lex_n),
-                make_embedder=lambda cfg: SimpleNamespace(name="fake", revision="r"), make_reranker=lambda cfg: (lambda q, t: [0.0] * len(t)),
-                make_retriever=lambda store, embedder, lexical, reranker, cfg, executors: FakeRetriever(), make_gateway=lambda rag_cfg: LLMGateway([ScriptedProvider("groq", "m", [ok("hi")])]),
-                fts5_available=lambda: True, model_cached=lambda name, revision: True)
+    base = dict(open_qdrant=lambda cfg, env: (store or FakeQdrant(), FakeLexical(lexical)), make_embedder=lambda cfg, env: FakeCortexEmbedder(),
+                make_retriever=lambda store, embedder, lexical, cfg, executors: FakeRetriever(),
+                make_gateway=lambda rag_cfg: LLMGateway([ScriptedProvider("groq", "m", [ok("hi")])]),
+                make_query_expander=lambda cfg, env: FakeExpander() if expander is None else expander, make_cortex_probe=lambda env: probe or FakeProbe(),
+                fts5_available=lambda: True)
     base.update(over)
     return bs.Factories(**base)
 
 
-@pytest.fixture
-def index_root(tmp_path):
-    (tmp_path / "chroma_v2").mkdir()
-    write_manifest(tmp_path, "20261121T114640", str(tmp_path / "chroma_v2"), 8)
-    return tmp_path
+QDRANT_ENV = {"ADVRAG_STORE": "qdrant", "QDRANT_CLUSTER_ENDPOINT": "https://x.cloud.qdrant.io", "QDRANT_API_KEY": "secret-key-value",
+              "SNOWFLAKE_ACCOUNT_URL": "u", "SNOWFLAKE_PAT": "t", "LANGFUSE_PUBLIC_KEY": "p", "LANGFUSE_SECRET_KEY": "s"}
 
 
-def build(index_root, *, env=None, fac=None):
+def build(tmp_path, *, env=None, fac=None):
     from config import cfg
 
-    environment = {"ADVRAG_STORE": "chroma", "CHROMA_LOCAL_PATH": str(index_root / "chroma_v2"), "SNOWFLAKE_ACCOUNT_URL": "u", "SNOWFLAKE_PAT": "t", "GEMINI_API_KEY": "g", "LANGFUSE_PUBLIC_KEY": "p", "LANGFUSE_SECRET_KEY": "s"} if env is None else env
-    return bs.build_resources(cfg, {"ADVRAG_STORE": "chroma"} | environment, factories=fac or factories(), root=index_root)  # the local store
+    return bs.build_resources(cfg, QDRANT_ENV if env is None else env, factories=fac or factories(), root=tmp_path)
 
 
 def failed(res):
     return [c.name for c in res.selfcheck.failures]
 
 
-def test_a_healthy_index_builds_a_ready_service_with_every_check_passing_and_version_info(index_root):
-    res = build(index_root)
+def test_a_healthy_serving_stack_builds_a_ready_service_with_every_check_passing_and_version_info(tmp_path):
+    res = build(tmp_path)
     assert res.ready and res.selfcheck.ok and failed(res) == [] and res.service is not None and res.daily.cap == 80 and res.reader is not None
-    names = [c.name for c in res.selfcheck.checks]
-    assert {"Index directory", "FTS5 (SQLite full-text search)", "Vector store and lexical index open", "Chunk count equals the lexical index", "Chunk count equals the ingest manifest",
-            "Embedding model in the local cache", "Embedder warm-up (one dummy query)", "Snowflake credentials present", "Langfuse keys present"} <= set(names)
+    names = {c.name for c in res.selfcheck.checks}
+    assert {"FTS5 (SQLite full-text search)", "Qdrant settings present", "Snowflake Cortex reachable", "Vector store and lexical index open", "Chunk count equals the lexical index",
+            "Chunk count equals the verified build", "Collection holds this embedder's vectors", "Embedder warm-up (one dummy query)", "Snowflake credentials present",
+            "Langfuse keys present"} <= names
+    assert not any("Embedding model in the local cache" in n or "Cloudflare" in n or "reranker" in n.lower() for n in names)  # nothing local is needed or checked
     v = res.version_info
-    assert v["chunk_count"] == 8 and v["manifest"] == "recursive_20261121T114640" and len(v["manifest_sha256"]) == 64 and v["embedder"]["revision"] == "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
-    assert v["prompt_version"] and v["generator"]["model"] == "claude-sonnet-5-5" and v["retrieval"]["top_k"] == 5 and res.warmup_ms is not None and res.reranker_available
-    assert res.llm_key_present and res.langfuse_keys_present and res.tracing_on  # keys present and tracing enabled in config.yaml: the (lazy) Langfuse tracer is wired
-    assert res.version_info["index_version"].startswith("8:")
-
-
-def test_the_served_index_version_follows_a_reingest_without_a_restart(index_root, monkeypatch):
+    assert res.index_dir == "qdrant:dev281_arctic_headers" and v["chunk_count"] == 8 and v["index_version"].startswith("8:") and v["manifest"] is None
+    assert v["embedder"] == {"name": "snowflake-arctic-embed-l-v2.0", "revision": "cortex-ai_embed", "query_prefix": "query: "}
+    assert v["query_transform"] == "hyde:claude-haiku-5-5:test" and "reranker" not in v and v["retrieval"]["top_k"] == 5 and v["retrieval"]["candidate_k"] == 20
+    assert v["generator"]["model"] == "claude-sonnet-5-5" and res.warmup_ms is not None and res.llm_key_present and res.langfuse_keys_present and res.tracing_on
+    assert res.service.query_expander is not None and not hasattr(res, "reranker_available")
+    assert not any("secret-key-value" in c.detail for c in res.selfcheck.checks)
     from config import cfg
 
-    monkeypatch.setattr(cfg.app, "index_version_ttl_seconds", 0, raising=False)  # re-read on every request: no real waiting in the test
-    store = FakeStore(8)
-    res = build(index_root, fac=factories(open_store=lambda c, s, p: store))
-    before = res.service.index_version
-    assert before.startswith("8:")
-    store.n = 11  # a re-ingest added chunks while the app was running
-    write_manifest(index_root, "20261122T090000", str(index_root / "chroma_v2"), 11)
-    after = res.service.index_version
-    assert after.startswith("11:") and after != before
+    assert res.executors.workers["db"] == cfg.store.qdrant.serving_db_workers
+    res.executors.shutdown()
 
-@pytest.mark.parametrize("env_over,fac_over,expect", [
-    ({"CHROMA_LOCAL_PATH": None}, {}, "Index directory"),
-    ({"CHROMA_LOCAL_PATH": "Z:/definitely/not/here"}, {}, "Index directory"),
-    ({}, {"fts5_available": lambda: False}, "FTS5 (SQLite full-text search)"),
-    ({}, {"open_store": lambda cfg, s, p: (_ for _ in ()).throw(RuntimeError("chroma exploded"))}, "Vector store and lexical index open"),
-    ({}, {"open_lexical": lambda cfg, s, p: (_ for _ in ()).throw(RuntimeError("no fts"))}, "Vector store and lexical index open"),
-    ({}, {"model_cached": lambda n, r: False}, "Embedding model in the local cache"),
-    ({}, {"make_retriever": lambda s, e, lex, r, c, x: SimpleNamespace(retrieve=lambda *a, **k: (_ for _ in ()).throw(OSError("model files missing")), embedder=None)},
+
+def test_the_served_settings_are_the_frozen_configuration():
+    """Served = measured by construction: the collection, top_k, fusion and transform of ``config.yaml`` are those of ``eval/final_freeze.json``."""
+    from config import cfg
+    from rag_core.config import RagConfig
+
+    frozen = json.loads((ROOT / "eval" / "final_freeze.json").read_text(encoding="utf-8"))["frozen_configuration"]
+    arm, served = frozen["arm"], cfg.store.qdrant
+    assert served.serving == frozen["collection_of_arm"] == arm["backend"] and getattr(served.collections, served.serving) == "dev281_arctic_headers"
+    assert served.serving_transform == arm["transform"] and served.query_prefix == frozen["query_prefix"]
+    rag = RagConfig.from_config(cfg)
+    assert (rag.retrieval_mode, rag.fusion, rag.rrf_k, rag.vector_weight, rag.lexical_weight, rag.candidate_k) == (
+        arm["mode"], arm["fusion"], arm["rrf_k"], arm["vector_weight"], arm["lexical_weight"], frozen["candidate_k"])
+    assert rag.top_k == 5  # B1, the generation arm built on R4, sent its top 5 passages to the model (the retrieved top 10 is the retrieval metric's depth)
+
+
+@pytest.mark.parametrize("env_over,fac,expect", [
+    ({"QDRANT_API_KEY": None}, factories(), "Qdrant settings present"),
+    ({}, factories(lexical=7), "Chunk count equals the lexical index"),
+    ({}, factories(FakeQdrant(verified=9)), "Chunk count equals the verified build"),
+    ({}, factories(FakeQdrant(model="other@1")), "Collection holds this embedder's vectors"),
+    ({}, factories(open_qdrant=lambda cfg, env: (_ for _ in ()).throw(RuntimeError("no such collection"))), "Vector store and lexical index open"),
+    ({}, factories(fts5_available=lambda: False), "FTS5 (SQLite full-text search)"),
+    ({}, factories(probe=FakeProbe(False, "not reachable: network")), "Snowflake Cortex reachable"),
+    ({"SNOWFLAKE_PAT": None}, factories(), "Snowflake credentials present"),
+    ({"ADVRAG_STORE": "chroma"}, factories(), "Store backend"),
+    ({"ADVRAG_STORE": "faiss"}, factories(), "Store backend"),
+    ({}, factories(make_retriever=lambda s, e, lex, c, x: SimpleNamespace(retrieve=lambda *a, **k: (_ for _ in ()).throw(OSError("cortex down")), embedder=None)),
      "Embedder warm-up (one dummy query)"),
 ])
-def test_every_failed_fatal_check_is_reported_by_name_without_raising_and_without_a_service(index_root, env_over, fac_over, expect):
-    env = {"CHROMA_LOCAL_PATH": str(index_root / "chroma_v2"), "GEMINI_API_KEY": "g"}
-    env.update({k: v for k, v in env_over.items() if v is not None})
-    for k, v in env_over.items():
-        if v is None:
-            env.pop(k)
-    res = build(index_root, env=env, fac=factories(**fac_over))
+def test_every_failed_fatal_check_is_reported_by_name_without_raising_and_without_a_service(tmp_path, env_over, fac, expect):
+    env = {k: v for k, v in (QDRANT_ENV | env_over).items() if v is not None}
+    res = build(tmp_path, env=env, fac=fac)
     assert not res.ready and expect in failed(res) and res.service is None
     assert all(isinstance(c.detail, str) and c.detail for c in res.selfcheck.checks)
 
 
-def test_a_chunk_count_that_differs_from_the_lexical_index_or_the_manifest_is_a_failed_check(index_root):
-    res = build(index_root, fac=factories(store_n=8, lex_n=7))
-    assert "Chunk count equals the lexical index" in failed(res) and "vector store 8 vs lexical 7" in " ".join(c.detail for c in res.selfcheck.failures)
-    res = build(index_root, fac=factories(store_n=9, lex_n=9))
-    assert "Chunk count equals the ingest manifest" in failed(res) and "the store has 9 chunks but the manifest says 8" in " ".join(c.detail for c in res.selfcheck.failures)
-    shutil.rmtree(index_root / "runs")
-    res = build(index_root)
-    assert "Chunk count equals the ingest manifest" in failed(res) and "no ingest manifest" in " ".join(c.detail for c in res.selfcheck.failures)
-
-
-def test_missing_keys_are_warnings_not_failures_and_values_never_appear_in_any_check(index_root):
+def test_missing_langfuse_keys_are_a_warning_and_values_never_appear_in_any_check(tmp_path):
     secret = "gsk_SUPERSECRETVALUE0123456789"
-    healthy = build(index_root, env={"CHROMA_LOCAL_PATH": str(index_root / "chroma_v2"), "SNOWFLAKE_ACCOUNT_URL": secret + "u", "SNOWFLAKE_PAT": secret, "LANGFUSE_SECRET_KEY": secret + "x", "LANGFUSE_PUBLIC_KEY": "pk-" + secret})
+    healthy = build(tmp_path, env=QDRANT_ENV | {"SNOWFLAKE_ACCOUNT_URL": secret + "u", "SNOWFLAKE_PAT": secret, "LANGFUSE_SECRET_KEY": secret + "x", "LANGFUSE_PUBLIC_KEY": "pk-" + secret})
     assert secret not in json.dumps([c.__dict__ for c in healthy.selfcheck.checks]) and healthy.llm_key_present
-    res = build(index_root, env={"CHROMA_LOCAL_PATH": str(index_root / "chroma_v2")})
-    assert res.ready and not res.llm_key_present and not res.langfuse_keys_present and {c.name for c in res.selfcheck.warnings} == {"Snowflake credentials present", "Langfuse keys present"}
+    res = build(tmp_path, env={k: v for k, v in QDRANT_ENV.items() if not k.startswith("LANGFUSE")})
+    assert res.ready and res.llm_key_present and not res.langfuse_keys_present and {c.name for c in res.selfcheck.warnings} == {"Langfuse keys present"}
     assert res.tracing_on is False
 
 
-def test_the_index_directory_comes_from_advrag_index_dir_before_chroma_local_path(index_root):
-    other = index_root / "other"
-    other.mkdir()
-    seen = []
-    fac = factories(open_store=lambda cfg, s, p: seen.append(p) or FakeStore(8))
-    build(index_root, env={"ADVRAG_INDEX_DIR": str(index_root / "chroma_v2"), "CHROMA_LOCAL_PATH": str(other)}, fac=fac)
-    assert seen == [str(index_root / "chroma_v2")]
-
-
-def test_the_reranker_is_only_wired_when_its_model_is_cached(index_root):
-    res = build(index_root, fac=factories(model_cached=lambda name, revision: name.startswith("sentence-transformers")))
-    assert not res.reranker_available and res.ready  # the cross-encoder is not cached: a feature is off, the app still works
-    assert build(index_root).reranker_available
-
-
-def test_build_resources_never_raises_even_if_the_artifacts_cannot_be_loaded(index_root, monkeypatch):
+def test_build_resources_never_raises_even_if_the_artifacts_cannot_be_loaded(tmp_path, monkeypatch):
     monkeypatch.setattr(bs, "load_artifacts", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
-    res = build(index_root)
+    res = build(tmp_path)
     assert res.ready and res.artifacts.problems == ["artifacts could not be loaded (RuntimeError)"]
 
 
-# ---- threads --------------------------------------------------------------------------------------------------------------------------
+def test_a_serving_stack_without_a_transform_has_no_expander(tmp_path):
+    res = build(tmp_path, fac=factories(make_query_expander=lambda cfg, env: None))
+    assert res.ready and res.service.query_expander is None and res.version_info["query_transform"] is None
 
-def test_the_server_builds_the_retrieval_pools_from_the_config_and_no_lock(index_root):
+
+def test_the_real_embedder_factory_is_arctic_on_cortex_with_the_query_prefix_and_fails_typed_without_credentials():
+    from config import cfg
+    from rag_core.errors import ProviderError
+
+    e = bs._make_cortex_embedder(cfg, {"SNOWFLAKE_ACCOUNT_URL": "https://acct.snowflakecomputing.com", "SNOWFLAKE_PAT": "token"})
+    assert (e.name, e.revision, e.query_prefix, e.dims) == ("snowflake-arctic-embed-l-v2.0", "cortex-ai_embed", "query: ", 1024)
+    nokey = bs._make_cortex_embedder(cfg, {})
+    with pytest.raises(ProviderError):
+        nokey.encode_query("a question")
+    assert bs._make_query_expander(cfg, {}).identity.startswith("hyde:claude-haiku-5-5:")
+    assert bs._make_query_expander(SimpleNamespace(store=SimpleNamespace(qdrant=SimpleNamespace(serving_transform=""))), {}) is None
+
+
+def test_the_serving_path_imports_no_local_model_library():
+    import subprocess
+    import sys
+
+    code = ("import sys, api.main, app.bootstrap, rag.retriever, rag.snowflake_embedder, rag.query_transform, rag_core.service\n"
+            "bad = sorted(m for m in sys.modules if m.split('.')[0] in ('torch', 'transformers', 'sentence_transformers', 'chromadb', 'onnxruntime'))\n"
+            "print(bad)\nsys.exit(1 if bad else 0)")
+    run = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, timeout=120)
+    assert run.returncode == 0, run.stdout + run.stderr
+
+
+# ---- threads -------------------------------------------------------------------------------------------------------------------------
+
+def test_the_server_builds_the_retrieval_pools_from_the_config_and_no_lock(tmp_path):
     seen = {}
 
-    def make_retriever(store, embedder, lexical, reranker, cfg, executors):
+    def make_retriever(store, embedder, lexical, cfg, executors):
         seen["executors"] = executors
         return FakeRetriever()
 
-    res = build(index_root, fac=factories(make_retriever=make_retriever, set_torch_threads=lambda n: seen.update(torch_threads=n)))
+    res = build(tmp_path, fac=factories(make_retriever=make_retriever))
     assert res.ready and res.executors is seen["executors"] and type(res.service.retriever) is FakeRetriever  # nothing wraps it
-    s = res.settings
-    assert seen["torch_threads"] == s.torch_threads
-    assert res.executors.workers == {"embed": s.embed_workers, "db": s.db_workers, "rerank": s.rerank_workers}
+    assert res.executors.workers["embed"] == res.settings.embed_workers
     res.executors.shutdown()
+
 
 
 def test_an_fts_index_can_be_used_from_another_thread_only_when_asked_to(tmp_path):
@@ -471,49 +490,14 @@ def test_the_examples_are_public_dev_questions_one_per_paper_chosen_by_a_stated_
     assert len(papers["papers"]) == 200 and papers["source"]["license"].startswith("Qasper, CC BY")
 
 
-# ---- the Qdrant backend ------------------------------------------------------------------------------------------------------------
+# ---- the served collection -------------------------------------------------------------------------------------------------------------
 
-class FakeQdrant(FakeStore):
-    name = "rag_dev200_recursive_minilm"
-
-    def __init__(self, n=8, verified=8, model="fake@r"):
-        super().__init__(n)
-        self._verified, self._model = verified, model
-
-    def verified_chunks(self):
-        return self._verified
-
-    def get_embed_model(self):
-        return self._model
-
-
-QDRANT_ENV = {"ADVRAG_STORE": "qdrant", "QDRANT_CLUSTER_ENDPOINT": "https://x.cloud.qdrant.io", "QDRANT_API_KEY": "secret-key-value"}
-
-
-def qdrant_factories(store=None, lexical=8):
-    return factories(open_qdrant=lambda cfg, env: (store or FakeQdrant(), FakeLexical(lexical)))
-
-
-def test_the_qdrant_backend_needs_no_local_index_and_caches_query_vectors(tmp_path):
-    res = build(tmp_path, env=QDRANT_ENV, fac=qdrant_factories())
-    assert res.ready and failed(res) == [] and res.index_dir == "qdrant:rag_dev200_recursive_minilm"
-    names = {c.name for c in res.selfcheck.checks}
-    assert {"Qdrant settings present", "Chunk count equals the verified build", "Collection holds this embedder's vectors"} <= names
-    assert res.version_info["index_dir"].startswith("qdrant:") and res.version_info["manifest"] is None and res.version_info["index_version"].startswith("8:")
-    assert not any("secret-key-value" in c.detail for c in res.selfcheck.checks)
+def test_the_serving_target_must_be_a_configured_collection_and_any_name_is_allowed():
     from config import cfg
+    from db import serving
 
-    assert res.executors.workers["db"] == cfg.store.qdrant.serving_db_workers  # the Chroma store keeps app.db_workers
-
-
-@pytest.mark.parametrize("env,fac,expect", [
-    ({"ADVRAG_STORE": "qdrant"}, qdrant_factories(), "Qdrant settings present"),
-    (QDRANT_ENV, qdrant_factories(lexical=7), "Chunk count equals the lexical index"),
-    (QDRANT_ENV, qdrant_factories(FakeQdrant(verified=9)), "Chunk count equals the verified build"),
-    (QDRANT_ENV, qdrant_factories(FakeQdrant(model="other@1")), "Collection holds this embedder's vectors"),
-    (QDRANT_ENV, factories(open_qdrant=lambda cfg, env: (_ for _ in ()).throw(RuntimeError("no such collection"))), "Vector store and lexical index open"),
-    ({"ADVRAG_STORE": "faiss"}, qdrant_factories(), "Store backend"),
-])
-def test_the_qdrant_backend_reports_each_problem_by_name(tmp_path, env, fac, expect):
-    res = build(tmp_path, env=env, fac=fac)
-    assert not res.ready and expect in failed(res) and res.service is None
+    assert serving.serving_target(cfg, {}) == "dev281_arctic_headers"
+    assert serving.serving_target(cfg, {"ADVRAG_SERVING": "dev281_minilm_raw"}) == "dev281_minilm_raw"  # no suffix rule: the embedder is checked against the collection's record
+    with pytest.raises(ValueError, match="collections"):
+        serving.serving_target(cfg, {"ADVRAG_SERVING": "nothing"})
+    assert not hasattr(serving, "uses_remote_embedder")

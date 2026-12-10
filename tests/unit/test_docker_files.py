@@ -59,8 +59,9 @@ def test_only_named_variables_reach_a_container_and_the_ui_gets_no_provider_key(
                                                                  "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_WORKERS_AI_TOKEN"}  # the store, nothing else
 
 
-def test_the_model_cache_is_mounted_read_only_and_the_index_is_a_volume():
+def test_the_api_mounts_no_model_cache_and_the_index_is_a_volume():
     mounts = COMPOSE["services"]["api"]["volumes"]
-    assert "data:/data" in mounts and "data" in COMPOSE["volumes"]
-    (cache,) = [m for m in mounts if isinstance(m, dict)]
+    assert mounts == ["data:/data"] and "data" in COMPOSE["volumes"]
+    assert not [m for m in COMPOSE["services"]["ui"].get("volumes", []) if isinstance(m, dict)]
+    cache = [m for m in COMPOSE["services"]["ingest"]["volumes"] if isinstance(m, dict)][0]   # only the offline ingest job reads a local model cache
     assert cache["target"] == "/models" and cache["read_only"] is True and cache["bind"]["create_host_path"] is False

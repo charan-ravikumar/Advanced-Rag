@@ -20,8 +20,6 @@ reranking run in bounded worker pools (``rag.concurrency``; sizes in ``config.ya
 from __future__ import annotations
 
 import atexit
-import hashlib
-import json
 import os
 import sqlite3
 import subprocess
@@ -34,6 +32,7 @@ from typing import Any
 
 from app.artifacts import Artifacts, load_artifacts
 from app.guards import AccessGate, AppConfig, DailyBudget
+from rag_core.cortex_probe import CHECK_NAME as CORTEX_CHECK
 from rag_core.env import load_env
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -81,10 +80,10 @@ def make_gate(settings: AppConfig, env: Mapping | None = None) -> AccessGate:
 
 # ---- one-process hosting (app/cloud_app.py) ----------------------------------------------------------------------------------------
 
-SERVER_SECRET_NAMES = ("SNOWFLAKE_WAREHOUSE", "QDRANT_CLUSTER_ENDPOINT", "QDRANT_API_KEY", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_WORKERS_AI_TOKEN",
+SERVER_SECRET_NAMES = ("SNOWFLAKE_WAREHOUSE", "QDRANT_CLUSTER_ENDPOINT", "QDRANT_API_KEY",
                        "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_HEADERS", "OTEL_EXPORTER_OTLP_PROTOCOL", "OTEL_SERVICE_NAME")
-# A hosted copy serves the Qwen3 collection (the owner's choice of 2026-12-01 although H13 did not pass): no model file and no PyTorch needed.
-HOSTED_DEFAULTS = {"ADVRAG_STORE": "qdrant", "ADVRAG_SERVING": "dev200_qwen3"}
+# A hosted copy serves the same collection as everything else (store.qdrant.serving: the frozen configuration): Snowflake Cortex only, no model file, no PyTorch.
+HOSTED_DEFAULTS = {"ADVRAG_STORE": "qdrant"}
 HOSTED_API_PORT = 8000
 
 
@@ -199,58 +198,69 @@ def fts5_available() -> bool:
         return False
 
 
-def model_cached(name: str, revision: str) -> bool:
-    """Is ``name`` at ``revision`` in the local HuggingFace cache (no download, no load)?"""
-    try:
-        from huggingface_hub import try_to_load_from_cache
-
-        found = try_to_load_from_cache(name, "config.json", revision=revision)
-        return isinstance(found, str)
-    except Exception:  # noqa: BLE001
-        return False
-
-
-def _same_path(a: str, b: str) -> bool:
-    norm = lambda p: os.path.normcase(os.path.normpath(os.path.expandvars(str(p))))  # noqa: E731
-    return norm(a) == norm(b)
-
-
-def find_manifest(manifest_dir: Path, strategy: str, index_dir: str | Path) -> tuple[Path, dict] | None:
-    """The newest ingest manifest of ``strategy`` written for THIS index directory (``runs/ingest/<strategy>_<UTC>/manifest.json``), or None."""
-    for path in sorted(Path(manifest_dir).glob(f"{strategy}_*/manifest.json"), key=lambda p: p.parent.name, reverse=True):
-        try:
-            manifest = json.loads(path.read_text(encoding="utf-8"))
-            if _same_path(manifest["store"]["location"], str(index_dir)):
-                return path, manifest
-        except (OSError, ValueError, KeyError, TypeError):
-            continue
-    return None
-
-
 # ---- resources --------------------------------------------------------------------------------------------------------------------
+
+
+
+def _snowflake_api(env: Mapping, tag: str):
+    from rag_core.gateway import snowflake_base_url
+    from rag_core.snowflake_sql import SqlApi
+
+    return SqlApi(snowflake_base_url(env["SNOWFLAKE_ACCOUNT_URL"]), env["SNOWFLAKE_PAT"], query_tag=tag)
+
+
+class _NoCredentials:
+    """Stands in for the SQL API when the Snowflake variables are not set: every call fails with a typed error and the self-check says why."""
+
+    def rows(self, *_a, **_k):
+        from rag_core.errors import ProviderError
+
+        raise ProviderError("auth", "SNOWFLAKE_ACCOUNT_URL / SNOWFLAKE_PAT are not set")
+
+
+def _make_cortex_embedder(cfg, env: Mapping):
+    """Arctic through Cortex (``AI_EMBED``) with the ``query: `` prefix on queries only: the model the served collection was built with."""
+    from rag.snowflake_embedder import SnowflakeEmbedder
+
+    q = cfg.store.qdrant
+    api = _snowflake_api(env, "advrag-serve/embed") if env.get("SNOWFLAKE_ACCOUNT_URL") and env.get("SNOWFLAKE_PAT") else _NoCredentials()
+    return SnowflakeEmbedder(api, query_prefix=q.query_prefix, attempts=int(q.serving_attempts), wait_s=float(q.serving_retry_wait_s), timeout_s=float(q.serving_embed_timeout_s),
+                             warehouse=env.get("SNOWFLAKE_WAREHOUSE") or None)
+
+
+def _make_query_expander(cfg, env: Mapping):
+    """The frozen configuration's query transform (``store.qdrant.serving_transform``: ``hyde``, ``rewrite`` or empty for none), or None."""
+    mode = (cfg.store.qdrant.serving_transform or "").strip().lower()
+    if not mode or mode == "none":
+        return None
+    from rag.query_transform import MODEL, QueryTransformer, ServingExpander, TransformCache
+    from rag_core.gateway import SnowflakeSqlProvider
+
+    api = _snowflake_api(env, "advrag-serve/transform") if env.get("SNOWFLAKE_ACCOUNT_URL") and env.get("SNOWFLAKE_PAT") else None
+    provider = None if api is None else SnowflakeSqlProvider(MODEL, api_factory=lambda base_url, token: api)
+    return ServingExpander(QueryTransformer(provider, TransformCache(":memory:"), model=MODEL), mode)  # the cache lives in this process only
+
+
+def _make_cortex_probe(env: Mapping):
+    from rag_core.cortex_probe import CortexProbe
+
+    return CortexProbe(lambda: _snowflake_api(env, "advrag-serve/ready") if env.get("SNOWFLAKE_ACCOUNT_URL") and env.get("SNOWFLAKE_PAT") else _NoCredentials(),
+                       warehouse=env.get("SNOWFLAKE_WAREHOUSE") or None)
+
 
 @dataclass
 class Factories:
-    """The only places that touch the index, the models and the SDKs; tests replace them with fakes."""
+    """The only places that touch Qdrant, Snowflake and the SDKs; tests replace them with fakes. NO model is loaded in this process: query embedding,
+    query rewriting and answers all go to Snowflake Cortex."""
 
-    open_store: Callable[[Any, str, str], Any] = lambda cfg, strategy, path: __import__("db.store", fromlist=["build_store"]).build_store(cfg, strategy, path=path)
-    open_lexical: Callable[[Any, str, str], Any] = lambda cfg, strategy, path: _open_lexical(cfg, strategy, path)
-    make_embedder: Callable[[Any], Any] = lambda cfg: __import__("rag.embedders", fromlist=["SentenceTransformerEmbedder"]).SentenceTransformerEmbedder.from_config(cfg)
-    make_reranker: Callable[[Any], Any] = lambda cfg: __import__("rag.rerankers", fromlist=["CrossEncoderReranker"]).CrossEncoderReranker.from_config(cfg)
-    make_retriever: Callable[..., Any] = lambda store, embedder, lexical, reranker, cfg, executors: __import__("rag.retriever", fromlist=["Retriever"]).Retriever(
-        store, embedder, lexical, reranker=reranker, cfg=cfg, executors=executors)
-    make_gateway: Callable[[Any], Any] = lambda rag_cfg: __import__("rag_core.gateway", fromlist=["build_gateway"]).build_gateway(rag_cfg)
     open_qdrant: Callable[[Any, Any], Any] = lambda cfg, env: __import__("db.serving", fromlist=["open_qdrant"]).open_qdrant(cfg, env)
-    make_remote_embedder: Callable[[Any], Any] = lambda cfg: __import__("rag.cloudflare_embedder", fromlist=["CloudflareEmbedder"]).CloudflareEmbedder.from_config(cfg)
-    set_torch_threads: Callable[[int], None] = lambda threads: __import__("rag.concurrency", fromlist=["set_torch_threads"]).set_torch_threads(threads)
+    make_embedder: Callable[[Any, Mapping], Any] = _make_cortex_embedder
+    make_retriever: Callable[..., Any] = lambda store, embedder, lexical, cfg, executors: __import__("rag.retriever", fromlist=["Retriever"]).Retriever(
+        store, embedder, lexical, cfg=cfg, executors=executors)
+    make_gateway: Callable[[Any], Any] = lambda rag_cfg: __import__("rag_core.gateway", fromlist=["build_gateway"]).build_gateway(rag_cfg)
+    make_query_expander: Callable[[Any, Mapping], Any] = _make_query_expander
+    make_cortex_probe: Callable[[Mapping], Any] = _make_cortex_probe
     fts5_available: Callable[[], bool] = fts5_available
-    model_cached: Callable[[str, str], bool] = model_cached
-
-
-def _open_lexical(cfg, strategy: str, index_dir: str):
-    from rag.lexical import PooledFtsIndex, lexical_index_path
-
-    return PooledFtsIndex(lexical_index_path(cfg, strategy, chroma_path=index_dir), size=AppConfig.from_config(cfg).db_workers)
 
 
 @dataclass
@@ -267,10 +277,10 @@ class Resources:
     langfuse_keys_present: bool = False
     tracing_on: bool = False
     prices_configured: bool = False
-    reranker_available: bool = False
     index_dir: str | None = None
     warmup_ms: float | None = None
     executors: Any = None  # rag.concurrency.RetrievalExecutors; the API shuts them down when it stops
+    cortex_probe: Any = None  # rag_core.cortex_probe.CortexProbe; GET /v1/ready asks it again on every call (cached for its ttl)
 
     @property
     def ready(self) -> bool:
@@ -285,59 +295,13 @@ class Opened:
     lexical: Any
     chunks: int
     location: str
-    embedder: Callable[[], Any]
+    embedder: Any
     embedder_name: str
     embedder_revision: str
-    found: tuple[Path, dict] | None = None  # the ingest manifest (local store only)
-    manifest_path: Callable[[], Path | None] = lambda: None
 
 
-def _open_chroma_index(cfg, env, f: Factories, settings, res: Resources, check: SelfCheck, root: Path) -> Opened | None:
-    """The local Chroma store and its SQLite FTS5 index."""
-    index_dir = env.get("ADVRAG_INDEX_DIR") or env.get("CHROMA_LOCAL_PATH")
-    res.index_dir = index_dir
-    index_ok = bool(index_dir) and Path(os.path.expandvars(str(index_dir))).is_dir()
-    if not check.add("Index directory", index_ok, "set and found" if index_ok else (
-            f"{index_dir} is not a folder" if index_dir else
-            "not set: set ADVRAG_INDEX_DIR (or CHROMA_LOCAL_PATH) to the folder of the chroma store, for example %LOCALAPPDATA%\\advrag\\chroma_v2")):
-        return None
-    fts_ok = f.fts5_available()
-    check.add("FTS5 (SQLite full-text search)", fts_ok, "available" if fts_ok else "this SQLite build has no FTS5: use another Python build")
-    if not check.ok:
-        return None
-    try:
-        store = f.open_store(cfg, settings.strategy, index_dir)
-        lexical = f.open_lexical(cfg, settings.strategy, index_dir)
-        n_store, n_lex = store.count(), lexical.count()
-    except Exception as exc:  # noqa: BLE001
-        check.add("Vector store and lexical index open", False, _short(exc))
-        return None
-    check.add("Vector store and lexical index open", True, f"{n_store} chunks in the vector store, {n_lex} in the lexical index")
-    check.add("Chunk count equals the lexical index", n_store == n_lex and n_store > 0, "equal" if n_store == n_lex and n_store > 0 else f"vector store {n_store} vs lexical {n_lex}")
-    manifest_root = Path(settings.manifest_dir) if Path(settings.manifest_dir).is_absolute() else root / settings.manifest_dir
-    found = find_manifest(manifest_root, settings.strategy, index_dir)
-    manifest_count = None if found is None else (found[1].get("verification") or {}).get("store_count")
-    if found is None:
-        check.add("Chunk count equals the ingest manifest", False, f"no ingest manifest for this index under {settings.manifest_dir}")
-    else:
-        check.add("Chunk count equals the ingest manifest", manifest_count == n_store,
-                  f"{n_store} = {manifest_count} ({found[0].parent.name})" if manifest_count == n_store else f"the store has {n_store} chunks but the manifest says {manifest_count}")
-    emb_name, emb_rev = cfg.embedding.model, cfg.embedding.revision
-    cached = f.model_cached(emb_name, emb_rev)
-    check.add("Embedding model in the local cache", cached, f"{emb_name} @ {emb_rev[:10]}" if cached else f"{emb_name} @ {emb_rev[:10]} is not cached locally (the app never downloads models)")
-    if not check.ok:
-        return None
-
-    def manifest_path() -> Path | None:  # a re-ingest adds a new manifest
-        newest = find_manifest(manifest_root, settings.strategy, index_dir) or found
-        return None if newest is None else newest[0]
-
-    return Opened(store, lexical, n_store, str(index_dir), lambda: f.make_embedder(cfg), emb_name, emb_rev, found, manifest_path)
-
-
-def _open_qdrant_index(cfg, env, f: Factories, settings, res: Resources, check: SelfCheck, root: Path) -> Opened | None:
+def _open_qdrant_index(cfg, env, f: Factories, settings, res: Resources, check: SelfCheck) -> Opened | None:
     """The served Qdrant collection. Its size and embedding model are checked against what the build recorded on the collection itself."""
-    from db import serving
     from db.qdrant import model_id
 
     fts_ok = f.fts5_available()  # the keyword encoder uses the FTS5 tokenizer
@@ -348,7 +312,6 @@ def _open_qdrant_index(cfg, env, f: Factories, settings, res: Resources, check: 
     if not check.ok:
         return None
     try:
-        remote = serving.uses_remote_embedder(cfg, env)
         store, lexical = f.open_qdrant(cfg, env)
         n_store, n_lex = store.count(), lexical.count()
         verified, model = store.verified_chunks(), store.get_embed_model()
@@ -360,26 +323,15 @@ def _open_qdrant_index(cfg, env, f: Factories, settings, res: Resources, check: 
     check.add("Chunk count equals the lexical index", n_store == n_lex and n_store > 0, "equal" if n_store == n_lex and n_store > 0 else f"vector store {n_store} vs lexical {n_lex}")
     check.add("Chunk count equals the verified build", verified == n_store,
               f"{n_store} = {verified}" if verified == n_store else f"the collection has {n_store} chunks but its last verified build recorded {verified}")
-    if remote:
-        embedder = f.make_remote_embedder(cfg)
-        keys_ok = bool(env.get("CLOUDFLARE_ACCOUNT_ID")) and bool(env.get("CLOUDFLARE_WORKERS_AI_TOKEN"))
-        check.add("Cloudflare credentials present", keys_ok, "present (values never shown)" if keys_ok
-                  else "missing: searches use keywords only (flagged)", fatal=False)
-    else:
-        emb_name, emb_rev = cfg.embedding.model, cfg.embedding.revision
-        cached = f.model_cached(emb_name, emb_rev)
-        check.add("Embedding model in the local cache", cached, f"{emb_name} @ {emb_rev[:10]}" if cached else f"{emb_name} @ {emb_rev[:10]} is not cached locally (the app never downloads models)")
-        if not cached:
-            return None
-        embedder = f.make_embedder(cfg)
+    embedder = f.make_embedder(cfg, env)
     wanted = model_id(embedder)
     check.add("Collection holds this embedder's vectors", model == wanted, wanted if model == wanted else f"the collection says {model}, the app embeds with {wanted}")
     if not check.ok:
         return None
     from rag.embedders import CachedQueryEmbedder
 
-    cached_embedder = CachedQueryEmbedder(embedder, size=cfg.embedding.qwen3.query_cache_size)
-    return Opened(store, lexical, n_store, f"qdrant:{store.name}", lambda: cached_embedder, embedder.name, embedder.revision)
+    cached_embedder = CachedQueryEmbedder(embedder, size=int(cfg.store.qdrant.serving_query_cache_size))
+    return Opened(store, lexical, n_store, f"qdrant:{store.name}", cached_embedder, embedder.name, embedder.revision)
 
 
 def build_resources(cfg, env: Mapping | None = None, *, factories: Factories | None = None, root: Path = ROOT) -> Resources:
@@ -405,8 +357,17 @@ def build_resources(cfg, env: Mapping | None = None, *, factories: Factories | N
     except ValueError as exc:
         check.add("Store backend", False, str(exc))
         return _finish(res, keys, cfg)
-    opened = (_open_qdrant_index if kind == "qdrant" else _open_chroma_index)(cfg, env, f, settings, res, check, root)
-    if opened is None:
+    if kind != "qdrant":
+        check.add("Store backend", False, f"the served path is Qdrant only (store.backend is {kind!r}); a local store is for offline runs")
+        return _finish(res, keys, cfg)
+    res.cortex_probe = f.make_cortex_probe(env)
+    ok, detail = res.cortex_probe.check()
+    check.add(CORTEX_CHECK, ok, detail)  # fatal: every model call of the served path (query embedding, rewriting, answers) goes to Cortex
+    if not res.llm_key_present:
+        check.add("Snowflake credentials present", False, "SNOWFLAKE_ACCOUNT_URL / SNOWFLAKE_PAT are not set: the served path needs them for query embedding and answers")
+        return _finish(res, keys, cfg)
+    opened = _open_qdrant_index(cfg, env, f, settings, res, check)
+    if opened is None or not check.ok:
         return _finish(res, keys, cfg)
     store, lexical = opened.store, opened.lexical
     n_store = opened.chunks
@@ -414,19 +375,13 @@ def build_resources(cfg, env: Mapping | None = None, *, factories: Factories | N
     from rag_core.config import RagConfig
 
     rag_cfg = RagConfig.from_config(cfg)
-    embedder = opened.embedder()
-    reranker = None
-    res.reranker_available = f.model_cached(cfg.pipeline.reranker_model, cfg.pipeline.reranker_revision)
-    if res.reranker_available:
-        reranker = f.make_reranker(cfg)  # loaded lazily, at the first use
     from rag.concurrency import RetrievalExecutors
 
-    f.set_torch_threads(settings.torch_threads)
-    res.executors = RetrievalExecutors(embed_workers=settings.embed_workers, rerank_workers=settings.rerank_workers,
-                                       db_workers=cfg.store.qdrant.serving_db_workers if kind == "qdrant" else settings.db_workers)
-    retriever = f.make_retriever(store, embedder, lexical, reranker, cfg, res.executors)
+    res.executors = RetrievalExecutors(embed_workers=settings.embed_workers, rerank_workers=1, db_workers=cfg.store.qdrant.serving_db_workers)
+    retriever = f.make_retriever(store, opened.embedder, lexical, cfg, res.executors)
+    expander = f.make_query_expander(cfg, env)
     t0 = time.perf_counter()
-    try:  # warm the embedder with one dummy query: the first real question must not pay the model load
+    try:  # warm the path with one dummy query: the first real question must not pay a cold connection
         retriever.retrieve(settings.warmup_query, mode=rag_cfg.retrieval_mode, fusion=rag_cfg.fusion, top_k=1, candidate_k=rag_cfg.candidate_k, rrf_k=rag_cfg.rrf_k,
                            vector_weight=rag_cfg.vector_weight, lexical_weight=rag_cfg.lexical_weight)
     except Exception as exc:  # noqa: BLE001
@@ -444,14 +399,15 @@ def build_resources(cfg, env: Mapping | None = None, *, factories: Factories | N
     from rag_core.tracing import build_tracer
 
     def current_index_version() -> str:  # follows a re-ingest without a restart
-        return index_version_for(store, opened.manifest_path())
+        return index_version_for(store, None)
 
     tracing = TracingConfig.from_config(cfg)
     tracer = build_tracer(tracing, env=dict(env))
     index_provider = RefreshingIndexVersion(current_index_version, ttl_s=settings.index_version_ttl_seconds)
     index_version = index_provider()
     res.service = RagService(retriever, f.make_gateway(rag_cfg), InMemoryTTLCache(max_entries=rag_cfg.cache_max_entries, ttl_s=rag_cfg.cache_ttl_s), rag_cfg,
-                             index_version=index_provider, prompts=build_prompt_store(PromptsConfig.from_config(cfg)), tracer=tracer, tracing=tracing)
+                             index_version=index_provider, prompts=build_prompt_store(PromptsConfig.from_config(cfg)), tracer=tracer, tracing=tracing,
+                             query_expander=expander)
     res.tracing_on = bool(getattr(tracer, "enabled", False))
     res.prices_configured = bool(rag_cfg.prices)
     try:  # the thumbs are saved here first; a path that cannot be used (for example inside OneDrive) only turns the local copy off
@@ -463,20 +419,20 @@ def build_resources(cfg, env: Mapping | None = None, *, factories: Factories | N
     res.record_feedback = lambda request_id, trace_id, value, comment=None: record_feedback(feedback_store, request_id, trace_id, value, comment)
     res.version_info = {
         "index_dir": opened.location, "chunk_count": n_store, "index_version": index_version, "ingest_signature": (store.get_signature() or "")[:16] or None,
-        "manifest": None if opened.found is None else opened.found[0].parent.name,
-        "manifest_sha256": None if opened.found is None else hashlib.sha256(opened.found[0].read_bytes()).hexdigest(),
-        "embedder": {"name": opened.embedder_name, "revision": opened.embedder_revision}, "reranker": {"name": cfg.pipeline.reranker_model, "revision": cfg.pipeline.reranker_revision,
-                                                                       "cached": res.reranker_available},
+        "manifest": None, "manifest_sha256": None,
+        "embedder": {"name": opened.embedder_name, "revision": opened.embedder_revision, "query_prefix": cfg.store.qdrant.query_prefix},
+        "query_transform": None if expander is None else expander.identity,
         "prompt_version": PROMPT_VERSION, "prompt_mode": PromptsConfig.from_config(cfg).mode, "generator": {"model": rag_cfg.primary_model, "reasoning_effort": rag_cfg.reasoning_effort},
         "retrieval": {"mode": rag_cfg.retrieval_mode, "fusion": rag_cfg.fusion, "rrf_k": rag_cfg.rrf_k, "vector_weight": rag_cfg.vector_weight,
-                      "lexical_weight": rag_cfg.lexical_weight, "top_k": rag_cfg.top_k}}
+                      "lexical_weight": rag_cfg.lexical_weight, "top_k": rag_cfg.top_k, "candidate_k": rag_cfg.candidate_k}}
     return _finish(res, keys, cfg)
 
 
 def _finish(res: Resources, keys: dict, cfg) -> Resources:
     """The informational (non-fatal) checks and the observability reader, added whether or not the build got this far."""
-    res.selfcheck.add("Snowflake credentials present", res.llm_key_present, "present (value never shown)" if res.llm_key_present
-                      else "missing: answers will be unavailable (the app shows the retrieved passages instead)", fatal=False)
+    if not any(c.name == "Snowflake credentials present" for c in res.selfcheck.checks):
+        res.selfcheck.add("Snowflake credentials present", res.llm_key_present, "present (value never shown)" if res.llm_key_present
+                          else "missing: answers will be unavailable (the app shows the retrieved passages instead)", fatal=False)
     res.selfcheck.add("Langfuse keys present", res.langfuse_keys_present, "present (value never shown)" if res.langfuse_keys_present
                       else "missing: no tracing; the Observability tab shows sample data only", fatal=False)
     from rag_core.observability_reader import ObservabilityReader
@@ -535,7 +491,7 @@ def build_client_resources(cfg, env: Mapping | None = None, *, client: Any = Non
     res.record_feedback = make_record_feedback(api)
     res.version_info = dict(meta.version_info)
     res.llm_key_present, res.langfuse_keys_present = meta.flags.llm_key_present, meta.flags.langfuse_keys_present
-    res.tracing_on, res.prices_configured, res.reranker_available = meta.flags.tracing_on, meta.flags.prices_configured, meta.flags.reranker_available
+    res.tracing_on, res.prices_configured = meta.flags.tracing_on, meta.flags.prices_configured
     res.warmup_ms = meta.warmup_ms
     return res
 
