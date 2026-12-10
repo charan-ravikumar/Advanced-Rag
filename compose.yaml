@@ -4,7 +4,8 @@
 #   docker compose up --build                 # API on http://127.0.0.1:8000/docs, UI on http://127.0.0.1:8501
 #
 # The API and the UI need NO model, no HuggingFace cache and no local index: every model call goes to Snowflake Cortex and the index is Qdrant Cloud.
-# Only the one-shot `ingest` tool mounts the host's HuggingFace cache (default ~/.cache/huggingface; HF_CACHE_DIR names the folder that holds hub/).
+# Only the one-shot `ingest` tool mounts the host's HuggingFace cache (default ~/.cache/huggingface; HF_CACHE_DIR names the folder that holds hub/):
+# the MiniLM tokenizer decides the chunk boundaries; the served vectors themselves come from Snowflake Cortex (Arctic).
 # Keys: compose reads a .env file next to this file ONLY to fill the ${...} names below, so only these variables reach a container.
 # `docker compose config` prints their values: use `docker compose config --quiet` to check the file.
 # Ports are published on the host's loopback address only.
@@ -78,12 +79,13 @@ services:
         read_only: true
         bind:
           create_host_path: false   # a wrong path is an error, not a silently empty cache
-    environment:   # used only by the qdrant backend
+    environment:   # used only by the qdrant backend: the store, and Snowflake Cortex for the Arctic vectors of the served collection
       ADVRAG_STORE: ${ADVRAG_STORE:-}
       QDRANT_CLUSTER_ENDPOINT: ${QDRANT_CLUSTER_ENDPOINT:-}
       QDRANT_API_KEY: ${QDRANT_API_KEY:-}
-      CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:-}
-      CLOUDFLARE_WORKERS_AI_TOKEN: ${CLOUDFLARE_WORKERS_AI_TOKEN:-}
+      SNOWFLAKE_ACCOUNT_URL: ${SNOWFLAKE_ACCOUNT_URL:-}
+      SNOWFLAKE_PAT: ${SNOWFLAKE_PAT:-}
+      SNOWFLAKE_WAREHOUSE: ${SNOWFLAKE_WAREHOUSE:-}
 
 volumes:
   data:

@@ -1,6 +1,8 @@
 """Ingest the Qasper corpus into the configured store (``store.backend``; ``ADVRAG_STORE`` overrides it).
 
-With the Qdrant backend this builds the served collection (``scripts/build_qdrant.py --from-source``). With the chroma backend it writes the
+With the Qdrant backend this builds the served collection: a ``dev281_*`` collection with ``scripts/build_dev281.py`` (the frozen
+``dev281_arctic_headers`` embeds through Snowflake Cortex, so the SNOWFLAKE_* variables are needed), any other with
+``scripts/build_qdrant.py --from-source``. With the chroma backend it writes the
 LOCAL Chroma store for one chunking strategy:
 
     python scripts/ingest.py --strategy recursive [--corpus PATH] [--limit-docs N]
@@ -33,6 +35,17 @@ from utils.fingerprint import code_fingerprint  # noqa: E402
 DEFAULT_CORPUS = "eval/datasets/qasper_dev/corpus.json"
 
 
+def build_served_collection(target: str) -> int:
+    """Hand the served Qdrant collection to the script that builds it (idempotent: stored documents are skipped, nothing is cleared)."""
+    if target.startswith("dev281_"):
+        from scripts.build_dev281 import main as build_dev281
+
+        return build_dev281(["--target", target])
+    from scripts.build_qdrant import main as build_qdrant
+
+    return build_qdrant(["--target", target, "--from-source"])
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--corpus", default=DEFAULT_CORPUS)
@@ -47,9 +60,7 @@ def main(argv=None) -> int:
             print("REFUSED: the Qdrant backend holds the recursive chunks of the served corpus only; use scripts/build_qdrant.py, "
                   "or ADVRAG_STORE=chroma for another strategy or corpus", file=sys.stderr)
             return 2
-        from scripts.build_qdrant import main as build_qdrant
-
-        return build_qdrant(["--target", serving.serving_target(cfg), "--from-source"])
+        return build_served_collection(serving.serving_target(cfg))
 
     corpus_path = Path(args.corpus)
     if not corpus_path.is_absolute():
