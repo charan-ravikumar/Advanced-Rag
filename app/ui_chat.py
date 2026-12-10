@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 
 import streamlit as st
 
-from app.artifacts import cross_paper_facts, fmt_ms, rerank_facts
+from app.artifacts import cross_paper_facts, fmt_ms
 from app.guards import SessionGuard, check_question
 from rag_core.errors import InvalidQuestion
 from rag_core.schemas import AnswerResult, Claim, Source, SpanCitation
@@ -136,7 +136,6 @@ class Turn:
     question: str
     scope: str  # "paper" | "all"
     paper_id: str | None
-    rerank: bool
     kind: str = "answer"  # "invalid" | "refused" | classify(result)
     message: str = ""  # invalid / refused: what to tell the user
     result: AnswerResult | None = None
@@ -190,10 +189,10 @@ def _used_no_llm(result: AnswerResult) -> bool:
     return result.cached or result.provider in (None, "rules")
 
 
-def submit(res, question: str, scope: str, paper_id: str | None, rerank: bool) -> None:
+def submit(res, question: str, scope: str, paper_id: str | None) -> None:
     """Handle one submitted question end to end; the outcome is stored as the current turn (``st.session_state[TURN_KEY]``)."""
     service = res.service
-    turn = Turn(id=uuid.uuid4().hex[:12], question=question, scope=scope, paper_id=paper_id, rerank=rerank)
+    turn = Turn(id=uuid.uuid4().hex[:12], question=question, scope=scope, paper_id=paper_id)
     st.session_state[TURN_KEY] = turn
     try:
         cleaned = check_question(service, question)
@@ -208,7 +207,7 @@ def submit(res, question: str, scope: str, paper_id: str | None, rerank: bool) -
     guard.record()
     doc_ids = [paper_id] if scope == "paper" and paper_id else None
     if not res.daily.try_acquire():  # the process-wide daily cap: no LLM call, the retrieved passages only
-        turn.result = service.passages_only(cleaned, doc_ids, rerank)
+        turn.result = service.passages_only(cleaned, doc_ids)
         turn.kind = classify(turn.result)
         return
     capture = Capture()
@@ -222,7 +221,7 @@ def submit(res, question: str, scope: str, paper_id: str | None, rerank: bool) -
             status.update(label="Answering…", state="running")
 
         with slot.container():
-            st.write_stream(token_stream(service.answer_stream(cleaned, doc_ids=doc_ids, rerank=rerank, session_id=st.session_state.get("session_id")),
+            st.write_stream(token_stream(service.answer_stream(cleaned, doc_ids=doc_ids, session_id=st.session_state.get("session_id")),
                                          capture, first_token))
         status.update(label="Done", state="complete")
     result = capture.result
@@ -354,31 +353,19 @@ def _pick_example(example: dict) -> None:
     st.session_state["pending_question"] = example["question"]
 
 
-def render_sidebar(res) -> bool:
-    """The reranker toggle (OFF by default) with its measured cost, and the live budget. Returns whether reranking is on."""
-    facts = rerank_facts(res.artifacts.results)
+def render_sidebar(res) -> None:
+    """The live budget and the number of passages sent to the model. There is no reranker switch: the served configuration is the frozen one."""
     with st.sidebar:
         st.subheader("Settings")
-        st.toggle("Rerank the top passages", value=False, key="rerank", disabled=not res.reranker_available,
-                  help="Re-scores the 20 best passages with a cross-encoder before choosing the ones the model sees.")
-        if not res.reranker_available:
-            st.caption("The reranker model is not in the local cache, so this option is unavailable.")
-        elif facts:
-            gain_note = (" (the difference is larger than chance by the pre-registered test)" if facts["holm_significant"] else " (not distinguishable from chance)")
-            st.caption(f"Measured on the {facts['scope']['label']} split ({facts['scope']['n_questions']} questions): nDCG@10 {facts['ndcg_without']:.3f} without, "
-                       f"{facts['ndcg_with']:.3f} with{gain_note}. It adds about {fmt_ms(facts['rerank_p50_ms'])} (median) per question on this machine's CPU.")
-        else:
-            st.caption("The latency cost of reranking is not available (no evaluation artifact).")
         st.caption(f"Passages sent to the model per question: {res.service.cfg.top_k} (a design default, not a tuned value).")
         guard = st.session_state.get(SESSION_GUARD_KEY)
         remaining_session = res.settings.session_request_cap if guard is None else guard.remaining
         st.caption(f"Questions left in this session: {remaining_session}. Answers left today (all visitors): {res.daily.remaining}.")
-    return bool(st.session_state.get("rerank", False)) and res.reranker_available
 
 
 def render_chat(res) -> None:
     arts = res.artifacts
-    rerank = render_sidebar(res)
+    render_sidebar(res)
     n_papers = len(arts.papers)
     st.caption("Each question is answered on its own: there is no conversation memory. Ask about public research (Qasper NLP papers); do not enter private data.")
     all_label = f"All {n_papers} papers" if n_papers else "All papers"
@@ -412,7 +399,7 @@ def render_chat(res) -> None:
     typed = st.chat_input("Ask a question about the papers", max_chars=res.service.cfg.max_question_chars)
     question = typed or st.session_state.pop("pending_question", None)
     if question:
-        submit(res, question, scope, paper_id, rerank)
+        submit(res, question, scope, paper_id)
         st.rerun()
     turn = st.session_state.get(TURN_KEY)
     if turn is not None:

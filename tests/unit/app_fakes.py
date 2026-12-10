@@ -60,7 +60,7 @@ class FakeReader:
 
 
 def make_resources(*, primary=None, secondary=None, hits=None, artifacts=None, retriever=None, keys=True, daily_cap=80, session_cap=20, rate=100, reader=None, feedback=None,
-                   rerank_available=True, selfcheck=None, tracing=True, prices=False, index_version="idx-test") -> Resources:
+                   selfcheck=None, tracing=True, prices=False, index_version="idx-test") -> Resources:
     tracer = FakeTracer() if tracing else None
     svc, retr, a, b, cache, gw = make(primary or [ok(answer_json(("Attention weighs the tokens.", ["S1"])))], secondary, hits=hits, retriever=retriever, tracer=tracer,
                                       tracing=TracingConfig(enabled=tracing), index_version=index_version, cfg=RagConfig(prices={"model-a": {"input": 1.0, "output": 1.0}} if prices else {}))
@@ -69,10 +69,10 @@ def make_resources(*, primary=None, secondary=None, hits=None, artifacts=None, r
                     service=svc, daily=DailyBudget(daily_cap), reader=reader or FakeReader(), artifacts=artifacts if artifacts is not None else fixture_artifacts(),
                     record_feedback=feedback or (lambda request_id, trace_id, value, comment=None: record_feedback(None, request_id, trace_id, value, comment)),
                     llm_key_present=keys, langfuse_keys_present=keys, tracing_on=tracing, prices_configured=prices,
-                    reranker_available=rerank_available, index_dir="fake-index",
+                    index_dir="fake-index",
                     version_info={"index_dir": "fake-index", "chunk_count": 8, "index_version": index_version, "manifest": "recursive_fake", "manifest_sha256": "ab" * 32,
-                                  "embedder": {"name": "fake-embedder", "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"},
-                                  "reranker": {"name": "fake-reranker", "revision": "233902d25c440f23af6f7d6e94d2946bac0bee0a", "cached": rerank_available},
+                                  "embedder": {"name": "fake-embedder", "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41", "query_prefix": "query: "},
+                                  "query_transform": "hyde:fake-model:test",
                                   "prompt_version": "test-prompt-version", "prompt_mode": "local", "generator": {"model": "model-a", "reasoning_effort": "low"},
                                   "retrieval": {"mode": "hybrid", "fusion": "rrf", "rrf_k": 60, "vector_weight": 1.0, "lexical_weight": 0.7, "top_k": 5}})
     res._fake = {"retriever": retr, "primary": a, "tracer": tracer, "cache": cache}  # for assertions
