@@ -1,0 +1,17 @@
+{
+  "run": "runs/gen/20261209T211053Z_e6dac544_dev_baseline",
+  "model": "claude-haiku-5-5",
+  "prompt_version": "2026-12-10.1",
+  "answers": 609,
+  "answers_available": 609,
+  "claims": 1903,
+  "calls": 2018,
+  "cached": 182,
+  "failed": 0,
+  "prompt_tokens": 1039576,
+  "completion_tokens": 139254,
+  "cost_usd": 0.20830152,
+  "cost_usd_per_answer": 0.00034203862068965513,
+  "projected_cost_usd_all_answers": 0.20830151999999996,
+  "note": "tokens from the calls made in this run (cached verdicts cost nothing); price from generation.prices; warehouse compute not included"
+}
