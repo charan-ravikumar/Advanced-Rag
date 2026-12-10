@@ -74,10 +74,10 @@ store:
     collections:                  # one per corpus and embedder; a collection is never cleared or replaced by code
       dev200_minilm: "rag_dev200_recursive_minilm"     # the 200 evaluation papers, vectors copied from the local Chroma store (H7)
       dev200_qwen3: "rag_dev200_recursive_qwen3"       # the same chunks with Qwen3 vectors (H13). NOT in the cluster as of 2026-12-10 (listed by name only)
-      full_minilm: "rag_traindev_recursive_minilm"     # Qasper train + dev (the official test papers are held out and never uploaded). NOT in the cluster as of 2026-12-10
+      full_minilm: "rag_traindev_recursive_minilm"     # Qasper train + dev. NOT in the cluster as of 2026-12-10
       full_qwen3: "rag_traindev_recursive_qwen3"       # NOT in the cluster as of 2026-12-10
-      dev281_minilm_raw: "dev281_minilm_raw"           # all 281 dev papers incl. caption sections; local MiniLM vectors; the R0 arm only (pre-registration final)
-      dev281_arctic_raw: "dev281_arctic_raw"           # the same chunks, Snowflake Cortex arctic-embed-l-v2.0 vectors, BM25 over the raw chunk text
+      dev281_minilm_raw: "dev281_minilm_raw"           # all 281 dev papers incl. caption sections; local MiniLM vectors; the R0 arm only (pre-registration final). DELETED 2026-12-10 after R0 ran on the official test
+      dev281_arctic_raw: "dev281_arctic_raw"           # the same chunks, Snowflake Cortex arctic-embed-l-v2.0 vectors, BM25 over the raw chunk text. DELETED 2026-12-10 (not frozen)
       dev281_arctic_headers: "dev281_arctic_headers"   # the same chunks; embedded and BM25-indexed as '<paper title> | <section title>\n<chunk>'
 
 chunking:
