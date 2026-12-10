@@ -1,0 +1,189 @@
+{
+  "created_utc": "2026-12-09T19:06:05.317056+00:00",
+  "split": "dev",
+  "eval_mode": "paper",
+  "setting": "PRIMARY: Qasper's canonical single-document task (the question's paper is given; doc_ids filter)",
+  "query_template": "the question text, unchanged",
+  "preregistration": {
+    "path": "eval/PREREGISTRATION_final.md",
+    "sha256_original_text": "8f69007d25a87a46c0f4aaba2ebd32c1540049ee1e8a6fbff16845008a92c668",
+    "sha256_file": "59aeb293779a4c8b2d1204f0c7e78a05836bb89e5cb5c85c347e46c5edbea598",
+    "has_deviations_section": true,
+    "recorded_sha256": "8f69007d25a87a46c0f4aaba2ebd32c1540049ee1e8a6fbff16845008a92c668"
+  },
+  "arms": {
+    "R0": {
+      "name": "R0",
+      "strategy": "recursive",
+      "mode": "hybrid",
+      "fusion": "rrf",
+      "rrf_k": 60,
+      "vector_weight": 1.0,
+      "lexical_weight": 0.7,
+      "lexical": "fts",
+      "rerank": false,
+      "rerank_k": null,
+      "backend": "dev281_minilm_raw",
+      "route_m": null,
+      "transform": null
+    },
+    "R1": {
+      "name": "R1",
+      "strategy": "recursive",
+      "mode": "hybrid",
+      "fusion": "rrf",
+      "rrf_k": 60,
+      "vector_weight": 1.0,
+      "lexical_weight": 0.7,
+      "lexical": "fts",
+      "rerank": false,
+      "rerank_k": null,
+      "backend": "dev281_arctic_raw",
+      "route_m": null,
+      "transform": null
+    },
+    "R2": {
+      "name": "R2",
+      "strategy": "recursive",
+      "mode": "hybrid",
+      "fusion": "rrf",
+      "rrf_k": 60,
+      "vector_weight": 1.0,
+      "lexical_weight": 0.7,
+      "lexical": "fts",
+      "rerank": false,
+      "rerank_k": null,
+      "backend": "dev281_arctic_headers",
+      "route_m": null,
+      "transform": null
+    },
+    "R3": {
+      "name": "R3",
+      "strategy": "recursive",
+      "mode": "hybrid",
+      "fusion": "rrf",
+      "rrf_k": 60,
+      "vector_weight": 1.0,
+      "lexical_weight": 0.7,
+      "lexical": "fts",
+      "rerank": false,
+      "rerank_k": null,
+      "backend": "dev281_arctic_headers",
+      "route_m": null,
+      "transform": "rewrite"
+    },
+    "R4": {
+      "name": "R4",
+      "strategy": "recursive",
+      "mode": "hybrid",
+      "fusion": "rrf",
+      "rrf_k": 60,
+      "vector_weight": 1.0,
+      "lexical_weight": 0.7,
+      "lexical": "fts",
+      "rerank": false,
+      "rerank_k": null,
+      "backend": "dev281_arctic_headers",
+      "route_m": null,
+      "transform": "hyde"
+    }
+  },
+  "top_k": 10,
+  "candidate_k": 20,
+  "rerank": false,
+  "reranker": null,
+  "seed": 0,
+  "deep_recall_ks": [],
+  "recall_definition": "Recall@k = relevant chunks in the top k / relevant chunks that exist in the gold paper's index (reachable questions only); EvidenceRecall@k = share of evidence paragraphs covered by a top-k chunk",
+  "warmup_requests_discarded_per_arm": 5,
+  "scored_questions": 870,
+  "scored_papers": 277,
+  "unanswerable_questions_not_scored": 135,
+  "relevance_rule": "same doc_id and section, character overlap >= 0.5 * min(len(span), len(chunk))",
+  "evidence_f1": "paragraph-level: retrieved chunks mapped to the source paragraphs their offsets overlap (>= 1 character); F1 of that paragraph-text set against each annotator's evidence paragraphs, max over annotators (official Qasper definition); annotators whose evidence is only tables/figures are skipped",
+  "official_evidence_f1": {
+    "raw_dev": {
+      "path": "/Users/charanravikumar/Desktop/Others/Code/R-1, Advanced Rag/.cache/qasper/qasper-dev-v0.3.json",
+      "sha256": "2ae7ee62a65b1c4225791c70de80c2aad4e8998cf1fd4f09a53103db4f21af93"
+    },
+    "definition": "eval/official_metrics.py: a line-for-line port of Qasper's qasper_evaluator.py; top-k chunks mapped to the paragraphs their offsets overlap (captions as 'FLOAT SELECTED: <caption>'); max over annotators; annotators without evidence are KEPT (the official rule), so a question whose annotator gave no evidence scores 0; TextOnly drops FLOAT evidence from the references (the official --text_evidence_only)"
+  },
+  "corpus": {
+    "path": "eval/datasets/qasper_dev/corpus_dev281.json",
+    "sha256": "86a4de140e04e10f336fbb37457ae9a103b5f629e53d1ffda0fa9725e53d2994"
+  },
+  "latency_label": "retrieval_latency_ms: time spent inside Retriever.retrieve only (embed, vector, lexical, fuse, hydrate, rerank, total). Excludes metric computation, any LLM or generation, and is NOT end-to-end latency.",
+  "embedder": {
+    "class": "SentenceTransformerEmbedder",
+    "name": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "max_seq_length": 256
+  },
+  "code_fingerprint": "875d5d16c46924f3a386b64cee95474eda00d6c926f909f9ee7b63fe2fa00c28",
+  "golden_set": {
+    "path": "eval/datasets/qasper_dev/golden_set_v3.json",
+    "sha256": "924b85ee04bb6c8238a88395bf0397b979a146dbadd71af3a5fb7cdd01ae394a"
+  },
+  "split_file": {
+    "path": "eval/datasets/qasper_dev/split_v3.json",
+    "sha256": "c0f7c422942baac8e33f7ad19d5c10b6e6cdeda84427a35a34785b12f7e265e4"
+  },
+  "stores": {
+    "recursive@dev281_arctic_headers": {
+      "vector_collection": "dev281_arctic_headers",
+      "vector_count": 10615,
+      "lexical_path": "qdrant:dev281_arctic_headers",
+      "lexical_count": 10615,
+      "ingest_signature": "f92765a9ca58b28bb23f3c9250e9631f2d315d4412b44f2f333b5135418f634d",
+      "vector_embedder": "snowflake-arctic-embed-l-v2.0",
+      "vector_embedder_revision": "cortex-ai_embed",
+      "embed_model_stamp": "snowflake-arctic-embed-l-v2.0@cortex-ai_embed",
+      "query_prefix": "query: ",
+      "db_workers": 3
+    },
+    "recursive@dev281_arctic_raw": {
+      "vector_collection": "dev281_arctic_raw",
+      "vector_count": 10615,
+      "lexical_path": "qdrant:dev281_arctic_raw",
+      "lexical_count": 10615,
+      "ingest_signature": "1e25c8657e65bd01ba1b3f07c288531304352a822ada9f7ddc606b50d91946a7",
+      "vector_embedder": "snowflake-arctic-embed-l-v2.0",
+      "vector_embedder_revision": "cortex-ai_embed",
+      "embed_model_stamp": "snowflake-arctic-embed-l-v2.0@cortex-ai_embed",
+      "query_prefix": "query: ",
+      "db_workers": 3
+    },
+    "recursive@dev281_minilm_raw": {
+      "vector_collection": "dev281_minilm_raw",
+      "vector_count": 10615,
+      "lexical_path": "qdrant:dev281_minilm_raw",
+      "lexical_count": 10615,
+      "ingest_signature": "bf5b8f6fad0b65dbdb0546130427860c4be206a0ca3b1aeaad4876bdcf6bb2e9",
+      "vector_embedder": "sentence-transformers/all-MiniLM-L6-v2",
+      "vector_embedder_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "embed_model_stamp": "sentence-transformers/all-MiniLM-L6-v2@1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "query_prefix": "",
+      "db_workers": 3
+    }
+  },
+  "routers": null,
+  "hardware": {
+    "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count_logical": 8,
+    "ram_gb": null,
+    "python": "3.13.5",
+    "sqlite": "3.49.1"
+  },
+  "libraries": {
+    "numpy": "2.5.5",
+    "torch": "2.15.0",
+    "sentence-transformers": "6.3.0",
+    "transformers": "5.23.0",
+    "chromadb": "1.5.9",
+    "scikit-learn": "1.9.1",
+    "langchain-text-splitters": "1.1.3",
+    "hypothesis": "6.170.17"
+  }
+}

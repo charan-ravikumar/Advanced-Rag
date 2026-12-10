@@ -110,7 +110,9 @@ def paper_by_question(rows: list[dict]) -> dict[str, str]:
 
 
 def compare(rows: list[dict], pairs: list[tuple[str, str]], metrics=DEFAULT_METRICS,
-            n_resamples: int = RESAMPLES, seed: int = SEED) -> dict:
+            n_resamples: int = RESAMPLES, seed: int = SEED, *, cluster: bool = True, holm: bool = True) -> dict:
+    """``cluster=False`` makes the per-question bootstrap the PRIMARY interval (the one eval/PREREGISTRATION_final.md pre-registers; the paper-clustered
+    interval stays in the ``cci_*`` columns). ``holm=False`` applies no multiplicity correction (``holm_significant`` is None)."""
     results = []
     papers = paper_by_question(rows)
     for x, y in pairs:
@@ -129,25 +131,28 @@ def compare(rows: list[dict], pairs: list[tuple[str, str]], metrics=DEFAULT_METR
                 "arm_x": x, "arm_y": y, "metric": metric, "n": per_q["n"], "n_papers": clu["n_clusters"],
                 "mean_x": float(np.mean([mx[q] for q in common])), "mean_y": float(np.mean([my[q] for q in common])),
                 "mean_diff": clu["mean_diff"],
-                # PRIMARY: papers are resampled, a paper's questions stay together
-                "ci_low": clu["ci_low"], "ci_high": clu["ci_high"], "p_value": clu["p_value"],
+                # PRIMARY: papers are resampled, a paper's questions stay together (or, with cluster=False, the questions are resampled)
+                "ci_low": clu["ci_low"] if cluster else per_q["ci_low"], "ci_high": clu["ci_high"] if cluster else per_q["ci_high"],
+                "p_value": clu["p_value"] if cluster else per_q["p_value"],
+                "cci_low": clu["ci_low"], "cci_high": clu["ci_high"],
                 # secondary: questions treated as independent (understates uncertainty)
                 "qci_low": per_q["ci_low"], "qci_high": per_q["ci_high"], "q_p_value": per_q["p_value"],
                 "wins": per_q["wins"], "losses": per_q["losses"], "ties": per_q["ties"],
             })
-    flags = holm_significant([r["p_value"] for r in results])
+    flags = holm_significant([r["p_value"] for r in results]) if holm else [None] * len(results)
     for r, f in zip(results, flags):
         r["holm_significant"] = f
-    return {"comparisons_made": len(results), "alpha": ALPHA, "resamples": n_resamples, "seed": seed, "results": results}
+    return {"comparisons_made": len(results), "alpha": ALPHA, "resamples": n_resamples, "seed": seed, "results": results,
+            "primary_interval": "paper-clustered bootstrap" if cluster else "per-question paired bootstrap", "correction": "Holm" if holm else "none"}
 
 
 def format_report(report: dict) -> str:
     setting = report.get("setting")
     lines = ([f"SETTING: {setting}"] if setting else []) + [
              f"comparisons made in this invocation: {report['comparisons_made']}  "
-             f"(Holm-adjusted at alpha={report['alpha']} on the clustered p-values; bootstrap resamples={report['resamples']}, seed={report['seed']})",
-             "difference = first arm minus second arm. PRIMARY CI = 95% paper-clustered paired bootstrap (papers resampled, "
-             "their questions kept together); per-q CI = 95% per-question bootstrap, secondary (understates uncertainty). "
+             f"(multiplicity correction: {report.get('correction', 'Holm')} at alpha={report['alpha']}; bootstrap resamples={report['resamples']}, seed={report['seed']})",
+             f"difference = first arm minus second arm. PRIMARY CI = 95% {report.get('primary_interval', 'paper-clustered bootstrap')}; "
+             "per-q CI = 95% per-question bootstrap (secondary when the primary is clustered: it understates uncertainty). "
              "W/L/T = questions where the first arm is better/worse/equal.", ""]
     header = (f"{'pair':8} {'metric':10} {'n_q':>4} {'n_pap':>5} {'mean_x':>7} {'mean_y':>7} {'diff':>8} {'PRIMARY CI (clustered)':>24} "
               f"{'per-q CI':>19} {'W/L/T':>11} {'p (clust.)':>10} {'Holm sig':>8}")
@@ -157,7 +162,7 @@ def format_report(report: dict) -> str:
         qci = f"[{r['qci_low']:+.3f}, {r['qci_high']:+.3f}]"
         lines.append(f"{r['arm_x'] + ' vs ' + r['arm_y']:8} {r['metric']:10} {r['n']:>4} {r['n_papers']:>5} {r['mean_x']:>7.3f} {r['mean_y']:>7.3f} "
                      f"{r['mean_diff']:>+8.3f} {ci:>24} {qci:>19} {r['wins']:>3}/{r['losses']:>3}/{r['ties']:>3} "
-                     f"{r['p_value']:>10.4f} {'YES' if r['holm_significant'] else 'no':>8}")
+                     f"{r['p_value']:>10.4f} {'-' if r['holm_significant'] is None else 'YES' if r['holm_significant'] else 'no':>8}")
     return "\n".join(lines)
 
 
@@ -168,16 +173,21 @@ def main(argv=None) -> int:
     ap.add_argument("--metrics", default=",".join(DEFAULT_METRICS))
     ap.add_argument("--seed", type=int, default=SEED)
     ap.add_argument("--resamples", type=int, default=RESAMPLES)
+    ap.add_argument("--no-cluster", action="store_true", help="the PRIMARY interval resamples questions, not papers (the pre-registered final evaluation)")
+    ap.add_argument("--no-holm", action="store_true", help="no multiplicity correction (the pre-registered final evaluation)")
+    ap.add_argument("--json", help="also write the report as JSON")
     args = ap.parse_args(argv)
     pairs = [tuple(p.split(":", 1)) for p in args.pair]
     run_dir = Path(args.run)
-    report = compare(load_rows(run_dir), pairs, tuple(args.metrics.split(",")), args.resamples, args.seed)
+    report = compare(load_rows(run_dir), pairs, tuple(args.metrics.split(",")), args.resamples, args.seed, cluster=not args.no_cluster, holm=not args.no_holm)
     config_path = run_dir / "config.json"
     if config_path.exists():
         cfg_ = json.loads(config_path.read_text(encoding="utf-8"))
         report["setting"] = cfg_.get("setting")
         report["eval_mode"] = cfg_.get("eval_mode")
     print(format_report(report))
+    if args.json:
+        Path(args.json).write_text(json.dumps(report, indent=2), encoding="utf-8")
     return 0
 
 
