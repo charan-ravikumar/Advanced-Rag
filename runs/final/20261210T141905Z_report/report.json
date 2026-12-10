@@ -1,0 +1,413 @@
+{
+  "label": "OFFICIAL TEST (opened once)",
+  "created_utc": "2026-12-10T14:19:04.937794+00:00",
+  "runs": {
+    "retrieval": "20261210T100529Z_15bc2e90_test_paper",
+    "generation": "20261210T140441Z_15bc2e90_test_generation"
+  },
+  "code_fingerprints": {
+    "retrieval": "15bc2e90bce5f85e7d1e97eae711731d9e24e450733d4dceb2a244f7a418680a",
+    "generation": "15bc2e90bce5f85e7d1e97eae711731d9e24e450733d4dceb2a244f7a418680a"
+  },
+  "questions": {
+    "n": 1450,
+    "answerable": 1207,
+    "unanswerable": 79,
+    "disputed": 164,
+    "papers": 416
+  },
+  "retrieval": {
+    "arms": {
+      "R0": {
+        "nDCG@10": {
+          "per_question": {
+            "value": 0.47596061046779914,
+            "ci_low": 0.4585112097746406,
+            "ci_high": 0.4939554651424977,
+            "n": 1208
+          },
+          "paper_clustered": {
+            "value": 0.47596061046779914,
+            "ci_low": 0.4552708082268691,
+            "ci_high": 0.4960391727803683,
+            "n": 1208
+          },
+          "n_questions": 1208
+        },
+        "OfficialEvidenceF1@10": {
+          "per_question": {
+            "value": 0.15122557196011055,
+            "ci_low": 0.14510455498705868,
+            "ci_high": 0.15729322071155985,
+            "n": 1208
+          },
+          "paper_clustered": {
+            "value": 0.15122557196011055,
+            "ci_low": 0.14418944155268537,
+            "ci_high": 0.15807442468746083,
+            "n": 1208
+          },
+          "n_questions": 1208
+        }
+      },
+      "R4": {
+        "nDCG@10": {
+          "per_question": {
+            "value": 0.5978795449977172,
+            "ci_low": 0.5813485672045502,
+            "ci_high": 0.6148198609166089,
+            "n": 1208
+          },
+          "paper_clustered": {
+            "value": 0.5978795449977172,
+            "ci_low": 0.577375433724404,
+            "ci_high": 0.6170077069868203,
+            "n": 1208
+          },
+          "n_questions": 1208
+        },
+        "OfficialEvidenceF1@10": {
+          "per_question": {
+            "value": 0.17474605502745513,
+            "ci_low": 0.16856301116772643,
+            "ci_high": 0.18111510728148425,
+            "n": 1208
+          },
+          "paper_clustered": {
+            "value": 0.17474605502745513,
+            "ci_low": 0.16747691264452486,
+            "ci_high": 0.181883459932832,
+            "n": 1208
+          },
+          "n_questions": 1208
+        }
+      }
+    },
+    "paired_R4_minus_R0": {
+      "nDCG@10": {
+        "difference": {
+          "per_question": {
+            "value": 0.121918934529918,
+            "ci_low": 0.10834385326147067,
+            "ci_high": 0.13578178358656937,
+            "n": 1208
+          },
+          "paper_clustered": {
+            "value": 0.121918934529918,
+            "ci_low": 0.10846254964409102,
+            "ci_high": 0.1355513906832044,
+            "n": 1208
+          }
+        },
+        "wins": 696,
+        "losses": 269,
+        "ties": 243
+      },
+      "OfficialEvidenceF1@10": {
+        "difference": {
+          "per_question": {
+            "value": 0.02352048306734462,
+            "ci_low": 0.018911761463321262,
+            "ci_high": 0.028192156301719,
+            "n": 1208
+          },
+          "paper_clustered": {
+            "value": 0.02352048306734462,
+            "ci_low": 0.0186877329040121,
+            "ci_high": 0.028411362258015105,
+            "n": 1208
+          }
+        },
+        "wins": 552,
+        "losses": 376,
+        "ties": 280
+      }
+    }
+  },
+  "generation": {
+    "arms": {
+      "B1": {
+        "official_answer_f1_all_questions": {
+          "per_question": {
+            "value": 0.5497146835826702,
+            "ci_low": 0.5294035786253507,
+            "ci_high": 0.5698690543675076,
+            "n": 1450
+          },
+          "paper_clustered": {
+            "value": 0.5497146835826702,
+            "ci_low": 0.5286224695762131,
+            "ci_high": 0.570588459002875,
+            "n": 1450
+          }
+        },
+        "official_evidence_f1_long_all_questions": {
+          "per_question": {
+            "value": 0.513940059365392,
+            "ci_low": 0.4952619458006927,
+            "ci_high": 0.5318643630457439,
+            "n": 1450
+          },
+          "paper_clustered": {
+            "value": 0.513940059365392,
+            "ci_low": 0.4944308208208591,
+            "ci_high": 0.5329548625861594,
+            "n": 1450
+          }
+        },
+        "judged_correct_over_answerable_raw_judge": {
+          "per_question": {
+            "value": 0.6545153272576636,
+            "ci_low": 0.628003314001657,
+            "ci_high": 0.6810273405136703,
+            "n": 1207
+          },
+          "paper_clustered": {
+            "value": 0.6545153272576636,
+            "ci_low": 0.6268017715885741,
+            "ci_high": 0.6816292601828762,
+            "n": 1207
+          }
+        },
+        "abstention": {
+          "recall_on_unanswerable": 0.8354430379746836,
+          "false_abstention_on_answerable": 0.11184755592377796
+        },
+        "questions": {
+          "all": 1450,
+          "answerable_judged": 1207,
+          "disputed": 164
+        }
+      },
+      "B5": {
+        "official_answer_f1_all_questions": {
+          "per_question": {
+            "value": 0.587581922203481,
+            "ci_low": 0.5688854249904165,
+            "ci_high": 0.6061718967839493,
+            "n": 1450
+          },
+          "paper_clustered": {
+            "value": 0.587581922203481,
+            "ci_low": 0.5676902508832842,
+            "ci_high": 0.6077017852488457,
+            "n": 1450
+          }
+        },
+        "official_evidence_f1_long_all_questions": null,
+        "judged_correct_over_answerable_raw_judge": {
+          "per_question": {
+            "value": 0.7622203811101905,
+            "ci_low": 0.7381938690969345,
+            "ci_high": 0.7862468931234465,
+            "n": 1207
+          },
+          "paper_clustered": {
+            "value": 0.7622203811101905,
+            "ci_low": 0.7381990928920434,
+            "ci_high": 0.7861225669458535,
+            "n": 1207
+          }
+        },
+        "abstention": {
+          "recall_on_unanswerable": 0.7088607594936709,
+          "false_abstention_on_answerable": 0.04971002485501243
+        },
+        "questions": {
+          "all": 1450,
+          "answerable_judged": 1207,
+          "disputed": 164
+        }
+      }
+    },
+    "paired_B1_minus_B5_official_answer_f1": {
+      "difference": {
+        "per_question": {
+          "value": -0.03786723862081068,
+          "ci_low": -0.05319196466246067,
+          "ci_high": -0.022666061781376753,
+          "n": 1450
+        },
+        "paper_clustered": {
+          "value": -0.03786723862081068,
+          "ci_low": -0.055182121529827224,
+          "ci_high": -0.020594143288266427,
+          "n": 1450
+        }
+      },
+      "wins": 378,
+      "losses": 483,
+      "ties": 589
+    }
+  },
+  "ppi_judge_metrics": {
+    "kappa_floor": 0.6,
+    "arms": {
+      "B1": {
+        "correctness": {
+          "estimate": 0.8128587830080367,
+          "ci_low": 0.7551531650414823,
+          "ci_high": 0.8705644009745911,
+          "se": 0.029442182826689135,
+          "judge_mean": 0.7369402985074627,
+          "rectifier": 0.07591848450057406,
+          "n_judged": 1072,
+          "n_labelled": 39,
+          "kappa_labels": 0.6153846153846154,
+          "kappa_binary": 0.6896551724137931,
+          "agreement": 0.7435897435897436,
+          "pooled_kappa_binary": 0.6343727683884789,
+          "quotable": true
+        },
+        "support": {
+          "estimate": 0.9963103213904263,
+          "ci_low": 0.9863272920170795,
+          "ci_high": 1.0,
+          "se": 0.005093475927155625,
+          "judge_mean": 0.9557238566851151,
+          "rectifier": 0.040586464705311194,
+          "n_judged": 3433,
+          "n_labelled": 24,
+          "kappa_labels": 0.08333333333333326,
+          "kappa_binary": 0.08333333333333326,
+          "agreement": 0.5416666666666666,
+          "pooled_kappa_binary": 0.05555555555555558,
+          "quotable": false
+        }
+      },
+      "B5": {
+        "correctness": {
+          "estimate": 0.9034437663469921,
+          "ci_low": 0.8618762441334779,
+          "ci_high": 0.9450112885605063,
+          "se": 0.021208309204349435,
+          "judge_mean": 0.8020924149956408,
+          "rectifier": 0.10135135135135136,
+          "n_judged": 1147,
+          "n_labelled": 36,
+          "kappa_labels": 0.49999999999999994,
+          "kappa_binary": 0.5263157894736842,
+          "agreement": 0.6666666666666666,
+          "pooled_kappa_binary": 0.6343727683884789,
+          "quotable": false
+        },
+        "support": {
+          "estimate": 1.0,
+          "ci_low": 0.9953863824058559,
+          "ci_high": 1.0,
+          "se": 0.002353929781636689,
+          "judge_mean": 0.9775422659601312,
+          "rectifier": 0.022457734039868785,
+          "n_judged": 3963,
+          "n_labelled": 24,
+          "kappa_labels": 0.0,
+          "kappa_binary": 0.0,
+          "agreement": 0.5,
+          "pooled_kappa_binary": 0.05555555555555558,
+          "quotable": false
+        }
+      }
+    },
+    "pooled_kappa": {
+      "correctness": {
+        "items": 128,
+        "kappa_labels": 0.5793822176321473,
+        "kappa_binary": 0.6343727683884789,
+        "agreement": 0.7265625
+      },
+      "support": {
+        "items": 72,
+        "kappa_labels": 0.05555555555555558,
+        "kappa_binary": 0.05555555555555558,
+        "agreement": 0.5277777777777778
+      }
+    },
+    "transfer_note": "rectifier estimated on the 200 DEV human labels and applied to the TEST judge scores (Deviation (i)): it assumes the judge errs on test as on dev; a metric below kappa 0.6 is NOT QUOTABLE"
+  },
+  "cost_per_correct_answer": {
+    "B1_short_answers": {
+      "usd_per_judged_correct_answer": {
+        "value": 0.012231660759493671,
+        "ci_low": 0.011685199342218356,
+        "ci_high": 0.012845959152317883,
+        "n": 1450
+      },
+      "total_cost_usd": 9.663012,
+      "judged_correct": 790.0,
+      "usd_per_correct_answer_ppi_corrected": {
+        "value": 0.011089261652542374,
+        "quotable": true,
+        "note": "correct share is of judged (answered) answers; abstentions count as not correct"
+      }
+    },
+    "B1_all_modes": {
+      "usd_per_judged_correct_answer": {
+        "value": 0.04302365772151899,
+        "ci_low": 0.04119111202113654,
+        "ci_high": 0.045150356050647586,
+        "n": 1450
+      },
+      "total_cost_usd": 33.9886896,
+      "judged_correct": 790.0,
+      "usd_per_correct_answer_ppi_corrected": {
+        "value": 0.03900538177966102,
+        "quotable": true,
+        "note": "correct share is of judged (answered) answers; abstentions count as not correct"
+      }
+    },
+    "B5_short_answers": {
+      "usd_per_judged_correct_answer": {
+        "value": 0.04230186260869565,
+        "ci_low": 0.04063391277918598,
+        "ci_high": 0.044234125983259445,
+        "n": 1450
+      },
+      "total_cost_usd": 38.9177136,
+      "judged_correct": 920.0,
+      "usd_per_correct_answer_ppi_corrected": {
+        "value": 0.03755629780458383,
+        "quotable": false,
+        "note": "correct share is of judged (answered) answers; abstentions count as not correct"
+      }
+    },
+    "B5_all_modes": {
+      "usd_per_judged_correct_answer": {
+        "value": 0.13726101652173914,
+        "ci_low": 0.13200344363682046,
+        "ci_high": 0.14326021730070462,
+        "n": 1450
+      },
+      "total_cost_usd": 126.28013519999999,
+      "judged_correct": 920.0,
+      "usd_per_correct_answer_ppi_corrected": {
+        "value": 0.12186261539203859,
+        "quotable": false,
+        "note": "correct share is of judged (answered) answers; abstentions count as not correct"
+      }
+    }
+  },
+  "run_cost_usd": {
+    "generator": 93.0054336,
+    "judge": 51.7290624,
+    "total": 144.734496,
+    "note": "from reported token usage and generation.prices; failed attempts and warehouse compute are not included"
+  },
+  "published_baseline_led": {
+    "source": "Dasigi et al., 2021, 'A Dataset of Information-Seeking Questions and Answers Anchored in Research Papers' (arXiv 2105.03011), Tables 2 and 3",
+    "answer_f1_test": {
+      "LED-base, full text with evidence scaffold": 33.63,
+      "human lower bound": 60.92
+    },
+    "answer_f1_dev": {
+      "LED-base, full text with evidence scaffold": 28.01
+    },
+    "evidence_f1_test": {
+      "LED-base": 29.85,
+      "LED-large": 39.37,
+      "TF-IDF": 9.2,
+      "human lower bound": 71.62
+    },
+    "note": "published on the official test set with the authors' own pipeline (a fine-tuned model reading the full paper); quoted for reference, not compared by a test"
+  },
+  "interval": "95% percentile bootstrap, 5000 resamples, seed 0; per_question resamples questions, paper_clustered resamples papers"
+}

@@ -1,0 +1,149 @@
+{
+  "created_utc": "2026-12-10T10:29:17.654467+00:00",
+  "label": "TEST (official Qasper test set, opened once; eval/PREREGISTRATION_final.md section 7)",
+  "split": "official_test",
+  "pilot": false,
+  "sample": null,
+  "complete": false,
+  "cache_tag": "final-test",
+  "preregistration": {
+    "path": "eval/PREREGISTRATION_final.md",
+    "sha256_normalised": "c1ecf0892e8355f3483421d1e73c75ffbd55a54fe6204bdfd35c9d75391d6dea"
+  },
+  "frozen_retrieval": {
+    "file": "eval/final_freeze.json",
+    "arm": "R4",
+    "collection": "test416_frozen",
+    "top_k_used_by_B1": 5,
+    "retrieved_top_k": 10,
+    "candidate_k": 20
+  },
+  "questions": {
+    "n": 1450,
+    "answerable": 1207,
+    "unanswerable": 79,
+    "disputed": 164,
+    "papers": 416
+  },
+  "baselines": {
+    "B1": [
+      "short",
+      "long"
+    ],
+    "B5": [
+      "short",
+      "long"
+    ]
+  },
+  "generator": {
+    "provider": "snowflake_sql",
+    "model": "claude-sonnet-5-5",
+    "temperature": 0.0,
+    "max_output_tokens": {
+      "short": 1024,
+      "long": 2048
+    },
+    "max_attempts": 4
+  },
+  "judge": {
+    "model": "gemini-4-argon",
+    "temperature": 0.0,
+    "max_output_tokens": 4096,
+    "version": "baseline-judge-1",
+    "calibration": "NOT calibrated; see the PPI section of the report"
+  },
+  "retrieval": {
+    "mode": "hybrid",
+    "fusion": "rrf",
+    "candidate_k": 20,
+    "rerank": false,
+    "rerank_k": null,
+    "rrf_k": 60,
+    "vector_weight": 1.0,
+    "lexical_weight": 0.7,
+    "top_k": 5,
+    "max_context_tokens": 3000
+  },
+  "prompts": {
+    "rag-answer-long": {
+      "name": "rag-answer-long",
+      "version": "2026-11-27.1",
+      "label": null,
+      "source": "local",
+      "sha256": "98067b22018c3c51ca4fe0f51b32e8fbc2600e4ab70693fad1b1989377c1c617",
+      "fallback_reason": null
+    },
+    "rag-answer-short": {
+      "name": "rag-answer-short",
+      "version": "2026-11-27.1",
+      "label": null,
+      "source": "local",
+      "sha256": "f1d1d1cf61f87bebe8368f4d1049a7fe4611f41a754ea7ff5788ca295cca4a4d",
+      "fallback_reason": null
+    }
+  },
+  "claims_schema_version": "claims-2",
+  "prices_usd_per_million": {
+    "claude-haiku-5-5": {
+      "input": 0.12,
+      "output": 0.6,
+      "cached_input": 0.012
+    },
+    "claude-sonnet-5-5": {
+      "input": 2.4,
+      "output": 12.0,
+      "cached_input": 0.12
+    },
+    "gemini-4-argon": {
+      "input": 4.8,
+      "output": 24.0,
+      "cached_input": 0.24
+    }
+  },
+  "store": {
+    "vector_collection": "test416_frozen",
+    "vector_count": 15305,
+    "lexical_count": 15305,
+    "ingest_signature": "f92765a9ca58b28bb23f3c9250e9631f2d315d4412b44f2f333b5135418f634d",
+    "vector_embedder": "snowflake-arctic-embed-l-v2.0",
+    "vector_embedder_revision": "cortex-ai_embed",
+    "embed_model_stamp": "snowflake-arctic-embed-l-v2.0@cortex-ai_embed",
+    "query_prefix": "query: ",
+    "db_workers": 3
+  },
+  "inputs": {
+    "created_utc": "2026-12-10T07:13:13.988558+00:00",
+    "test_file_sha256": "6e29ad410e6e39aa1936017fb965b30a20eb2e7751997f55b97c9d281aa884e5",
+    "papers": 416,
+    "questions": 1451,
+    "counts_per_flag": {
+      "answerable": 1208,
+      "unanswerable": 79,
+      "needs_float": 253,
+      "multi_paragraph": 670,
+      "answerability_disputed": 164,
+      "without_any_gold_evidence": 13
+    },
+    "answerability": {
+      "answerable": 1208,
+      "disputed": 164,
+      "unanswerable": 79
+    },
+    "files_sha256": {
+      "corpus_test.json": "98681c2747ba2435e94ffc4523eaec44f1a2bfdcf4774a6364519ef615af49e8",
+      "golden_set_test.json": "538212362df1ea91ae108adb3ad9d905c10158956b3713f14b54a233829c6769",
+      "references.json": "b59f080132d3e2f551d2b6d1c35ce12fd8f08ab9993ff8a5bd71ce5e69afadea",
+      "references_text_only.json": "1155e1863feef9e6a3345945e13a505235cf289a6db47bd633412a8ac9d481b8"
+    }
+  },
+  "code_fingerprint": "15bc2e90bce5f85e7d1e97eae711731d9e24e450733d4dceb2a244f7a418680a",
+  "hardware": {
+    "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count_logical": 8,
+    "ram_gb": null,
+    "python": "3.13.5",
+    "sqlite": "3.49.1"
+  }
+}

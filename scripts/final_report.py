@@ -175,7 +175,7 @@ def ppi_section(rows: list[dict], golden: list[dict]) -> dict:
 
     references = {q["id"]: [str(r["answer"]) for r in usable_references(q.get("references") or [])] for q in golden}
     key = json.loads((DEV_LABELS / "key.json").read_text(encoding="utf-8"))
-    with open(DEV_LABELS / "sheet.csv", encoding="utf-8-sig", newline="") as f:
+    with open(DEV_LABELS / "qasper_sheet_labeled.csv", encoding="utf-8-sig", newline="") as f:
         human = {row["item"]: row["human_label"].strip().lower() for row in csv.DictReader(f)}
     scored = [r for r in rows if not r.get("disputed")]
     result = ppi.analyse(scored, references, key, human, baselines=("B1", "B5"))
