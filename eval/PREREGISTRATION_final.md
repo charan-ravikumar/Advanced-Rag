@@ -228,3 +228,17 @@ The original text above is unchanged (its sha256 is in `PREREGISTRATION_final.sh
      so B5 vs B1 and B4 vs B1 are paired on identical questions (projected about USD 60). B5 results are labelled as a sample result.
   3. If the balance or the date cannot cover this, B5 is cut to the sample alone; B0, B1 and B4 are never dropped.
 - Sample runs are not logged as claims by the harness; their rows go to the claims log by hand, labelled DEV and SAMPLE.
+
+### 2026-12-10 (e) Test-time index: Qdrant Cloud collections (the owner's instruction replaces the local-store sentence of section 7)
+
+- Written BEFORE the freeze and before the official test set was opened. The owner's instruction of 2026-12-10 for the single final evaluation: build NEW
+  Qdrant collections `test416_frozen` (the frozen chunking, headers, header separator and Arctic vectors from Cortex: the same configuration as
+  `dev281_arctic_headers`, arm R4) and `test416_minilm_raw` (arm R0: MiniLM vectors, raw chunks), with the same builder as the dev collections, and delete
+  `test416_minilm_raw` and `dev281_minilm_raw` afterwards, keeping `test416_frozen`.
+- This replaces the sentence of section 7 that the test-time index is a local on-disk store and that the test text may not go to Qdrant Cloud. From this
+  deviation on, the official test papers' chunks and their vectors may go to Snowflake Cortex (`AI_EMBED`, `AI_COMPLETE`) and to the owner's Qdrant Cloud
+  cluster, and to no other service. Nothing else of section 7 changes: arms, metrics, caching, one opening.
+- The retrieval arms frozen are R0 and R4; at test time R0 runs on `test416_minilm_raw` and R4 (frozen RAG) on `test416_frozen`. Settings are those of
+  `eval/final_freeze.json` (top_k 10, candidate_k 20, RRF k 60, weights 1.0/0.7, HyDE, `"query: "` prefix, no reranker; generation as in section 5, 5 passages).
+- Not decided here: whether B5 runs on all test questions or a seeded sample (deviation (d) applies to dev only). It is decided by a further dated
+  Deviation from the pilot cost before any paid test generation, and before any test score exists.
