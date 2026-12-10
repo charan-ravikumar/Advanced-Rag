@@ -39,7 +39,7 @@ _ALLOWED_NESTED_KEYS: dict[tuple[str, str], set[str]] = {
     ("embedding", "gemini"): {"model", "output_dimensionality", "requests_per_minute", "tokens_per_minute", "requests_per_day", "working_fraction",
                               "count_each_input_as_request", "target_tokens_per_request", "max_inputs_per_request", "max_retries", "cache_dir"},
     ("embedding", "qwen3"): {"model", "dims", "batch_size", "query_instruction", "query_attempts", "query_timeout_s", "query_cache_size"},
-    ("store", "qdrant"): {"upsert_batch_size", "timeout_s", "serving_timeout_s", "serving_attempts", "serving_retry_wait_s", "serving_db_workers", "hnsw_m", "hnsw_ef_construction", "hnsw_ef_search", "int8_quantization", "serving", "collections"},
+    ("store", "qdrant"): {"upsert_batch_size", "timeout_s", "serving_timeout_s", "serving_attempts", "serving_retry_wait_s", "serving_db_workers", "hnsw_m", "hnsw_ef_construction", "hnsw_ef_search", "int8_quantization", "serving", "collections", "header_separator", "query_prefix"},
     ("store", "postgres"): {"dsn", "schema", "pool_size", "hnsw_m", "hnsw_ef_construction", "hnsw_ef_search", "force_hnsw", "lexical_ranking",
                             "ts_rank_normalization"},
 }

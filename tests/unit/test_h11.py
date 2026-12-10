@@ -30,7 +30,8 @@ def test_the_price_file_agrees_with_config_and_prices_the_cheap_model():
 
     prices = h11.load_prices()["prices"]
     served = RagConfig.from_config(cfg).prices
-    assert all(prices[m] == served[m] for m in served)
+    # the file records the Nov 20 table that H11 ran under; the judge's price changed in the Dec 7 table, so only the two H11 models are compared
+    assert all(prices[m] == served[m] for m in (h11.CHEAP, h11.SONNET))
     assert prices[h11.CHEAP]["input"] < prices[h11.SONNET]["input"] and prices[h11.CHEAP]["output"] < prices[h11.SONNET]["output"]
 
 
