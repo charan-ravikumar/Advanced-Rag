@@ -18,8 +18,6 @@ SNOWFLAKE_PAT = ""
 SNOWFLAKE_WAREHOUSE = ""             # optional: otherwise the user's default warehouse
 QDRANT_CLUSTER_ENDPOINT = ""
 QDRANT_API_KEY = ""
-CLOUDFLARE_ACCOUNT_ID = ""
-CLOUDFLARE_WORKERS_AI_TOKEN = ""
 ```
 
 Optional: `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` (tracing). Enter secrets only in the host's settings, never in the
@@ -27,7 +25,7 @@ repository.
 
 ## Check it
 
-Open the app, ask an example question, and open **About**: the system check must be green and the embedding model must name `qwen3`.
+Open the app, ask an example question, and open **About**: the system check must be green and the embedding model must name `snowflake-arctic-embed-l-v2.0`.
 
 ## Limits
 
