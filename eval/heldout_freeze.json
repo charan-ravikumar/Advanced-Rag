@@ -1,0 +1,43 @@
+{
+  "arms": {
+    "R0": {
+      "backend": "dev281_minilm_raw",
+      "fusion": "rrf",
+      "lexical": "fts",
+      "lexical_weight": 0.7,
+      "mode": "hybrid",
+      "name": "R0",
+      "rerank": false,
+      "rerank_k": null,
+      "route_m": null,
+      "rrf_k": 60,
+      "strategy": "recursive",
+      "transform": null,
+      "vector_weight": 1.0
+    },
+    "R4": {
+      "backend": "dev281_arctic_headers",
+      "fusion": "rrf",
+      "lexical": "fts",
+      "lexical_weight": 0.7,
+      "mode": "hybrid",
+      "name": "R4",
+      "rerank": false,
+      "rerank_k": null,
+      "route_m": null,
+      "rrf_k": 60,
+      "strategy": "recursive",
+      "transform": "hyde",
+      "vector_weight": 1.0
+    }
+  },
+  "candidate_k": 20,
+  "code_fingerprint": "db90b50420425e4286d96aafb26f6a1bbe47b98a700e56977c92c5f630cb0aed",
+  "created_utc": "2026-12-10T06:29:16.052995+00:00",
+  "data_sha256": "6e29ad410e6e39aa1936017fb965b30a20eb2e7751997f55b97c9d281aa884e5",
+  "dataset": "qasper-test-v0.3",
+  "frozen_by": "owner (prompt of 2026-12-10: merge and proceed to freeze)",
+  "preregistration_sha256": "c1ecf0892e8355f3483421d1e73c75ffbd55a54fe6204bdfd35c9d75391d6dea",
+  "rerank": false,
+  "top_k": 10
+}
