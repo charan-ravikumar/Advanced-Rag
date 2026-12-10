@@ -1,0 +1,133 @@
+{
+  "kappa_floor": 0.6,
+  "arms": {
+    "B0": {
+      "correctness": {
+        "estimate": 0.6086956521739131,
+        "ci_low": 0.3602509628373397,
+        "ci_high": 0.8571403415104865,
+        "se": 0.1267598238009848,
+        "judge_mean": 0.5217391304347826,
+        "rectifier": 0.08695652173913043,
+        "n_judged": 23,
+        "n_labelled": 23,
+        "kappa_labels": 0.5562700964630224,
+        "kappa_binary": 0.648854961832061,
+        "agreement": 0.7391304347826086,
+        "pooled_kappa_binary": 0.6343727683884789,
+        "quotable": true
+      },
+      "support": null
+    },
+    "B1": {
+      "correctness": {
+        "estimate": 0.7873540072492953,
+        "ci_low": 0.6973628961820219,
+        "ci_high": 0.8773451183165687,
+        "se": 0.04591467587012408,
+        "judge_mean": 0.6963350785340314,
+        "rectifier": 0.09101892871526379,
+        "n_judged": 191,
+        "n_labelled": 39,
+        "kappa_labels": 0.6153846153846154,
+        "kappa_binary": 0.6896551724137931,
+        "agreement": 0.7435897435897436,
+        "pooled_kappa_binary": 0.6343727683884789,
+        "quotable": true
+      },
+      "support": {
+        "estimate": 0.9958732694355698,
+        "ci_low": 0.9770393064070324,
+        "ci_high": 1.0,
+        "se": 0.009609341384381152,
+        "judge_mean": 0.950479233226837,
+        "rectifier": 0.04539403620873269,
+        "n_judged": 626,
+        "n_labelled": 24,
+        "kappa_labels": 0.08333333333333326,
+        "kappa_binary": 0.08333333333333326,
+        "agreement": 0.5416666666666666,
+        "pooled_kappa_binary": 0.05555555555555558,
+        "quotable": false
+      }
+    },
+    "B4": {
+      "correctness": {
+        "estimate": 0.888888888888889,
+        "ci_low": 0.8218841255622695,
+        "ci_high": 0.9558936522155084,
+        "se": 0.03418673192729279,
+        "judge_mean": 0.8333333333333334,
+        "rectifier": 0.05555555555555556,
+        "n_judged": 180,
+        "n_labelled": 30,
+        "kappa_labels": 0.6276595744680851,
+        "kappa_binary": 0.6753246753246753,
+        "agreement": 0.7666666666666667,
+        "pooled_kappa_binary": 0.6343727683884789,
+        "quotable": true
+      },
+      "support": {
+        "estimate": 0.9954659161976236,
+        "ci_low": 0.9742415844672945,
+        "ci_high": 1.0,
+        "se": 0.010828939663046813,
+        "judge_mean": 0.9455909943714822,
+        "rectifier": 0.04987492182614134,
+        "n_judged": 533,
+        "n_labelled": 24,
+        "kappa_labels": 0.08333333333333326,
+        "kappa_binary": 0.08333333333333326,
+        "agreement": 0.5416666666666666,
+        "pooled_kappa_binary": 0.05555555555555558,
+        "quotable": false
+      }
+    },
+    "B5": {
+      "correctness": {
+        "estimate": 0.8599033816425121,
+        "ci_low": 0.7846669564142865,
+        "ci_high": 0.9351398068707377,
+        "se": 0.038386636602346216,
+        "judge_mean": 0.7294685990338164,
+        "rectifier": 0.13043478260869565,
+        "n_judged": 207,
+        "n_labelled": 36,
+        "kappa_labels": 0.49999999999999994,
+        "kappa_binary": 0.5263157894736842,
+        "agreement": 0.6666666666666666,
+        "pooled_kappa_binary": 0.6343727683884789,
+        "quotable": false
+      },
+      "support": {
+        "estimate": 1.0,
+        "ci_low": 0.9878196241989025,
+        "ci_high": 1.0,
+        "se": 0.006214591644119359,
+        "judge_mean": 0.9704301075268817,
+        "rectifier": 0.02956989247311828,
+        "n_judged": 744,
+        "n_labelled": 24,
+        "kappa_labels": 0.0,
+        "kappa_binary": 0.0,
+        "agreement": 0.5,
+        "pooled_kappa_binary": 0.05555555555555558,
+        "quotable": false
+      }
+    }
+  },
+  "pooled_kappa": {
+    "correctness": {
+      "items": 128,
+      "kappa_labels": 0.5793822176321473,
+      "kappa_binary": 0.6343727683884789,
+      "agreement": 0.7265625
+    },
+    "support": {
+      "items": 72,
+      "kappa_labels": 0.05555555555555558,
+      "kappa_binary": 0.05555555555555558,
+      "agreement": 0.5277777777777778
+    }
+  }
+}
