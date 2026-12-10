@@ -101,10 +101,13 @@ def frozen_code_check(freeze_path: Path | None = None, *, search: int = 40, allo
 
 def derive(raw: dict) -> dict:
     """``{"corpus", "golden", "references", "references_text_only"}`` from a Qasper-format file already in memory."""
-    from eval.official_metrics import references_of
-    from scripts.build_golden_v3 import build
+    from unittest import mock
 
-    corpus, golden = build(raw)
+    from eval.official_metrics import references_of
+    from scripts import build_golden_v3
+
+    with mock.patch.object(build_golden_v3, "file_sha256", lambda path: "set by write_derived"):  # the dev builder hashes the DEV file: not wanted here
+        corpus, golden = build_golden_v3.build(raw)
     refs = {f"{pid}:{qa['question_id']}": references_of(qa) for pid, paper in raw.items() for qa in paper.get("qas", [])}
     refs_text = {f"{pid}:{qa['question_id']}": references_of(qa, text_evidence_only=True) for pid, paper in raw.items() for qa in paper.get("qas", [])}
     return {"corpus": corpus, "golden": golden, "references": refs, "references_text_only": refs_text}
