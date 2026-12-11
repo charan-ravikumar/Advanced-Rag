@@ -29,8 +29,9 @@ Streamlit client (app/)  --HTTP/SSE-->  FastAPI server (api/)  -->  RagService (
 - Qdrant Cloud is the only index (dense vector + `bm25` sparse vector per chunk). Fusion happens in `rag/retriever.py`.
 - No embedding model and no reranker is loaded in the API process when serving. Local models (MiniLM, the cross-encoder,
   Qwen3 on Cloudflare) are allowed for offline evaluation only.
-- STATE: this is the target design. The code and `config.yaml` may still serve the older configuration
-  (`store.qdrant.serving: dev200_minilm`); check `config.yaml` and `git log` before assuming the switch is done.
+- STATE (2026-12-11): done. Merged in PR #26; `config.yaml` serves `store.qdrant.serving: dev281_arctic_headers` with
+  `serving_transform: hyde` (the frozen arm R4 of `eval/final_freeze.json`, the configuration the official test measured);
+  Docker ingest builds the same collection (PR #32). `dev200_minilm` and the MiniLM/Qwen3 collections are offline only.
   Never present a number measured on one configuration as measured on another.
 
 ## Environments and tests
