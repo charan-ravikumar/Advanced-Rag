@@ -3,7 +3,7 @@
 The host runs one script, `app/cloud_app.py`. It starts the API as a second process on `127.0.0.1:8000` (not reachable from outside) and runs
 the ordinary page, which calls it. The hosted copy embeds questions, rewrites them (HyDE) and answers through **Snowflake Cortex**, and searches `dev281_arctic_headers`,
 the collection arm R4 of `eval/final_freeze.json` was measured on. It needs no model file and no PyTorch: `app/requirements.txt` is what the host installs.
-Secrets: the Qdrant and Snowflake names only (no Cloudflare). `/v1/ready` reports Cortex reachability.
+Secrets: the Qdrant and Snowflake names only. `/v1/ready` reports Cortex reachability.
 
 ## Create the app
 
@@ -32,9 +32,10 @@ Open the app, ask an example question, and open **About**: the system check must
 - The app sleeps after a period without visitors; waking it takes a while.
 - Saved thumbs, the answer cache, the rate limits and the daily answer cap are lost on every restart. The cap is `app.daily_request_cap`.
 - The reranker is unavailable (no model).
-- If Cloudflare cannot be reached or its daily allowance is used up, search uses keywords only and the answer says so.
+- If Snowflake Cortex cannot embed a question (an outage, or an inactive or out-of-credit account), that search uses keywords only and the answer says so.
+  At startup the embedder warm-up check fails instead and the app serves nothing until it passes: fix the account, then press **Check again** or reboot.
 - Snowflake must accept connections from the host; if its network policy restricts addresses, answers fail and the passages are still shown.
-- The API is private to the app, so the keep-alive cannot check its `/v1/ready`; leave `DEMO_URL` unset. It still searches both served collections.
+- The API is private to the app, so the keep-alive cannot check its `/v1/ready`; leave `DEMO_URL` unset. It still searches the served collection, which keeps the Qdrant cluster awake.
 - Secrets are read when the API process starts: after changing one, reboot the app.
 
 ## Run the same thing locally
