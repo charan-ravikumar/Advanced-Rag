@@ -1,6 +1,6 @@
 # Packages of the hosted copy (app/cloud_app.py on Streamlit Community Cloud; docs/deploy_streamlit.md). Used instead of requirements.lock
 # there because the host looks next to the entry file first. A subset of requirements.lock at the same versions: no PyTorch, no model, no
-# Chroma (Qwen3 embeds on Cloudflare, search is Qdrant Cloud). Every line is checked against the lock by tests/unit/test_cloud_app.py.
+# Chroma (queries are embedded by Snowflake Cortex, search is Qdrant Cloud). Every line is checked against the lock by tests/unit/test_cloud_app.py.
 altair==6.3.0
 annotated-doc==0.0.7
 annotated-types==0.8.0

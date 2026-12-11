@@ -1,4 +1,4 @@
-"""The hosted copy: app/cloud_app.py starts the API beside the page and serves the Qwen3 collection. No process, network or model."""
+"""The hosted copy: app/cloud_app.py starts the API beside the page and serves the frozen Snowflake/Qdrant collection. No process, network or model."""
 
 import re
 import sys
