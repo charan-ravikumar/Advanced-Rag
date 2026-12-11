@@ -1,0 +1,10 @@
+{
+  "created_utc": "2026-12-11T10:27:21.480201+00:00",
+  "code_fingerprint": "3e2d67f984e79e4af3c9293bc68571bfda901a905ae02cae00bfa1341c20d736",
+  "source_run": "runs/eval/20261122T144233Z_3afc204d_test_paper",
+  "sources": [
+    "runs/eval/20261122T144233Z_3afc204d_test_paper",
+    "runs/final/20261210T100529Z_15bc2e90_test_paper"
+  ],
+  "script": "scripts/readme_addenda.py"
+}

@@ -61,8 +61,8 @@ def arms_dataframe(arms: list[dict], with_ci: bool) -> pd.DataFrame:
 
 def comparisons_dataframe(comparisons: list[dict]) -> pd.DataFrame:
     return pd.DataFrame([{"Comparison": c["pair"], "Metric": c["metric"], "Mean first": f"{c['mean_x']:.3f}", "Mean second": f"{c['mean_y']:.3f}",
-                          "Difference (first − second)": f"{c['diff']:+.3f}", "95% CI (paper-clustered)": f"[{c['ci_low']:+.3f}, {c['ci_high']:+.3f}]",
-                          "Holm-significant": "yes" if c["holm_significant"] else "no", "Wins / losses / ties": f"{c['wins']} / {c['losses']} / {c['ties']}",
+                          "Difference (first − second)": f"{c['diff']:+.3f}", "95% CI (per question)": f"[{c['ci_low']:+.3f}, {c['ci_high']:+.3f}]",
+                          "CI excludes 0": "yes" if c["ci_excludes_zero"] else "no", "Wins / losses / ties": f"{c['wins']} / {c['losses']} / {c['ties']}",
                           "Questions / papers": f"{c['n']} / {c['n_papers']}"} for c in comparisons])
 
 
@@ -122,14 +122,14 @@ def _retrieval_test(section: dict) -> None:
     st.caption("\"TEST split\" is a held-out slice of the Qasper dev set made by this project, not Qasper's official test set.")
     _caption(section)
     st.dataframe(arms_dataframe(section["arms"], with_ci=True), hide_index=True, width="stretch")
-    st.caption("Mean per arm with a 95% paper-clustered bootstrap interval (papers are resampled, a paper's questions stay together).")
+    st.caption("Mean per arm with a 95% per-question bootstrap interval (questions are resampled).")
     df = pd.DataFrame([{"Arm": a["arm"], "mean": a["metrics"]["nDCG@10"]["mean"], "low": a["metrics"]["nDCG@10"]["ci_low"], "high": a["metrics"]["nDCG@10"]["ci_high"]}
                        for a in section["arms"]])
     st.altair_chart(_interval_chart(df, "Arm", "mean", "low", "high", "nDCG@10 with 95% interval"), width="stretch")
     st.markdown("##### Pre-registered comparisons")
     method = section["comparison_method"]
-    st.caption(f"Difference = first arm minus second arm; {method['interval']} ({method['resamples']} resamples, seed {method['seed']}); Holm correction over "
-               f"{method['holm_family_size']} comparisons at alpha {method['alpha']}. The comparisons were fixed before the test split was run.")
+    st.caption(f"Difference = first arm minus second arm; {method['interval']} ({method['resamples']} resamples, seed {method['seed']}); no correction for the "
+               f"{method['comparisons']} comparisons. The comparisons were fixed before the test split was run.")
     st.dataframe(comparisons_dataframe(section["comparisons"]), hide_index=True, width="stretch")
     cdf = pd.DataFrame([{"Comparison": c["pair"], "mean": c["diff"], "low": c["ci_low"], "high": c["ci_high"]} for c in section["comparisons"]])
     st.altair_chart(_interval_chart(cdf, "Comparison", "mean", "low", "high", "Difference in nDCG@10 (first − second), 95% interval", zero_line=True), width="stretch")

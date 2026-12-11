@@ -139,7 +139,7 @@ def test_facts_quoted_by_other_tabs_equal_the_artifact_and_carry_their_scope():
     d, g = (next(a for a in test["arms"] if a["arm"] == n) for n in "DG")
     facts = rerank_facts(results)
     assert facts["scope"]["label"] == "TEST" and facts["rerank_p50_ms"] == g["latency"]["rerank_p50_ms"] and facts["ndcg_with"] == g["metrics"]["nDCG@10"]["mean"]
-    assert facts["ndcg_without"] == d["metrics"]["nDCG@10"]["mean"] and facts["holm_significant"] is True
+    assert facts["ndcg_without"] == d["metrics"]["nDCG@10"]["mean"] and facts["ci_excludes_zero"] is True
     cross = cross_paper_facts(results)
     entries = {(e["setting"].split(" ")[0], e["arm"]): e["metrics"] for e in results["setting_comparison"]["entries"]}
     assert cross["scope"]["label"] == "DEV" and cross["corpus_hit5"] == entries[("corpus-wide", "D")]["HitRate@5"]["mean"] and cross["paper_hit5"] == entries[("paper", "D")]["HitRate@5"]["mean"]

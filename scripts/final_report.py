@@ -210,15 +210,15 @@ def claims_rows(name: str, report: dict) -> list[str]:
     fp = report["code_fingerprints"]["generation"]
     scope = ("OFFICIAL TEST (Qasper official test file, opened once on 2026-12-10 through eval/heldout.py; frozen arms R0 and R4 of eval/final_freeze.json; "
              f"{report['questions']['n']} questions of {report['questions']['papers']} papers incl. {report['questions']['disputed']} disputed; "
-             "intervals: 95% bootstrap over questions, paper-clustered in the report; the frozen code fingerprint is in eval/heldout_freeze.json)")
+             "intervals: 95% bootstrap over questions; the frozen code fingerprint is in eval/heldout_freeze.json)")
     rows: list[tuple[str, str]] = []
     for arm, tag in (("R0", "R0 (MiniLM, raw chunks)"), ("R4", "frozen R4 (Arctic headers, HyDE)")):
         for m, label in (("nDCG@10", "nDCG@10"), ("OfficialEvidenceF1@10", "official Evidence-F1@10")):
             c = report["retrieval"]["arms"][arm][m]
-            rows.append((f"OFFICIAL TEST retrieval {tag}: {label}", f"{_f(c['per_question'])} over {c['n_questions']} answerable questions (paper-clustered {_f(c['paper_clustered'])})"))
+            rows.append((f"OFFICIAL TEST retrieval {tag}: {label}", f"{_f(c['per_question'])} over {c['n_questions']} answerable questions"))
     for b, tag in (("B1", "frozen RAG"), ("B5", "B5 whole paper")):
         a = report["generation"]["arms"][b]
-        rows.append((f"OFFICIAL TEST {tag}: official Answer-F1 (short answers, all questions)", f"{_f(a['official_answer_f1_all_questions']['per_question'], 100, 2)} (paper-clustered {_f(a['official_answer_f1_all_questions']['paper_clustered'], 100, 2)})"))
+        rows.append((f"OFFICIAL TEST {tag}: official Answer-F1 (short answers, all questions)", f"{_f(a['official_answer_f1_all_questions']['per_question'], 100, 2)}"))
         if a["official_evidence_f1_long_all_questions"]:
             rows.append((f"OFFICIAL TEST {tag}: official Evidence-F1 (long answers, cited passages, all questions)", f"{_f(a['official_evidence_f1_long_all_questions']['per_question'], 100, 2)}"))
         est = (report["ppi_judge_metrics"]["arms"].get(b) or {}).get("correctness")
@@ -231,9 +231,11 @@ def claims_rows(name: str, report: dict) -> list[str]:
             rows.append((f"OFFICIAL TEST {tag}: cost per judged-correct answer ({scope_key.replace('_', ' ')})", f"{_f(c, 1, 4)} USD"))
     d = report["generation"]["paired_B1_minus_B5_official_answer_f1"]
     rows.append(("OFFICIAL TEST frozen RAG minus B5: official Answer-F1 difference (paired)",
-                 f"{_f(d['difference']['per_question'], 100, 2)} points; wins {d['wins']}, losses {d['losses']}, ties {d['ties']} (paper-clustered {_f(d['difference']['paper_clustered'], 100, 2)})"))
+                 f"{_f(d['difference']['per_question'], 100, 2)} points; wins {d['wins']}, losses {d['losses']}, ties {d['ties']}"))
     led = report["published_baseline_led"]
     rows.append(("Published LED-base reference (Dasigi et al. 2021), official test", f"Answer-F1 {led['answer_f1_test']['LED-base, full text with evidence scaffold']}, Evidence-F1 {led['evidence_f1_test']['LED-base']} (LED-large Evidence-F1 {led['evidence_f1_test']['LED-large']})"))
+    rows.append(("Published human performance reference (Dasigi et al. 2021, a second annotator scored against the others: a lower bound), official test",
+                 f"Answer-F1 {led['answer_f1_test']['human lower bound']}, Evidence-F1 {led['evidence_f1_test']['human lower bound']}"))
     return [f"| {m} | {v} | {folder} | `{fp}` | {scope} |" for m, v in rows]
 
 
