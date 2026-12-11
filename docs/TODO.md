@@ -1,57 +1,48 @@
 # TODO
 
-## Snowflake trial status (recorded 2026-12-09, owner's statement)
+Rewritten 2026-12-11 to show what is finished and what is not. Numbers are in [CLAIMS_LOG.md](CLAIMS_LOG.md); decisions in `PROJECT_CONTEXT.md` (local).
 
-- Trial end: 21 days left as of 2026-12-09 (about 2026-12-30).
-- Remaining balance: $300.
-- The prompt that asked for this left both values as `[FILL IN]`; these are the figures the owner gave earlier the same day. Correct them if they changed.
-- Plan paid work against this balance and date; the cost table at the end of this file gives the measured estimates.
+## Finished
 
-## Baseline generation evaluation (hallucination and abstention): deferred until paid model quota is available
+| Date | What | Where |
+|---|---|---|
+| 2026-11-22 | Retrieval on the project's own TEST split (arms A, D, F, G), run once | `runs/eval/20261122T144233Z_3afc204d_test_paper` |
+| 2026-11-30 | Generation moved to Snowflake Cortex (`claude-sonnet-5-5`, judge `gemini-4-argon`); dev baselines B0, B1, B1k10, B4 and RAGAS | `runs/gen/20261130T104752Z_d8f7c24a_dev_baseline`, `runs/gen/20261130T105619Z_d8f7c24a_dev_ragas` |
+| 2026-11-30 to 12-01 | Pre-registered dev experiments H1, H7, H11, H13; store switched to Qdrant Cloud | claims log (DEV rows), PRs #9-#16 |
+| 2026-12-01 | Grafana Cloud metrics, dashboard and five alerts | `docs/runbook_observability.md`, PRs #17, #18 |
+| 2026-12-09 | Serving is Snowflake and Qdrant only: Arctic embeddings via Cortex, HyDE, `dev281_arctic_headers`; no model in the API | `config.yaml`, `docs/runbook_qdrant.md` |
+| 2026-12-09 to 12-10 | Judge calibration: human labels on the dev sheet (used for the PPI correction) | `eval/labels/20261209T211053Z_e6dac544_dev_baseline` |
+| 2026-12-10 | **Final evaluation on Qasper's official test set**, opened once: retrieval R0 and R4, frozen RAG and whole paper, PPI, cost per correct answer, LED and human references (run cost 144.73 USD) | `runs/final/`, `eval/heldout_ledger.jsonl`, PR #29 |
+| 2026-12-10 | Qdrant clean-up: `test416_minilm_raw` and `dev281_minilm_raw` deleted; cluster holds `dev281_arctic_headers` and `test416_frozen` | `docs/runbook_qdrant.md` |
+| 2026-12-10 | App Evaluation tab and README lead with the official test results | PRs #30, #31 |
+| 2026-12-10 | Docker `ingest` builds the served collection again; Docker section rewritten | PR #32 |
+| 2026-12-11 | TEST-split comparisons and official rows reported with per-question intervals, no Holm (old numbers archived); 1,451 vs 1,450 explained; human reference row; per-leg dev rows filled in; HyDE latency stated; LICENSE (MIT, Qasper CC BY 4.0); architecture diagram | `runs/analysis/20261211T102721Z_3e2d67f9_readme_addenda`, `docs/archive/2026-12-11_clustered_holm_numbers.md` |
+| 2026-12-11 | Checked: no official test question or paragraph text in the repository or its git history (1,496 files scanned; the only 2 matches are test questions contained word for word in longer public dev questions) | scan run locally, counts only |
 
-Deferred by the owner on 2026-11-28. **Return point:** commit `cbf0897` (main when it was deferred:
-`git checkout cbf0897` to see that state; run on the then-current main unless there is a reason not to).
+## Not finished
 
-**Task.** Measure the current generator for baselines B0, B1, B4: Answer-F1, abstention recall on the unanswerable
-questions, false-abstention rate on answerable questions, citation label validity (cited labels exist in the
-context that was sent). LLM judge. One run folder with config, metrics, bootstrap confidence intervals and n; claims-log
-rows labelled DEV/EXPLORATORY; run it twice to check determinism.
+**Evaluation**
+- Hand-label a sample of official-test answers. The PPI correction now uses a rectifier fitted on dev labels; test labels would make it direct, and could make the whole-paper (B5) correctness figure quotable (its judge agreement was kappa 0.53, below the 0.6 bar).
+- Claim support: the judge's support check did not agree with human labels at all, so no support rate is quoted. It needs a better judge prompt or model, then a new calibration.
+- Exact repeatability: generation runs are not identical when repeated (Cortex `AI_COMPLETE`); only documented, not solved.
 
-| Baseline | Meaning |
-|---|---|
-| B0 | no retrieval: the question only |
-| B1 | the frozen retrieval configuration D with the current generator |
-| B4 | oracle context: the gold evidence paragraphs |
+**Serving and deployment**
+- Hosted copy on Streamlit Community Cloud: guide ready (`docs/deploy_streamlit.md`); the owner creates the app and enters the secrets. Not confirmed live.
+- `docker compose run ingest` has only a routing test; a real container build of the collection has not been run (it would call Cortex and write to Qdrant).
+- HyDE adds about 2.4 s before the search at p50 (Limitations in the README). Options not yet tried: run the plain query's search while the HyDE call runs, or cache by question.
+- Async Qdrant client: deferred; revisit only with evidence of what limits throughput.
 
-**Decided by the owner**
-- Judge: `gemini-3.8-flash` (same Gemini family as the generator, so the row's "different family" requirement is
-  NOT met: label every result accordingly).
-- Unanswerable questions: all 48 (19 dev + 29 from the old test split of `split.json`), **for this generation
-  evaluation only**. This does not allow any other use of the test split. The official held-out set is not involved.
-- Do not run it on free-tier quota.
+**Operations**
+- Grafana: four of the five alerts have not been seen firing; notification delivery unchecked; the 10 USD daily spend limit is an assumption the owner has not confirmed.
+- Langfuse keys for `--trace`; a least-privilege Snowflake role; a `DEMO_URL` secret; making the Qdrant CI job a required check (today: ruff, mypy, pytest (fast), Docker smoke, pip-audit).
+- `CLAUDE.md` "STATE" note still says the switch to Snowflake and Qdrant may not be done; it is done.
+- Pin the repository on the GitHub profile (no API for profile pins: github.com > profile > Customize your pins).
 
-**Still to build or settle**
-- B0 does not exist. `eval/gen_arms.py` has R (= B1) and O (= B4). Without sources the structured long-answer
-  schema cannot be used (`answer_schema` needs source labels), so B0 needs its own prompt.
-- `eval/run_generation_eval.py` samples only answerable dev questions and refuses the test split: it needs the
-  unanswerable set, abstention recall and false abstention, and a recorded exception for the 29.
-- The original row described B1 with free-text answers. Long answers are structured claims since 2026-11-27;
-  say which one is measured.
-- Append a dated Deviation to `eval/PREREGISTRATION_gen.md` before the run.
-- Determinism: the generation cache would make a repeat identical by construction. The second run needs its own
-  empty cache, which doubles the cost.
-- Verify the judge settings live (`scripts/check_model_ids.py`: failed with HTTP 503/504 on 2026-11-27) and replace
-  the unverified pacing values in `run_generation_eval.py` with the paid quota's limits.
-- Build the index on the machine that runs it (this Mac has the Docker volume only, no local `chroma_v2`).
-- Do a pilot of about 10 questions first and show the owner the projected cost.
+## Snowflake trial
 
-**Update 2026-11-30:** run with the NEW generator (`claude-sonnet-5-5`, judge `gemini-4-argon`) instead of Gemini: see `docs/CLAIMS_LOG.md` and the
-last entry of `PROJECT_CONTEXT.md`. A Gemini baseline was NOT run. Open: the placeholder "x" answers, judge calibration, exact repeatability.
-The placeholder "x" answers were fixed on 2026-11-30 (`runs/measurements/placeholder_claims_20261130T065100Z`); the baseline has NOT been re-run since.
+- Recorded 2026-12-09: about 21 days left (ends about 2026-12-30), balance 300 USD. The final evaluation cost 144.73 USD on 2026-12-10, so roughly 155 USD remained before other usage; check the account before any paid run.
 
-Re-run on 2026-11-30 after the fix, with B1k10 and RAGAS: `runs/gen/20261130T104752Z_d8f7c24a_dev_baseline`, `runs/gen/20261130T105619Z_d8f7c24a_dev_ragas`. Open: judge calibration (the owner fills in `eval/labels/20261130T104752Z_d8f7c24a_dev_baseline/sheet.csv`, then `eval/label_sheet.py score`), Langfuse keys for `--trace`, a least-privilege Snowflake role.
-
-## Remaining paid tasks: estimated Snowflake credits (from measured cost, 2026-11-30)
+## Reference: measured Snowflake costs (2026-11-30)
 
 Source: `runs/measurements/cost_reconciliation_20261130T135708Z` (billed credits). AI credits are 2.00 USD, warehouse credits 3.60 USD (the account's rate sheet). Warehouse = compute
 attributed to the queries; idle time is extra. Per question: four-arm baseline 0.02868 AI + 0.00309 warehouse; RAGAS 0.04535 AI +
@@ -59,15 +50,7 @@ attributed to the queries; idle time is extra. Per question: four-arm baseline 0
 
 | Task | Basis | Est. Snowflake credit (AI + warehouse) | Est. USD |
 |---|---|---|---|
-| Judge calibration (`eval/label_sheet.py score`) | no model call | 0 | 0 |
 | Pilot after a model or prompt change (`--limit 10`, with RAGAS) | measured, `pilot-20261130b` tags | 0.67 + 0.09 = 0.76 | 1.68 |
 | 50-question repeat | measured | 1.42 + 0.10 = 1.52 | 3.20 |
-| Full baseline, 222 questions (re-run or full repeat) | measured | 6.37 + 0.69 = 7.05 | 15.21 |
-| RAGAS on a full baseline | measured | 10.07 + 3.08 = 13.15 | 31.21 |
-| Baseline plus RAGAS | sum of the two rows above | 16.44 + 3.76 = 20.20 | 46.42 |
-| Final held-out evaluation, per 100 questions, baseline | per-question rate x 100 | 2.87 + 0.31 = 3.18 | 6.85 |
-| Final held-out evaluation, per 100 questions, RAGAS | per-question rate x 100 | 4.54 + 1.39 = 5.92 | 14.06 |
-
-The held-out rows assume the dev mix of answerable and unanswerable questions and the same prompts, arms and passage counts. Its question
-count is not read here (rule 28). Arms cost differently: see `unit_costs` in the run folder. A task that has never run on Snowflake (the
-arctic embedder comparison) has no measured cost and no estimate.
+| Full dev baseline, 222 questions | measured | 6.37 + 0.69 = 7.05 | 15.21 |
+| RAGAS on a full dev baseline | measured | 10.07 + 3.08 = 13.15 | 31.21 |
