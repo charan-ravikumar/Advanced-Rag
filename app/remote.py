@@ -97,7 +97,7 @@ class _Panel:
 
 
 class RemoteReader:
-    """``ObservabilityReader.snapshot`` through ``GET /v1/observability``. A failure raises (``ui_observability`` turns it into an 'unavailable' panel and does not cache it)."""
+    """``ObservabilityReader.snapshot`` through ``GET /v1/observability``. A failure raises (the caller reports it as unavailable and does not cache it)."""
 
     def __init__(self, client: ApiClient, window_days: int = 7):
         self._client, self.window_days = client, window_days

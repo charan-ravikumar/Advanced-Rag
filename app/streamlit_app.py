@@ -16,7 +16,7 @@ if str(ROOT) not in sys.path:
 
 import streamlit as st  # noqa: E402
 
-from app import bootstrap, theme, ui_about, ui_chat, ui_evaluation, ui_observability  # noqa: E402
+from app import bootstrap, theme, ui_about, ui_chat, ui_evaluation  # noqa: E402
 
 TITLE = "Advanced RAG over Qasper papers"
 SUBTITLE = "Ask a question about a scientific NLP paper. Every answer cites the passages it used, and each quote is checked against its source."
@@ -80,11 +80,9 @@ def main() -> None:
     theme.header(TITLE, SUBTITLE, CHIPS)
     if not gate.required:
         st.caption("Demo mode: no access code is set, so anyone who can reach this page can use it.")
-    chat, observability, evaluation, about = st.tabs(["Chat", "Observability", "Evaluation", "About"])
+    chat, evaluation, about = st.tabs(["Chat", "Evaluation", "About"])
     with chat:
         _safe(ui_chat.render_chat, res)
-    with observability:
-        _safe(ui_observability.render_observability, res)
     with evaluation:
         _safe(ui_evaluation.render_evaluation, res)
     with about:
