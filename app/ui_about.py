@@ -7,18 +7,20 @@ import streamlit as st
 
 ARCHITECTURE = """
 digraph G {
-  rankdir=LR; node [shape=box, style="rounded,filled", fillcolor="#eef3fb", fontname="Helvetica", fontsize=11]; edge [fontname="Helvetica", fontsize=9];
-  subgraph cluster_offline { label="offline (run by scripts)"; style=dashed; color="#999999"; fontsize=10;
-    ingest [label="Ingest\\n(Qasper papers)"]; chunk [label="Chunk\\n(offsets kept)"]; evalrun [label="Evaluation runs\\n(retrieval, generation, RAGAS)", fillcolor="#f6f0e4"];
+  rankdir=LR; bgcolor="transparent"; fontcolor="#8b98a9"; fontname="Helvetica";
+  node [shape=box, style="rounded,filled", fillcolor="#0e131a", color="#2a3646", fontcolor="#e6edf3", fontname="Helvetica", fontsize=11];
+  edge [color="#4b5b70", fontcolor="#8b98a9", fontname="Helvetica", fontsize=9];
+  subgraph cluster_offline { label="offline (run by scripts)"; style=dashed; color="#2a3646"; fontsize=10;
+    ingest [label="Ingest\\n(Qasper papers)"]; chunk [label="Chunk\\n(offsets kept)"]; evalrun [label="Evaluation runs\\n(retrieval, generation, RAGAS)", fillcolor="#17142a", color="#a78bfa"];
     ingest -> chunk; }
-  subgraph cluster_index { label="served index (Qdrant Cloud)"; style=dashed; color="#999999"; fontsize=10;
+  subgraph cluster_index { label="served index (Qdrant Cloud)"; style=dashed; color="#2a3646"; fontsize=10;
     vec [label="Qdrant vectors\\n(Arctic via Snowflake Cortex)"]; fts [label="Qdrant sparse vectors\\n(lexical BM25)"]; }
   chunk -> vec; chunk -> fts;
-  q [label="Question\\n(validated, guarded)", fillcolor="#e6f4ea"];
+  q [label="Question\\n(validated, guarded)", fillcolor="#0d221d", color="#34d399"];
   retrieve [label="Retrieve\\n(vector + lexical,\\nplus a HyDE passage)"]; fuse [label="Fuse\\n(RRF)"]; ctx [label="Context\\n(top passages, labelled S1..)"];
-  llm [label="Claude on Snowflake\\n(language model)", fillcolor="#fde8e8"]; ans [label="Validated answer\\n(structured claims,\\nquotes checked,\\nabstain / degrade)", fillcolor="#e6f4ea"];
+  llm [label="Claude on Snowflake\\n(language model)", fillcolor="#0a2229", color="#22d3ee"]; ans [label="Validated answer\\n(structured claims,\\nquotes checked,\\nabstain / degrade)", fillcolor="#0d221d", color="#34d399"];
   q -> retrieve; vec -> retrieve; fts -> retrieve; retrieve -> fuse -> ctx -> llm -> ans;
-  lf [label="Langfuse\\n(OpenTelemetry traces,\\nprompts, feedback)", fillcolor="#fff7d6"]; art [label="app_data/results.json\\n(Evaluation tab)", fillcolor="#f6f0e4"];
+  lf [label="Langfuse\\n(OpenTelemetry traces,\\nprompts, feedback)", fillcolor="#231d0c", color="#fbbf24"]; art [label="app_data/results.json\\n(Evaluation tab)", fillcolor="#17142a", color="#a78bfa"];
   ans -> lf [style=dotted, label="side channel"]; lf -> ctx [style=dotted, label="prompt text", constraint=false];
   evalrun -> art [style=dotted, label="saved runs"];
 }
