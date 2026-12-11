@@ -231,7 +231,7 @@ def test_the_all_papers_caption_quotes_the_measured_weakness_from_the_artifact()
     arts = real_artifacts()
     at = clean(run_app(make_resources(artifacts=arts)))
     n = len(arts.papers)
-    assert at.radio[0].options[1] == f"All {n} papers" and n == 200
+    assert at.radio[0].options[1] == f"All {n} papers" and n == 281
     at.radio[0].set_value(f"All {n} papers").run()
     entries = {(e["setting"].split(" ")[0], e["arm"]): e["metrics"] for e in arts.results["setting_comparison"]["entries"]}
     corpus, paper = entries[("corpus-wide", "D")], entries[("paper", "D")]
