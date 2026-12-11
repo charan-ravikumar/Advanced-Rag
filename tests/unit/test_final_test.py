@@ -141,6 +141,8 @@ def test_the_claims_rows_are_labelled_official_test_and_carry_the_run_folder_and
     rows = fr.claims_rows("20261210T000000Z_report", report)
     assert rows and all(r.startswith("| ") and "OFFICIAL TEST" in r.split("|")[1] + r.split("|")[5] and "`runs/final/20261210T000000Z_report`" in r and "f" * 64 in r for r in rows)
     assert any("NOT QUOTABLE" in r for r in rows) and any("LED" in r and "33.63" in r for r in rows)
+    assert any("human performance" in r and "60.92" in r and "71.62" in r for r in rows)
+    assert not any("paper-clustered" in r for r in rows)  # the official rows quote per-question intervals only (owner, 2026-12-11)
 
 
 def test_the_app_artifact_refuses_official_numbers_that_differ_from_the_claims_log():

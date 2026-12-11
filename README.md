@@ -4,20 +4,55 @@
 
 Question answering over scientific papers ([Qasper](https://allenai.org/data/qasper)), served as a FastAPI service with cited answers and a Streamlit client.
 
+Data: Qasper (Dasigi et al., 2021, [arXiv 2105.03011](https://arxiv.org/abs/2105.03011)) by the Allen Institute for AI, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the code is MIT-licensed ([LICENSE](LICENSE)).
+
 - **Retrieval**: vector search (Snowflake Arctic embeddings through Cortex, with the paper and section title in each chunk, and a HyDE rewrite of the question) plus BM25 keyword search, both on **Qdrant Cloud**, fused with weighted RRF in this project's code. The configuration was frozen with a protocol written **before** the test run and then measured once on Qasper's official test set; the app serves that same configuration.
 - **Answers**: a gateway to Claude (`claude-sonnet-5-5`) on Snowflake Cortex with timeouts, bounded retries, a circuit breaker and typed errors. Long answers are schema-constrained structured output: claims, each citing the passages it relies on with a word-for-word quote. The code checks every citation against the passages that were sent and looks every quote up in its passage. The model may abstain.
 - **Service**: async endpoints, Pydantic schemas, answers as server-sent events, per-key rate limits, strict input validation, auto-generated OpenAPI docs.
 
-On Qasper's official test set (416 papers, 1,450 questions, opened once), the frozen system scores **54.97 Answer-F1** and **51.39 Evidence-F1**, against 33.63 and 29.85 for the published LED-base baseline. Giving the model the whole paper instead of five retrieved passages is **3.8 points better** on Answer-F1 but costs about three times as much per correct answer. Every figure below can be traced to a saved run in [docs/CLAIMS_LOG.md](docs/CLAIMS_LOG.md).
+On Qasper's official test set (416 papers, 1,450 questions, opened once), the frozen system scores **54.97 Answer-F1** and **51.39 Evidence-F1**, against 33.63 and 29.85 for the published LED-base baseline and 60.92 and 71.62 for human annotators. Giving the model the whole paper instead of five retrieved passages is **3.8 points better** on Answer-F1 but costs about three times as much per correct answer. Every figure below can be traced to a saved run in [docs/CLAIMS_LOG.md](docs/CLAIMS_LOG.md).
 
 - **Evidence rule:** a performance number appears in this README only if it has a row in the claims log (metric, value, run folder, code fingerprint).
 - **Scope:** a local demo. One process, one shared bearer token at most, no per-user accounts, and load tests of retrieval only, on one machine (see [Limitations](#limitations)).
 
 ---
 
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Client
+        UI[Streamlit app<br/>app/]
+    end
+    subgraph Server["API process (no model, no local index)"]
+        API[FastAPI<br/>api/] --> SVC[RagService<br/>rag_core/]
+        SVC --> RET[Retriever: dense + BM25,<br/>weighted RRF fusion<br/>rag/]
+    end
+    subgraph Snowflake["Snowflake Cortex"]
+        EMB[AI_EMBED<br/>Arctic embeddings]
+        LLM[AI_COMPLETE<br/>HyDE: Claude Haiku<br/>answers: Claude Sonnet]
+    end
+    subgraph Qdrant["Qdrant Cloud"]
+        COL[(dev281_arctic_headers<br/>dense + bm25 vectors)]
+    end
+    UI -->|HTTP / SSE| API
+    SVC -->|HyDE rewrite, answer| LLM
+    RET -->|query vectors| EMB
+    RET -->|search| COL
+    subgraph Offline["Offline only"]
+        EVAL[eval/ + scripts/<br/>pre-registered runs] --> RUNS[(runs/ and<br/>docs/CLAIMS_LOG.md)]
+    end
+    RUNS -.->|app_data/results.json| UI
+```
+
+The Streamlit app is only a client; every model call goes to Snowflake Cortex and Qdrant is the only index. Evaluation runs offline and its saved
+numbers are what the app's Evaluation tab shows. The request pipeline is drawn in more detail under [How it works](#how-it-works).
+
+---
+
 ## Results on Qasper's official test set (run once, 2026-12-10)
 
-The configuration was frozen first ([eval/PREREGISTRATION_final.md](eval/PREREGISTRATION_final.md), `eval/heldout_freeze.json`). The official test file was then opened once, through [eval/heldout.py](eval/heldout.py), and the opening is recorded in `eval/heldout_ledger.jsonl`. Deviations from the plan are listed in [eval/PREREGISTRATION_final_test_deviations.md](eval/PREREGISTRATION_final_test_deviations.md). Setting: 416 papers, 1,450 questions (1,207 answerable, 79 unanswerable, 164 where the annotators disagree), and the question's paper is given. Brackets are 95% bootstrap intervals over questions; the paper-clustered intervals are in the claims log. Report: `runs/final/20261210T141905Z_report`. The run folders hold numbers only; the test text is not in the repository.
+The configuration was frozen first ([eval/PREREGISTRATION_final.md](eval/PREREGISTRATION_final.md), `eval/heldout_freeze.json`). The official test file was then opened once, through [eval/heldout.py](eval/heldout.py), and the opening is recorded in `eval/heldout_ledger.jsonl`. Deviations from the plan are listed in [eval/PREREGISTRATION_final_test_deviations.md](eval/PREREGISTRATION_final_test_deviations.md). Setting: 416 papers, 1,450 questions (1,207 answerable, 79 unanswerable, 164 where the annotators disagree), and the question's paper is given. The file holds 1,451 questions: one (`2003.04707:b54525a0…`) has its evidence only in a table or figure, so it has no usable text reference for answer scoring; retrieval keeps it (1,208 answerable) and scores it 0. Brackets are 95% bootstrap intervals over questions. Report: `runs/final/20261210T141905Z_report`. The run folders hold numbers only; the test text is not in the repository.
 
 **Retrieval** (1,208 answerable questions with annotated evidence, 10 passages retrieved):
 
@@ -35,8 +70,10 @@ Both arms use hybrid search (vector plus BM25, weighted RRF) on Qdrant and no re
 | **Frozen RAG** (R4, 5 passages sent) | **54.97 [52.94, 56.99]** | **51.39 [49.53, 53.19]** | 0.813 [0.755, 0.871] | 0.0122 / 0.0430 |
 | Whole paper as context (no retrieval) | 58.76 [56.89, 60.62] | | not quotable (see below) | 0.0423 / 0.1373 |
 | LED-base, published ([Dasigi et al. 2021](https://arxiv.org/abs/2105.03011)) | 33.63 | 29.85 | | |
+| Human, published (same paper; one annotator scored against the others, a lower bound) | 60.92 | 71.62 | | |
 
 - **Frozen RAG minus whole paper**, paired, on Answer-F1: **-3.79 [-5.32, -2.27]** points (wins 378, losses 483, ties 589). The whole paper wins more often, at about three times the cost per correct answer.
+- **Two Evidence-F1 scales:** the retrieval 0.175 is Qasper's evidence F1 of the 10 retrieved passages taken as the predicted evidence, on a 0-1 scale and held down by precision (ten passages against the few gold paragraphs a question has), while the answer 51.39 is the same metric on only the passages the long answer cites, on the paper's 0-100 scale.
 - **LED-base** is a fine-tuned model from 2021, not a retrieval system; it is a reference point, not a like-for-like comparison. LED-large reaches 39.37 Evidence-F1.
 - **Judged correct**: an LLM judge (raw 0.737 for frozen RAG), corrected with prediction-powered inference using a rectifier fitted on human labels from the development papers. A figure is quoted only if judge and human labels agree with kappa of at least 0.6 (0.69 for frozen RAG). For the whole-paper arm kappa is 0.53, so its corrected figure is **not quotable**. The check of whether each claim is supported by its quote did not agree with the human labels at all, so no support rate is quoted.
 - **Cost per correct answer** is the measured Cortex cost of the generator and judge calls divided by the answerable questions judged correct (raw judge); "short" counts the short-answer calls, "all modes" adds the long cited answers.
@@ -49,20 +86,22 @@ This is the project's first experiment and it describes an **older configuration
 
 Setup: **292** answerable questions from **124** papers, paper mode (the question's paper is given), retrieval only, `all-MiniLM-L6-v2`, local Chroma store, 10 passages retrieved. Metric: nDCG@10 with span-based relevance. Run folder: `runs/eval/20261122T144233Z_3afc204d_test_paper`. The test split was evaluated once (`eval/test_ledger.jsonl`), after the configuration was frozen (`eval/test_freeze.json`). Dev-split numbers are for development only and are not quoted here.
 
-| Arm | Chunking | Retrieval | Reranker | nDCG@10 |
+| Arm | Chunking | Retrieval | Reranker | nDCG@10 [95% CI] |
 |---|---|---|---|---|
-| A | recursive | vector only | no | 0.430 |
-| **D (frozen)** | recursive | hybrid (RRF k=60, weights 1.0 / 0.7) | no | **0.456** |
-| F | semantic | hybrid (RRF) | no | 0.463 |
-| G | recursive | hybrid (RRF) | cross-encoder, top 20 | 0.514 |
+| A | recursive | vector only | no | 0.430 [0.394, 0.466] |
+| **D (frozen)** | recursive | hybrid (RRF k=60, weights 1.0 / 0.7) | no | **0.456** [0.419, 0.492] |
+| F | semantic | hybrid (RRF) | no | 0.463 [0.427, 0.497] |
+| G | recursive | hybrid (RRF) | cross-encoder, top 20 | 0.514 [0.478, 0.550] |
 
-Pre-registered comparisons (5,000 paper-clustered bootstrap resamples, Holm correction over the 3 comparisons):
+The pre-registered comparisons, with a paired per-question bootstrap (5,000 resamples, seed 0) and no correction for the three comparisons.
+Intervals: [runs/analysis/20261211T102721Z_3e2d67f9_readme_addenda](runs/analysis/20261211T102721Z_3e2d67f9_readme_addenda). These were first published with paper-clustered intervals and a Holm
+correction; those numbers are archived in [docs/archive/2026-12-11_clustered_holm_numbers.md](docs/archive/2026-12-11_clustered_holm_numbers.md).
 
-| Comparison | Difference in nDCG@10 | Clustered 95% CI | Verdict |
-|---|---|---|---|
-| A vs D (vector-only vs hybrid) | A - D = -0.027 | [-0.051, -0.002] | not significant after Holm (p = 0.0320) |
-| F vs D (semantic vs recursive chunks) | F - D = +0.006 | [-0.012, +0.024] | not significant (p = 0.5035) |
-| D vs G (without vs with reranker) | D - G = -0.058 | [-0.084, -0.031] | **significant after Holm** (p = 0.0004), G is higher |
+| Comparison | Difference in nDCG@10 | Per-question 95% CI | Wins / losses / ties | Verdict |
+|---|---|---|---|---|
+| A vs D (vector-only vs hybrid) | A - D = -0.027 | [-0.049, -0.004] | 77 / 125 / 90 | interval excludes 0: hybrid is higher, by a small margin |
+| F vs D (semantic vs recursive chunks) | F - D = +0.006 | [-0.011, +0.024] | 107 / 82 / 103 | interval includes 0: no difference shown |
+| D vs G (without vs with reranker) | D - G = -0.058 | [-0.084, -0.033] | 78 / 136 / 78 | **interval excludes 0**: G is higher |
 
 Other metrics for the frozen configuration D: MRR 0.434, HitRate@5 0.682, EvidenceRecall@10 0.705, EvidenceF1@5 0.210.
 
@@ -74,7 +113,7 @@ Retrieval latency, CPU only (no GPU, 4 logical CPUs), excluding any LLM call:
 | G (D + rerank), total | 1,242 ms | 1,942 ms |
 | G, rerank stage only | 1,191 ms | 1,848 ms |
 
-**What I took from it.** Hybrid search and semantic chunking gave no reliable gain there; the cross-encoder reranker did, but it costs about 1.2 s per query on this CPU, so it was not adopted. The later frozen configuration (R4 above) got its gain from better embeddings, title and section headers in the chunks, and HyDE instead.
+**What I took from it.** Hybrid search beat vector-only search by a small margin and semantic chunking gave no gain; the cross-encoder reranker gave the largest gain, but it costs about 1.2 s per query on this CPU, so it was not adopted. The later frozen configuration (R4 above) got its gain from better embeddings, title and section headers in the chunks, and HyDE instead.
 
 ### What is measured is what is served
 
@@ -145,7 +184,7 @@ Written down before the test run in [eval/PREREGISTRATION.md](eval/PREREGISTRATI
 - Arms, metrics, comparisons and the decision rule fixed in advance; deviations are appended, never rewritten.
 - The test split runs only with an explicit flag and a frozen config, and is recorded in a ledger. It has been run once.
 - The official Qasper test set has its own pre-registration ([eval/PREREGISTRATION_final.md](eval/PREREGISTRATION_final.md)) and is opened only by [eval/heldout.py](eval/heldout.py), once, after the freeze.
-- Paired, paper-clustered bootstrap with Holm correction ([eval/compare.py](eval/compare.py)).
+- Paired per-question bootstrap, 5,000 resamples, no multiplicity correction ([eval/compare.py](eval/compare.py)). The project's own TEST-split comparisons were pre-registered with paper-clustered intervals and Holm; the switch is a dated deviation in [eval/PREREGISTRATION.md](eval/PREREGISTRATION.md) and the earlier numbers are archived.
 - Retrieval evaluation calls only `Retriever.retrieve`: no LLM, no network.
 
 ## Technology
@@ -292,3 +331,8 @@ A hosted copy can run on Streamlit Community Cloud from `app/cloud_app.py`, serv
 - **Corpus scale.** The served corpus is small (281 papers; the test run used 416). Behaviour at a larger scale has no saved measurement.
 - **Semantic chunking** did not beat recursive chunking on the held-out slice. The served index uses recursive chunks.
 - **Docker** was run without API keys; a live answer was not exercised in a container.
+- **HyDE costs latency.** The Claude Haiku call that writes the hypothetical passage takes 1.8 s at p50 (2.4 s at p95), plus 0.6 s to embed it, before the search can start. On the official test run, retrieval with HyDE took 3.7 s at p50 (4.8 s at p95) against 1.2 s (2.2 s) without the HyDE steps (per-call times measured once and summed, from one Mac; not end-to-end answer latency).
+
+## License
+
+Code: MIT ([LICENSE](LICENSE)). Data: Qasper (Dasigi et al., 2021, Allen Institute for AI), CC BY 4.0; the Qasper files in `eval/datasets/` keep that license.
