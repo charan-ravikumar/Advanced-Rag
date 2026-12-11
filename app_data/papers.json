@@ -1,8 +1,8 @@
 {
  "schema": 1,
  "source": {
-  "corpus": "eval/datasets/qasper_dev/corpus.json",
-  "corpus_sha256": "e6c4f1f94a58460bc4b7116ba1d182e5deeda01fc944de69c3a84387d0905422",
+  "corpus": "eval/datasets/qasper_dev/corpus_dev281.json",
+  "corpus_sha256": "86a4de140e04e10f336fbb37457ae9a103b5f629e53d1ffda0fa9725e53d2994",
   "license": "Qasper, CC BY 4.0 (Dasigi et al., 2021)",
   "link": "https://allenai.org/data/qasper"
  },
@@ -20,6 +20,14 @@
    "title": "A Bayesian Model of Multilingual Unsupervised Semantic Role Induction"
   },
   {
+   "id": "1603.01987",
+   "title": "A matter of words: NLP for quality evaluation of Wikipedia medical articles"
+  },
+  {
+   "id": "1603.08594",
+   "title": "Prepositional Attachment Disambiguation Using Bilingual Parsing and Alignments"
+  },
+  {
    "id": "1603.09631",
    "title": "Data Collection for Interactive Learning through the Dialog"
   },
@@ -30,6 +38,10 @@
   {
    "id": "1604.00727",
    "title": "Character-Level Question Answering with Attention"
+  },
+  {
+   "id": "1604.03114",
+   "title": "Conversational flow in Oxford-style debates"
   },
   {
    "id": "1604.05372",
@@ -46,6 +58,10 @@
   {
    "id": "1605.06083",
    "title": "Stereotyping and Bias in the Flickr30K Dataset"
+  },
+  {
+   "id": "1605.07333",
+   "title": "Combining Recurrent and Convolutional Neural Networks for Relation Classification"
   },
   {
    "id": "1606.02891",
@@ -68,6 +84,14 @@
    "title": "Robust Named Entity Recognition in Idiosyncratic Domains"
   },
   {
+   "id": "1608.08188",
+   "title": "Visual Question: Predicting If a Crowd Will Agree on the Answer"
+  },
+  {
+   "id": "1609.00425",
+   "title": "Identifying Dogmatism in Social Media: Signals and Models"
+  },
+  {
    "id": "1609.00559",
    "title": "Improving Correlation with Human Judgments by Integrating Semantic Similarity with Second--Order Vectors"
   },
@@ -86,6 +110,10 @@
   {
    "id": "1610.09225",
    "title": "Sentiment Analysis of Twitter Data for Predicting Stock Market Movements"
+  },
+  {
+   "id": "1611.01576",
+   "title": "Quasi-Recurrent Neural Networks"
   },
   {
    "id": "1611.02988",
@@ -124,6 +152,18 @@
    "title": "Distinguishing Antonyms and Synonyms in a Pattern-based Neural Network"
   },
   {
+   "id": "1701.04056",
+   "title": "Dialog Context Language Modeling with Recurrent Neural Networks"
+  },
+  {
+   "id": "1701.05574",
+   "title": "Harnessing Cognitive Features for Sarcasm Detection"
+  },
+  {
+   "id": "1701.08229",
+   "title": "Feature Studies to Inform the Classification of Depressive Symptoms from Twitter Data for Population Health"
+  },
+  {
    "id": "1702.03342",
    "title": "Learning Concept Embeddings for Efficient Bag-of-Concepts Densification"
   },
@@ -138,6 +178,10 @@
   {
    "id": "1703.07090",
    "title": "Deep LSTM for Large Vocabulary Continuous Speech Recognition"
+  },
+  {
+   "id": "1703.07476",
+   "title": "Topic Identification for Speech without ASR"
   },
   {
    "id": "1703.10344",
@@ -156,6 +200,10 @@
    "title": "A Hybrid Architecture for Multi-Party Conversational Systems"
   },
   {
+   "id": "1705.01265",
+   "title": "On the effectiveness of feature set augmentation using clusters of word embeddings"
+  },
+  {
    "id": "1705.04153",
    "title": "Dynamic Compositional Neural Networks over Tree Structure"
   },
@@ -172,12 +220,20 @@
    "title": "Text Summarization using Abstract Meaning Representation"
   },
   {
+   "id": "1706.01875",
+   "title": "Measuring Offensive Speech in Online Political Discourse"
+  },
+  {
    "id": "1706.06894",
    "title": "Stance Detection in Turkish Tweets"
   },
   {
    "id": "1706.08198",
    "title": "English-Japanese Neural Machine Translation with Encoder-Decoder-Reconstructor"
+  },
+  {
+   "id": "1706.09673",
+   "title": "Improving Distributed Representations of Tweets - Present and Future"
   },
   {
    "id": "1707.03569",
@@ -196,6 +252,10 @@
    "title": "Massively Multilingual Neural Grapheme-to-Phoneme Conversion"
   },
   {
+   "id": "1708.06185",
+   "title": "Seernet at EmoInt-2017: Tweet Emotion Intensity Estimator"
+  },
+  {
    "id": "1709.05036",
    "title": "Query-based Attention CNN for Text Similarity Map"
   },
@@ -208,12 +268,28 @@
    "title": "Structured Embedding Models for Grouped Data"
   },
   {
+   "id": "1710.03348",
+   "title": "What does Attention in Neural Machine Translation Pay Attention to?"
+  },
+  {
+   "id": "1710.04203",
+   "title": "Crowdsourcing for Beyond Polarity Sentiment Analysis A Pure Emotion Lexicon"
+  },
+  {
    "id": "1710.07960",
    "title": "How big is big enough? Unsupervised word sense disambiguation using a very large corpus"
   },
   {
    "id": "1712.00991",
    "title": "Mining Supervisor Evaluation and Peer Feedback in Performance Appraisals"
+  },
+  {
+   "id": "1712.05608",
+   "title": "A Novel Approach for Effective Learning in Low Resourced Scenarios"
+  },
+  {
+   "id": "1712.05999",
+   "title": "Characterizing Political Fake News in Twitter by its Meta-Data"
   },
   {
    "id": "1801.02073",
@@ -224,12 +300,28 @@
    "title": "Adversarial Learning for Chinese NER from Crowd Annotations"
   },
   {
+   "id": "1801.06482",
+   "title": "Deep Learning for Detecting Cyberbullying Across Multiple Social Media Platforms"
+  },
+  {
+   "id": "1801.07887",
+   "title": "Impact of Batch Size on Stopping Active Learning for Text Classification"
+  },
+  {
+   "id": "1801.10293",
+   "title": "Paraphrase-Supervised Models of Compositionality"
+  },
+  {
    "id": "1802.00396",
    "title": "Disunited Nations? A Multiplex Network Approach to Detecting Preference Affinity Blocs using Texts and Votes"
   },
   {
    "id": "1802.06024",
    "title": "Towards a Continuous Knowledge Learning Engine for Chatbots"
+  },
+  {
+   "id": "1802.07862",
+   "title": "Multimodal Named Entity Recognition for Short Social Media Posts"
   },
   {
    "id": "1802.08636",
@@ -256,6 +348,10 @@
    "title": "Generating Descriptions from Structured Data Using a Bifocal Attention Mechanism and Gated Orthogonalization"
   },
   {
+   "id": "1804.11346",
+   "title": "A Portuguese Native Language Identification Dataset"
+  },
+  {
    "id": "1805.01445",
    "title": "The Fine Line between Linguistic Generalization and Failure in Seq2Seq-Attention Models"
   },
@@ -264,12 +360,20 @@
    "title": "Incorporating Subword Information into Matrix Factorization Word Embeddings"
   },
   {
+   "id": "1805.04508",
+   "title": "Examining Gender and Race Bias in Two Hundred Sentiment Analysis Systems"
+  },
+  {
    "id": "1805.06966",
    "title": "Neural User Simulation for Corpus-based Policy Optimisation for Spoken Dialogue Systems"
   },
   {
    "id": "1805.07133",
    "title": "Combining Advanced Methods in Japanese-Vietnamese Neural Machine Translation"
+  },
+  {
+   "id": "1805.08241",
+   "title": "Sparse and Constrained Attention for Neural Machine Translation"
   },
   {
    "id": "1805.10824",
@@ -288,6 +392,10 @@
    "title": "Neural Network Models for Paraphrase Identification, Semantic Textual Similarity, Natural Language Inference, and Question Answering"
   },
   {
+   "id": "1806.04511",
+   "title": "Multilingual Sentiment Analysis: An RNN-Based Framework for Limited Data"
+  },
+  {
    "id": "1806.05504",
    "title": "Entity Commonsense Representation for Neural Abstractive Summarization"
   },
@@ -296,12 +404,28 @@
    "title": "Humor Detection in English-Hindi Code-Mixed Social Media Content : Corpus and Baseline System"
   },
   {
+   "id": "1806.11432",
+   "title": "Using General Adversarial Networks for Marketing: A Case Study of Airbnb"
+  },
+  {
    "id": "1807.07279",
    "title": "Imparting Interpretability to Word Embeddings while Preserving Semantic Structure"
   },
   {
+   "id": "1808.03738",
+   "title": "Ancient-Modern Chinese Translation with a Large Training Dataset"
+  },
+  {
    "id": "1808.09029",
    "title": "Pyramidal Recurrent Unit for Language Modeling"
+  },
+  {
+   "id": "1808.09111",
+   "title": "Unsupervised Learning of Syntactic Structure with Invertible Neural Projections"
+  },
+  {
+   "id": "1808.10245",
+   "title": "Comparative Studies of Detecting Abusive Language on Twitter"
   },
   {
    "id": "1809.00530",
@@ -340,8 +464,16 @@
    "title": "Automatic Judgment Prediction via Legal Reading Comprehension"
   },
   {
+   "id": "1809.09194",
+   "title": "Stochastic Answer Networks for SQuAD 2.0"
+  },
+  {
    "id": "1810.04428",
    "title": "Improving Neural Text Simplification Model with Simplified Corpora"
+  },
+  {
+   "id": "1810.04635",
+   "title": "Multimodal Speech Emotion Recognition Using Audio and Text"
   },
   {
    "id": "1810.05241",
@@ -352,12 +484,24 @@
    "title": "pioNER: Datasets and Baselines for Armenian Named Entity Recognition"
   },
   {
+   "id": "1810.12085",
+   "title": "Extractive Summarization of EHR Discharge Notes"
+  },
+  {
    "id": "1810.12091",
    "title": "Embedding Geographic Locations for Modelling the Natural Environment using Flickr Tags and Structured Data"
   },
   {
    "id": "1810.12196",
    "title": "ReviewQA: a relational aspect-based opinion reading dataset"
+  },
+  {
+   "id": "1811.00147",
+   "title": "DOLORES: Deep Contextualized Knowledge Graph Embeddings"
+  },
+  {
+   "id": "1811.00383",
+   "title": "Addressing word-order Divergence in Multilingual Neural Machine Translation for extremely Low Resource Languages"
   },
   {
    "id": "1811.05711",
@@ -372,8 +516,28 @@
    "title": "The Effect of Heterogeneous Data for Alzheimer's Disease Detection from Speech"
   },
   {
+   "id": "1812.06864",
+   "title": "Fully Convolutional Speech Recognition"
+  },
+  {
+   "id": "1812.10479",
+   "title": "Multimodal deep learning for short-term stock volatility prediction"
+  },
+  {
    "id": "1901.01010",
    "title": "A Joint Model for Multimodal Document Quality Assessment"
+  },
+  {
+   "id": "1901.05287",
+   "title": "Assessing BERT's Syntactic Abilities"
+  },
+  {
+   "id": "1901.08079",
+   "title": "A Question-Entailment Approach to Question Answering"
+  },
+  {
+   "id": "1901.10133",
+   "title": "Structuring an unordered text document"
   },
   {
    "id": "1902.09243",
@@ -396,6 +560,14 @@
    "title": "Pre-trained Language Model Representations for Language Generation"
   },
   {
+   "id": "1903.11283",
+   "title": "Grammatical Error Correction and Style Transfer via Zero-shot Monolingual Translation"
+  },
+  {
+   "id": "1903.11437",
+   "title": "Using Monolingual Data in Neural Machine Translation: a Systematic Study"
+  },
+  {
    "id": "1904.01548",
    "title": "Understanding language-elicited EEG data by predicting it from a fine-tuned language model"
   },
@@ -406,6 +578,10 @@
   {
    "id": "1904.04358",
    "title": "Deep Learning the EEG Manifold for Phonological Categorization from Active Thoughts"
+  },
+  {
+   "id": "1904.07904",
+   "title": "Mitigating the Impact of Speech Recognition Errors on Spoken Question Answering by Adversarial Domain Adaptation"
   },
   {
    "id": "1904.09535",
@@ -432,6 +608,10 @@
    "title": "Reducing Gender Bias in Word-Level Language Models with a Gender-Equalizing Loss Function"
   },
   {
+   "id": "1906.00346",
+   "title": "Pre-training of Graph Augmented Transformers for Medication Recommendation"
+  },
+  {
    "id": "1906.00790",
    "title": "Multi-task Pairwise Neural Ranking for Hashtag Segmentation"
   },
@@ -444,12 +624,20 @@
    "title": "Handling Divergent Reference Texts when Evaluating Table-to-Text Generation"
   },
   {
+   "id": "1906.06849",
+   "title": "A Multi-Task Architecture on Relevance-based Neural Query Translation"
+  },
+  {
    "id": "1906.07662",
    "title": "State-of-the-Art Vietnamese Word Segmentation"
   },
   {
    "id": "1906.07701",
    "title": "Distilling Translations with Visual Awareness"
+  },
+  {
+   "id": "1906.08593",
+   "title": "Conflict as an Inverse of Attention in Sequence Relationship"
   },
   {
    "id": "1906.10225",
@@ -468,6 +656,10 @@
    "title": "Applying a Pre-trained Language Model to Spanish Twitter Humor Prediction"
   },
   {
+   "id": "1907.04433",
+   "title": "GluonCV and GluonNLP: Deep Learning in Computer Vision and Natural Language Processing"
+  },
+  {
    "id": "1907.06292",
    "title": "TWEETQA: A Social Media Focused Question Answering Dataset"
   },
@@ -480,6 +672,10 @@
    "title": "Semi-supervised Thai Sentence Segmentation Using Local and Distant Word Representations"
   },
   {
+   "id": "1908.04042",
+   "title": "Evaluating Tag Recommendations for E-Book Annotation Using a Semantic Similarity Metric"
+  },
+  {
    "id": "1908.05441",
    "title": "Multi-class Hierarchical Question Classification for Multiple Choice Science Exams"
   },
@@ -490,6 +686,10 @@
   {
    "id": "1908.06264",
    "title": "EmotionX-IDEA: Emotion BERT -- an Affectional Model for Conversation"
+  },
+  {
+   "id": "1908.06267",
+   "title": "Message Passing Attention Networks for Document Understanding"
   },
   {
    "id": "1908.06941",
@@ -508,8 +708,16 @@
    "title": "Text Summarization with Pretrained Encoders"
   },
   {
+   "id": "1908.08717",
+   "title": "Gender Representation in French Broadcast Corpora and Its Impact on ASR Performance"
+  },
+  {
    "id": "1908.09246",
    "title": "Open Event Extraction from Online Text using a Generative Adversarial Network"
+  },
+  {
+   "id": "1908.10084",
+   "title": "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks"
   },
   {
    "id": "1908.11047",
@@ -528,20 +736,60 @@
    "title": "Joint Detection and Location of English Puns"
   },
   {
+   "id": "1909.00326",
+   "title": "Towards Understanding Neural Machine Translation with Word Importance"
+  },
+  {
    "id": "1909.00512",
    "title": "How Contextual are Contextualized Word Representations? Comparing the Geometry of BERT, ELMo, and GPT-2 Embeddings"
+  },
+  {
+   "id": "1909.01296",
+   "title": "PolyResponse: A Rank-based Approach to Task-Oriented Dialogue with Application in Restaurant Search and Booking"
   },
   {
    "id": "1909.01362",
    "title": "Trouble on the Horizon: Forecasting the Derailment of Online Conversations as they Develop"
   },
   {
+   "id": "1909.01383",
+   "title": "Context-Aware Monolingual Repair for Neural Machine Translation"
+  },
+  {
+   "id": "1909.02027",
+   "title": "An Evaluation Dataset for Intent Classification and Out-of-Scope Prediction"
+  },
+  {
    "id": "1909.02304",
    "title": "Table-to-Text Generation with Effective Hierarchical Encoder on Three Dimensions (Row, Column and Time)"
   },
   {
+   "id": "1909.03135",
+   "title": "To lemmatize or not to lemmatize: how word normalisation affects ELMo performance in word sense disambiguation"
+  },
+  {
+   "id": "1909.03405",
+   "title": "Symmetric Regularization based BERT for Pair-wise Semantic Reasoning"
+  },
+  {
+   "id": "1909.03582",
+   "title": "Clickbait? Sensational Headline Generation with Auto-tuned Reinforcement Learning"
+  },
+  {
+   "id": "1909.04002",
+   "title": "The Trumpiest Trump? Identifying a Subject's Most Characteristic Tweets"
+  },
+  {
    "id": "1909.05359",
    "title": "From Textual Information Sources to Linked Data in the Agatha Project"
+  },
+  {
+   "id": "1909.06162",
+   "title": "Neural Architectures for Fine-Grained Propaganda Detection in News"
+  },
+  {
+   "id": "1909.06200",
+   "title": "A Neural Approach to Irony Generation"
   },
   {
    "id": "1909.07575",
@@ -554,6 +802,10 @@
   {
    "id": "1909.08970",
    "title": "RUN through the Streets: A New Dataset and Baseline Models for Realistic Urban Navigation"
+  },
+  {
+   "id": "1909.09067",
+   "title": "A Corpus for Automatic Readability Assessment and Text Simplification of German"
   },
   {
    "id": "1909.09534",
@@ -576,12 +828,28 @@
    "title": "Extreme Language Model Compression with Optimal Subwords and Shared Projections"
   },
   {
+   "id": "1909.13104",
+   "title": "Attention-based method for categorizing different types of online harassment language"
+  },
+  {
+   "id": "1909.13714",
+   "title": "Towards Multimodal Understanding of Passenger-Vehicle Interactions in Autonomous Vehicles: Intent/Slot Recognition Utilizing Audio-Visual Data"
+  },
+  {
    "id": "1910.01863",
    "title": "Template-free Data-to-Text Generation of Finnish Sports News"
   },
   {
+   "id": "1910.03634",
+   "title": "Prose for a Painting"
+  },
+  {
    "id": "1910.05603",
    "title": "VAIS ASR: Building a conversational speech recognition system using language model combination"
+  },
+  {
+   "id": "1910.06036",
+   "title": "Improving Question Generation With to the Point Context"
   },
   {
    "id": "1910.06592",
@@ -612,12 +880,24 @@
    "title": "Learning Data Manipulation for Augmentation and Weighting"
   },
   {
+   "id": "1910.14076",
+   "title": "A Neural Topic-Attention Model for Medical Term Abbreviation Disambiguation"
+  },
+  {
    "id": "1910.14537",
    "title": "Attention Is All You Need for Chinese Word Segmentation"
   },
   {
+   "id": "1910.14599",
+   "title": "Adversarial NLI: A New Benchmark for Natural Language Understanding"
+  },
+  {
    "id": "1911.00841",
    "title": "Question Answering for Privacy Policies: Combining Computational and Legal Perspectives"
+  },
+  {
+   "id": "1911.01371",
+   "title": "Affective Behaviour Analysis of On-line User Interactions: Are On-line Support Groups more Therapeutic than Twitter?"
   },
   {
    "id": "1911.02855",
@@ -630,6 +910,10 @@
   {
    "id": "1911.03343",
    "title": "Negated LAMA: Birds cannot fly"
+  },
+  {
+   "id": "1911.06118",
+   "title": "Learning Multi-Sense Word Distributions using Approximate Kullback-Leibler Divergence"
   },
   {
    "id": "1911.06964",
@@ -654,6 +938,10 @@
   {
    "id": "1912.01214",
    "title": "Cross-lingual Pre-training Based Transfer for Zero-shot Neural Machine Translation"
+  },
+  {
+   "id": "1912.01772",
+   "title": "A Resource for Computational Experiments on Mapudungun"
   },
   {
    "id": "1912.01852",
@@ -684,6 +972,14 @@
    "title": "Going Beneath the Surface: Evaluating Image Captioning for Grammaticality, Truthfulness and Diversity"
   },
   {
+   "id": "1912.10011",
+   "title": "A Hierarchical Model for Data-to-Text Generation"
+  },
+  {
+   "id": "1912.13337",
+   "title": "What Does My QA Model Know? Devising Controlled Probes using Expert Knowledge"
+  },
+  {
    "id": "2001.01269",
    "title": "Generating Word and Document Embeddings for Sentiment Analysis"
   },
@@ -712,12 +1008,24 @@
    "title": "Elephant in the Room: An Evaluation Framework for Assessing Adversarial Examples in NLP"
   },
   {
+   "id": "2001.08868",
+   "title": "Exploration Based Language Learning for Text-Based Games"
+  },
+  {
    "id": "2001.09215",
    "title": "An Iterative Approach for Identifying Complaint Based Tweets in Social Media Platforms"
   },
   {
+   "id": "2002.01207",
+   "title": "Arabic Diacritic Recovery Using a Feature-Rich biLSTM Model"
+  },
+  {
    "id": "2002.01320",
    "title": "CoVoST: A Diverse Multilingual Speech-To-Text Translation Corpus"
+  },
+  {
+   "id": "2002.01664",
+   "title": "Identification of Indian Languages using Ghost-VLAD pooling"
   },
   {
    "id": "2002.01984",
@@ -730,6 +1038,10 @@
   {
    "id": "2002.03407",
    "title": "Abstractive Summarization for Low Resource Data using Domain Transfer and Data Synthesis"
+  },
+  {
+   "id": "2002.04095",
+   "title": "Automatic Discourse Segmentation: an evaluation in French"
   },
   {
    "id": "2002.04181",
@@ -768,6 +1080,14 @@
    "title": "Sensitive Data Detection and Classification in Spanish Clinical Text: Experiments with BERT"
   },
   {
+   "id": "2003.04642",
+   "title": "A Framework for Evaluation of Machine Reading Comprehension Gold Standards"
+  },
+  {
+   "id": "2003.04866",
+   "title": "Multi-SimLex: A Large-Scale Evaluation of Multilingual and Cross-Lingual Lexical Semantic Similarity"
+  },
+  {
    "id": "2003.08380",
    "title": "TTTTTackling WinoGrande Schemas"
   },
@@ -782,6 +1102,10 @@
   {
    "id": "2003.11563",
    "title": "Cost-Sensitive BERT for Generalisable Sentence Classification with Imbalanced Data"
+  },
+  {
+   "id": "2003.11645",
+   "title": "Word2Vec: Optimal Hyper-Parameters and Their Impact on NLP Downstream Tasks"
   },
   {
    "id": "2003.13032",

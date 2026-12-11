@@ -487,7 +487,7 @@ def test_the_examples_are_public_dev_questions_one_per_paper_chosen_by_a_stated_
     by_id = {q["id"]: q for q in golden["questions"]}
     for item in ex["items"]:
         assert item["question_id"] in dev_ids and by_id[item["question_id"]]["question"] == item["question"]  # taken from the DEV split, never from the test split
-    assert len(papers["papers"]) == 200 and papers["source"]["license"].startswith("Qasper, CC BY")
+    assert len(papers["papers"]) == 281 and papers["source"]["license"].startswith("Qasper, CC BY")
 
 
 # ---- the served collection -------------------------------------------------------------------------------------------------------------
@@ -501,3 +501,16 @@ def test_the_serving_target_must_be_a_configured_collection_and_any_name_is_allo
     with pytest.raises(ValueError, match="collections"):
         serving.serving_target(cfg, {"ADVRAG_SERVING": "nothing"})
     assert not hasattr(serving, "uses_remote_embedder")
+
+
+def test_the_paper_list_is_the_corpus_of_the_served_collection():
+    """The Chat tab's paper list and source-card titles must cover every paper the served Qdrant collection can return."""
+    from config import load_config
+    from scripts import build_dev281
+
+    served = load_config().store.qdrant.serving
+    assert served in build_dev281.TARGETS, f"{served} is not built by scripts/build_dev281.py: point eval/app_results.CORPUS at its corpus"
+    assert (ROOT / ar.CORPUS).resolve() == build_dev281.CORPUS.resolve()
+    papers = json.loads((ROOT / "app_data" / "papers.json").read_text(encoding="utf-8"))
+    corpus = json.loads(build_dev281.CORPUS.read_text(encoding="utf-8"))
+    assert {p["id"] for p in papers["papers"]} == set(corpus) and all(p["title"] for p in papers["papers"])
