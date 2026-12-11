@@ -1,0 +1,92 @@
+{
+  "test_split_per_question": {
+    "source_run": "runs/eval/20261122T144233Z_3afc204d_test_paper",
+    "metric": "nDCG@10",
+    "interval": "95% per-question bootstrap, 5000 resamples, seed 0",
+    "correction": "none",
+    "arms": {
+      "A": {
+        "mean": 0.42965474054056835,
+        "ci_low": 0.39391127412187615,
+        "ci_high": 0.46590731407678937,
+        "n": 292
+      },
+      "D": {
+        "mean": 0.456191747252741,
+        "ci_low": 0.4187963861315302,
+        "ci_high": 0.49214119626142844,
+        "n": 292
+      },
+      "F": {
+        "mean": 0.462592792682295,
+        "ci_low": 0.42742762931254635,
+        "ci_high": 0.4968617512801018,
+        "n": 292
+      },
+      "G": {
+        "mean": 0.514357036389885,
+        "ci_low": 0.4780610697534594,
+        "ci_high": 0.5501314094240188,
+        "n": 292
+      }
+    },
+    "differences": {
+      "A-D": {
+        "mean_diff": -0.026537006712172642,
+        "ci_low": -0.048636211707353216,
+        "ci_high": -0.004441744714681593,
+        "p_value": 0.01879624075184963,
+        "wins": 77,
+        "losses": 125,
+        "ties": 90,
+        "n": 292
+      },
+      "F-D": {
+        "mean_diff": 0.006401045429554083,
+        "ci_low": -0.011460329700634252,
+        "ci_high": 0.024416395361782427,
+        "p_value": 0.47230553889222154,
+        "wins": 107,
+        "losses": 82,
+        "ties": 103,
+        "n": 292
+      },
+      "D-G": {
+        "mean_diff": -0.05816528913714393,
+        "ci_low": -0.084032136096446,
+        "ci_high": -0.03272231457904338,
+        "p_value": 0.0003999200159968006,
+        "wins": 78,
+        "losses": 136,
+        "ties": 78,
+        "n": 292
+      }
+    }
+  },
+  "official_test_hyde_latency": {
+    "source_run": "runs/final/20261210T100529Z_15bc2e90_test_paper",
+    "arm": "R4",
+    "note": "per-call times measured once when each result was first made and cached; sums are sequential, from one Mac; ms",
+    "hyde_call_ms": {
+      "p50": 1826.010333985323,
+      "p95": 2407.2965212079002,
+      "n": 1207
+    },
+    "hyde_failed": 1,
+    "extra_embedding_ms": {
+      "p50": 634.4199375016615,
+      "p95": 974.6390543936261,
+      "n": 1208
+    },
+    "retrieval_with_hyde_ms": {
+      "p50": 3745.271188003244,
+      "p95": 4802.097586866876,
+      "n": 1208
+    },
+    "retrieval_without_hyde_parts_ms": {
+      "p50": 1159.6049785148352,
+      "p95": 2171.0486287731324,
+      "n": 1208
+    }
+  }
+}
