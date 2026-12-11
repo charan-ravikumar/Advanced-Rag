@@ -57,3 +57,6 @@ Project_Transformation_Roadmap.xlsx
 
 # Virtualenv in the repo folder
 .venv/
+
+# Streamlit secrets (local copy of the hosted app's secrets): never commit
+.streamlit/secrets.toml
