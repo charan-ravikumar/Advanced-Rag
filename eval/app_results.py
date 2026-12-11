@@ -28,7 +28,9 @@ PREREGISTERED_TEST_PAIRS = [("A", "D"), ("F", "D"), ("D", "G")]  # eval/PREREGIS
 TEST_RUN = "runs/eval/20261122T144233Z_3afc204d_test_paper"
 DEV_PAPER_RUN = "runs/eval/20261121T125301Z_0d717273_dev_paper"
 DEV_CORPUS_RUN = "runs/eval/20261121T131902Z_0d717273_dev_corpus"
-CORPUS = "eval/datasets/qasper_dev/corpus.json"
+# The papers the app lists and titles: the corpus the SERVED collection was built from (scripts/build_dev281.py, store.qdrant.serving =
+# dev281_arctic_headers): all 281 Qasper dev papers. The 200-paper corpus.json is the older development corpus and is no longer served.
+CORPUS = "eval/datasets/qasper_dev/corpus_dev281.json"
 # The single final evaluation on Qasper's OFFICIAL test set (scripts/final_report.py). A later report is shown only after this line is edited.
 OFFICIAL_TEST_REPORT = "runs/final/20261210T141905Z_report"
 OFFICIAL_RETRIEVAL_METRICS = ["nDCG@10", "OfficialEvidenceF1@10"]
