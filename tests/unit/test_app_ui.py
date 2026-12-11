@@ -525,8 +525,8 @@ def test_the_evaluation_tab_renders_exactly_the_numbers_of_the_artifact():
             assert row[metric] == _ci(arm["metrics"][metric]), (arm["arm"], metric)
     cmp_frame = _frame(at, "Comparison", "Difference (first − second)")
     for c, (_, row) in zip(test["comparisons"], cmp_frame.iterrows()):
-        assert row["Comparison"] == c["pair"] and row["Difference (first − second)"] == f"{c['diff']:+.3f}" and row["95% CI (paper-clustered)"] == f"[{c['ci_low']:+.3f}, {c['ci_high']:+.3f}]"
-        assert row["Holm-significant"] == ("yes" if c["holm_significant"] else "no") and row["Wins / losses / ties"] == f"{c['wins']} / {c['losses']} / {c['ties']}"
+        assert row["Comparison"] == c["pair"] and row["Difference (first − second)"] == f"{c['diff']:+.3f}" and row["95% CI (per question)"] == f"[{c['ci_low']:+.3f}, {c['ci_high']:+.3f}]"
+        assert row["CI excludes 0"] == ("yes" if c["ci_excludes_zero"] else "no") and row["Wins / losses / ties"] == f"{c['wins']} / {c['losses']} / {c['ties']}"
     gen = results["generation"]
     gframe = _frame(at, "Metric", *gen["arms"])
     for row in gen["rows"]:

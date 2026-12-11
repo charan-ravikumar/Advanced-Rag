@@ -90,7 +90,7 @@ def rerank_facts(results: dict | None) -> dict | None:
     return {"scope": test["scope"], "rerank_p50_ms": g["latency"]["rerank_p50_ms"], "rerank_p95_ms": g["latency"]["rerank_p95_ms"],
             "retrieval_p50_ms_without": d["latency"]["total_p50_ms"], "retrieval_p50_ms_with": g["latency"]["total_p50_ms"],
             "ndcg_without": d["metrics"]["nDCG@10"]["mean"], "ndcg_with": g["metrics"]["nDCG@10"]["mean"],
-            "ndcg_gain": -cmp_["diff"], "gain_ci_low": -cmp_["ci_high"], "gain_ci_high": -cmp_["ci_low"], "holm_significant": cmp_["holm_significant"]}
+            "ndcg_gain": -cmp_["diff"], "gain_ci_low": -cmp_["ci_high"], "gain_ci_high": -cmp_["ci_low"], "ci_excludes_zero": cmp_["ci_excludes_zero"]}
 
 
 def cross_paper_facts(results: dict | None) -> dict | None:

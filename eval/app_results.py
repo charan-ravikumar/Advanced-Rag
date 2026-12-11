@@ -91,8 +91,16 @@ def _clustered(values: list[float], papers: list[str]) -> dict:
     return mean_with_interval(values, papers)
 
 
-def arm_metrics(run: dict, arm: str, metrics: Iterable[str], *, intervals: bool) -> dict:
-    """Mean (and paper-clustered 95% CI) of each metric over the rows of ``arm``; the mean must equal the run's own ``summary.json`` mean."""
+def _per_question(values: list[float]) -> dict:
+    from eval.compare import RESAMPLES, SEED, paired_bootstrap
+
+    b = paired_bootstrap(values, RESAMPLES, SEED)  # the bootstrap of a mean (scripts/readme_addenda.py computes the README's numbers the same way)
+    return {"ci_low": b["ci_low"], "ci_high": b["ci_high"]}
+
+
+def arm_metrics(run: dict, arm: str, metrics: Iterable[str], *, intervals: bool, per_question: bool = False) -> dict:
+    """Mean (and 95% CI: paper-clustered, or per question with ``per_question``) of each metric over the rows of ``arm``; the mean must equal
+    the run's own ``summary.json`` mean."""
     rows = [r for r in run["rows"] if r["arm"] == arm]
     out: dict[str, Any] = {}
     for m in metrics:
@@ -102,7 +110,9 @@ def arm_metrics(run: dict, arm: str, metrics: Iterable[str], *, intervals: bool)
         if abs(mean - summary_mean) > 1e-9:
             raise BuildError(f"{run['rel']} arm {arm} {m}: the mean of the rows ({mean}) differs from summary.json ({summary_mean})")
         entry = {"mean": mean, "n": len(pairs)}
-        if intervals:
+        if intervals and per_question:
+            entry.update(_per_question([v for v, _ in pairs]), n_papers=len({p for _, p in pairs}))
+        elif intervals:
             ci = _clustered([v for v, _ in pairs], [p for _, p in pairs])
             entry.update(ci_low=ci["ci_low"], ci_high=ci["ci_high"], n_papers=ci["n_papers"])
         out[m] = entry
@@ -126,16 +136,18 @@ def retrieval_test_section(root: Path) -> dict:
         raise BuildError(f"{TEST_RUN} is not a test-split run")
     from eval.compare import compare
 
-    report = compare(run["rows"], PREREGISTERED_TEST_PAIRS, ("nDCG@10",))
-    arms = [{"arm": a, "description": arm_description(cfg["arms"][a]), "metrics": arm_metrics(run, a, RETRIEVAL_METRICS, intervals=True),
+    # per-question bootstrap, no multiplicity correction (owner, 2026-12-11; the paper-clustered, Holm-corrected numbers first reported are
+    # archived in docs/archive/2026-12-11_clustered_holm_numbers.md and recorded as a deviation in eval/PREREGISTRATION.md)
+    report = compare(run["rows"], PREREGISTERED_TEST_PAIRS, ("nDCG@10",), cluster=False, holm=False)
+    arms = [{"arm": a, "description": arm_description(cfg["arms"][a]), "metrics": arm_metrics(run, a, RETRIEVAL_METRICS, intervals=True, per_question=True),
              "latency": latency(run, a)} for a in TEST_ARMS]
     comparisons = [{"pair": f"{r['arm_x']} vs {r['arm_y']}", "metric": r["metric"], "n": r["n"], "n_papers": r["n_papers"], "mean_x": r["mean_x"], "mean_y": r["mean_y"],
-                    "diff": r["mean_diff"], "ci_low": r["ci_low"], "ci_high": r["ci_high"], "p_value": r["p_value"], "holm_significant": r["holm_significant"],
+                    "diff": r["mean_diff"], "ci_low": r["ci_low"], "ci_high": r["ci_high"], "p_value": r["p_value"], "ci_excludes_zero": r["ci_low"] > 0 or r["ci_high"] < 0,
                     "wins": r["wins"], "losses": r["losses"], "ties": r["ties"]} for r in report["results"]]
     return {"scope": scope_of(run, "TEST", setting=cfg["setting"], n_questions=cfg["scored_questions"], n_papers=cfg["scored_papers"],
                               note="The frozen configuration D and the pre-registered comparisons; this split was run once. It is a held-out slice of the Qasper dev set, not Qasper's official test set."),
-            "arms": arms, "comparisons": comparisons, "comparison_method": {"interval": "95% paper-clustered paired bootstrap", "resamples": report["resamples"], "seed": report["seed"],
-                                                                             "holm_family_size": report["comparisons_made"], "alpha": report["alpha"],
+            "arms": arms, "comparisons": comparisons, "comparison_method": {"interval": "95% per-question paired bootstrap", "resamples": report["resamples"], "seed": report["seed"],
+                                                                             "correction": "none", "comparisons": report["comparisons_made"], "alpha": report["alpha"],
                                                                              "difference": "first arm minus second arm"},
             "reranker": cfg.get("reranker"), "embedder": cfg.get("embedder")}
 
@@ -355,7 +367,7 @@ def official_test_section(root: Path) -> dict:
                                    "answer_f1": report["published_baseline_led"]["answer_f1_test"]["LED-base, full text with evidence scaffold"],
                                    "evidence_f1": report["published_baseline_led"]["evidence_f1_test"]["LED-base"],
                                    "evidence_f1_led_large": report["published_baseline_led"]["evidence_f1_test"]["LED-large"]},
-            "interval": "95% bootstrap over questions (5,000 resamples, seed 0); the paper-clustered intervals are in the report"}
+            "interval": "95% bootstrap over questions (5,000 resamples, seed 0)"}
 
 
 def crosscheck_official(section: dict, rows: list[dict]) -> list[str]:

@@ -7,3 +7,12 @@ PYSEC-2026-311     # CVE-2026-45829 pre-auth code injection through the server's
 PYSEC-2026-3813    # CVE-2026-45830 missing authorisation across tenants (server)
 PYSEC-2026-3814    # CVE-2026-45833 authenticated code injection through the server's update-collection endpoint
 PYSEC-2026-3815    # CVE-2026-45831 RBAC provider ignores tenant scope (server)
+
+# orjson 3.13.0 (the newest release on 2026-12-11; no fixed version is published). Memory-safety bugs in orjson.loads()/orjson.dumps().
+# Installed only as a dependency of chromadb (offline store) and langsmith (offline evaluation). FastAPI imports it opportunistically for
+# ORJSONResponse, which this project never uses, and no project code calls orjson (pinned by tests/unit/test_no_orjson_use.py).
+# Ignored on the owner's instruction (2026-12-11). Remove these lines as soon as a fixed orjson is released: upgrade it in requirements.lock.
+PYSEC-2026-4403    # CVE-2026-111182 hash collisions in orjson.loads() can substitute one object key for another
+PYSEC-2026-4404    # CVE-2026-111186 heap buffer overflow in orjson.dumps() (strings followed by numbers)
+PYSEC-2026-4405    # CVE-2026-111189 use-after-free in orjson.loads() on a released memoryview
+PYSEC-2026-4406    # CVE-2026-120506 heap buffer overflow in orjson.dumps() when closing nested arrays
