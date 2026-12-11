@@ -244,7 +244,7 @@ def _source_cards(sources: list[Source], titles: dict[str, str], cited: Iterable
     cited_set, quotes = set(cited), quotes or {}
     for s in sources:
         label = s.label or f"S{s.rank}"
-        with st.container(border=True):
+        with st.container(border=True, key=f"srccard_{label}"):
             badge = "  ·  :green[cited in the answer]" if label in cited_set else ""
             st.markdown(f"**[{label}]**  {escape_md(titles.get(s.doc_id) or s.doc_id)}  ·  *{escape_md(s.section or 'section unknown')}*  ·  rank {s.rank}{badge}")
             for q in quotes.get(label, []):
