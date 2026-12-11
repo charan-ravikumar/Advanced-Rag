@@ -16,13 +16,15 @@ if str(ROOT) not in sys.path:
 
 import streamlit as st  # noqa: E402
 
-from app import bootstrap, ui_about, ui_chat, ui_evaluation, ui_observability  # noqa: E402
+from app import bootstrap, theme, ui_about, ui_chat, ui_evaluation, ui_observability  # noqa: E402
 
 TITLE = "Advanced RAG over Qasper papers"
+SUBTITLE = "Ask a question about a scientific NLP paper. Every answer cites the passages it used, and each quote is checked against its source."
+CHIPS = ("dense + BM25 hybrid", "HyDE", "Qdrant", "Snowflake Cortex", "cited claims")
 
 
 def render_gate(gate, state: dict) -> None:
-    st.title(TITLE)
+    theme.header(TITLE, SUBTITLE)
     st.caption("This demo is protected by an access code.")
     wait = gate.seconds_locked(state)
     with st.form("access_gate"):
@@ -39,7 +41,7 @@ def render_gate(gate, state: dict) -> None:
 
 
 def render_error_screen(res) -> None:
-    st.title(TITLE)
+    theme.header(TITLE, SUBTITLE)
     st.error("The app cannot start because a required check failed. Nothing was served.")
     for c in res.selfcheck.checks:
         icon = "✅" if c.ok else ("❌" if c.fatal else "⚠️")
@@ -57,7 +59,8 @@ def _safe(render, res) -> None:
 
 
 def main() -> None:
-    st.set_page_config(page_title=TITLE, layout="wide")
+    st.set_page_config(page_title=TITLE, page_icon="◆", layout="wide")
+    theme.apply()
     bootstrap.prepare_environment()
     settings = bootstrap.get_settings()
     gate = bootstrap.make_gate(settings)
@@ -68,13 +71,13 @@ def main() -> None:
     try:
         res = bootstrap.get_resources()
     except Exception as exc:  # noqa: BLE001: build_resources does not raise; this is the last resort and still shows no stack trace
-        st.title(TITLE)
+        theme.header(TITLE, SUBTITLE)
         st.error(f"The app could not start ({type(exc).__name__}).")
         st.stop()
     if not res.ready:
         render_error_screen(res)
         st.stop()
-    st.title(TITLE)
+    theme.header(TITLE, SUBTITLE, CHIPS)
     if not gate.required:
         st.caption("Demo mode: no access code is set, so anyone who can reach this page can use it.")
     chat, observability, evaluation, about = st.tabs(["Chat", "Observability", "Evaluation", "About"])
