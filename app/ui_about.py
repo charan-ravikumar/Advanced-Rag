@@ -62,15 +62,15 @@ def decisions(results: dict | None) -> list[str]:
     if "A vs D" in cmp_:
         c = cmp_["A vs D"]
         out.append(f"**Vector-only search was slightly worse than the frozen hybrid:** nDCG@10 difference {c['diff']:+.3f}, 95% interval {ci(c)}; "
-                   f"{'significant' if c['holm_significant'] else 'not significant'} after the pre-registered Holm correction. This is a small effect.")
+                   f"{'the interval excludes zero' if c['ci_excludes_zero'] else 'the interval includes zero'} (per-question bootstrap, no correction for the three comparisons). This is a small effect.")
     if "F vs D" in cmp_:
         c = cmp_["F vs D"]
         out.append(f"**Negative result: semantic chunking did not beat recursive chunking.** Difference {c['diff']:+.3f}, 95% interval {ci(c)}, "
-                   f"{'significant' if c['holm_significant'] else 'not significant'}; the simpler recursive chunker was kept.")
+                   f"{'excluding zero' if c['ci_excludes_zero'] else 'including zero'}; the simpler recursive chunker was kept.")
     if "D vs G" in cmp_:
         c = cmp_["D vs G"]
         out.append(f"**The reranker helps but is off by default:** nDCG@10 {-c['diff']:+.3f} with a 95% interval of [{-c['ci_high']:+.3f}, {-c['ci_low']:+.3f}] "
-                   f"({'significant' if c['holm_significant'] else 'not significant'}), at a large latency cost on this machine's CPU (see the sidebar and the Evaluation tab).")
+                   f"({'excluding zero' if c['ci_excludes_zero'] else 'including zero'}), at a large latency cost on this machine's CPU (see the sidebar and the Evaluation tab).")
     out.append("**Negative result: the served index is on Qdrant Cloud although it was not shown to be as good.** In a pre-registered comparison on the development split it was "
                "slightly worse on nDCG@10 than the local Chroma + SQLite FTS5 index that the published retrieval numbers were measured on; it was chosen so that nothing has to be stored locally. "
                "Its size and embedding model are checked at start-up.")

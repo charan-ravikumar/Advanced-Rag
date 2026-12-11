@@ -140,3 +140,12 @@ None of these changes an arm, a grid point, a metric, a threshold or the decisio
    So the Holm version picks an arm that is demonstrably beaten by a candidate that is also within noise of the best; failing to reject
    "A = H" is weak evidence compared with rejecting "A = D". The stated (primary) rule's outcome D is therefore preferred. This is a
    statement of reasoning only: no threshold, arm or rule was changed, and nothing was frozen.
+
+### Deviation, 2026-12-11 (owner decision, after the single test run): how the TEST comparisons are reported
+
+Section 4 pre-registered paper-clustered bootstrap intervals with one Holm family for the three TEST comparisons (A vs D, F vs D, D vs G).
+From 2026-12-11 the README, the claims log and the app report them with a paired per-question bootstrap (5,000 resamples, seed 0) and no
+multiplicity correction (`runs/analysis/20261211T102721Z_3e2d67f9_readme_addenda`). Nothing was re-run and no arm, metric or decision changed.
+The originally reported numbers are kept verbatim in `docs/archive/2026-12-11_clustered_holm_numbers.md`. Consequence, stated plainly: per-question
+intervals ignore the correlation between questions of the same paper and are narrower; A vs D, "not significant after Holm" as pre-registered,
+has a per-question interval that excludes zero ([-0.049, -0.004]).
