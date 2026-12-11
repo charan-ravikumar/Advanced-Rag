@@ -104,7 +104,6 @@ SAFE_MODULES = [
     "app.artifacts",
     "app.bootstrap",
     "app.ui_chat",
-    "app.ui_observability",
     "app.ui_evaluation",
     "app.ui_about",
 ]

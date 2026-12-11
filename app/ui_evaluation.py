@@ -196,16 +196,17 @@ def render_evaluation(res) -> None:
     else:
         if results.get("official_test"):
             _official_test(results["official_test"])
-        if results.get("retrieval_test"):
-            _retrieval_test(results["retrieval_test"])
-        if results.get("retrieval_dev"):
-            _retrieval_dev(results["retrieval_dev"])
-        if results.get("setting_comparison"):
-            _setting_comparison(results["setting_comparison"])
-        if results.get("generation"):
-            _generation(results["generation"], results.get("ragas"))
-        if results.get("chunker_findings"):
-            _chunker(results["chunker_findings"])
+        with st.expander("Development experiments (not the final claim)"):
+            if results.get("retrieval_test"):
+                _retrieval_test(results["retrieval_test"])
+            if results.get("retrieval_dev"):
+                _retrieval_dev(results["retrieval_dev"])
+            if results.get("setting_comparison"):
+                _setting_comparison(results["setting_comparison"])
+            if results.get("generation"):
+                _generation(results["generation"], results.get("ragas"))
+            if results.get("chunker_findings"):
+                _chunker(results["chunker_findings"])
     st.markdown("#### What the data does NOT show")
     for item in NOT_SHOWN:
         st.markdown(f"- {item}")

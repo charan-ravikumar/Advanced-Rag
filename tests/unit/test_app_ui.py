@@ -14,7 +14,6 @@ import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 import app.bootstrap as bs
-from app import ui_observability
 from app.artifacts import Artifacts
 from app.bootstrap import Check, Resources, SelfCheck
 from rag_core.scores import FeedbackResult, FeedbackStore, record_feedback
@@ -54,11 +53,9 @@ def isolate(monkeypatch):
     monkeypatch.delenv("APP_ACCESS_CODE", raising=False)
     st.cache_data.clear()
     st.cache_resource.clear()
-    ui_observability._cached.cache_clear()
     yield calls
     st.cache_data.clear()
     st.cache_resource.clear()
-    ui_observability._cached.cache_clear()
 
 
 def clean(at: AppTest) -> AppTest:
@@ -82,10 +79,9 @@ def provider_calls(res: Resources) -> int:
 def test_every_tab_renders_without_an_error_in_every_state(artifacts, keys, reader_status):
     at = run_app(make_resources(artifacts=artifacts, keys=keys, reader=FakeReader(reader_status)))
     clean(at)
-    assert [t.label for t in at.tabs] == ["Chat", "Observability", "Evaluation", "About"]
+    assert [t.label for t in at.tabs] == ["Chat", "Evaluation", "About"]
     text = all_text(at)
-    assert "What the data does NOT show" in text and "Architecture" in text and "System check" in text and "Observability" in text
-    assert "masked" in text  # the observability note about masked traces
+    assert "What the data does NOT show" in text and "Architecture" in text and "System check" in text
     if not artifacts.has_results:
         assert "No evaluation results are available" in text
 
@@ -97,56 +93,6 @@ def test_with_no_papers_artifact_the_chat_says_so_and_still_answers_across_all_p
     at.radio[0].set_value("All papers").run()
     clean(ask(at, Q))
     assert res._fake["retriever"].calls[-1]["doc_ids"] is None
-
-
-def test_observability_with_no_keys_defaults_to_labelled_sample_data_and_makes_no_metrics_request():
-    reader = FakeReader("no_keys")
-    at = clean(run_app(make_resources(keys=False, reader=reader)))
-    assert at.toggle(key="obs_sample").value is True and reader.calls == 0
-    text = all_text(at)
-    assert "SAMPLE DATA" in text and "fake" in text
-    at.toggle(key="obs_sample").set_value(False).run()
-    clean(at)
-    assert reader.calls == 1 and any("no Langfuse keys" in c for c in texts(at.caption)) and "SAMPLE DATA" not in " ".join(texts(at.warning))
-
-
-@pytest.mark.parametrize("status,expected", [("no_data", "no data in the window"), ("unavailable", "unavailable"), ("no_keys", "no Langfuse keys")])
-def test_every_panel_shows_its_status_and_never_an_exception(status, expected):
-    at = clean(run_app(make_resources(reader=FakeReader(status))))
-    at.toggle(key="obs_sample").set_value(False).run() if at.toggle(key="obs_sample").value else None
-    clean(at)
-    statuses = [c for c in texts(at.caption) if c.startswith("Status:")]
-    assert len(statuses) == 9 and all(expected in c for c in statuses)
-
-
-def test_live_panels_show_data_and_status_ok_with_an_as_of_time():
-    at = clean(run_app(make_resources(reader=FakeReader("ok"))))
-    assert at.toggle(key="obs_sample").value is False
-    statuses = [c for c in texts(at.caption) if c.startswith("Status:")]
-    assert len(statuses) == 9 and all(c.startswith("Status: ok · as of ") for c in statuses)
-    frames = {tuple(df.value.columns) for df in at.dataframe}
-    assert ("Stage", "p50 (ms)", "p95 (ms)", "p99 (ms)") in frames and ("Prompt", "Version", "Generations", "p95 latency (ms)") in frames
-    assert any(m.label == "Hit rate" and m.value == "25.0%" for m in at.metric)  # from the fake Metrics API rows (3 hits, 9 misses)
-
-
-def test_the_cost_panel_says_prices_are_not_configured_and_shows_no_cost_number_until_they_are():
-    at = clean(run_app(make_resources(reader=FakeReader("ok"), prices=False)))
-    assert any("Prices not configured" in i for i in texts(at.info)) and not any(m.label.startswith("Total cost") for m in at.metric)
-    st.cache_data.clear()
-    at = clean(run_app(make_resources(reader=FakeReader("ok"), prices=True)))
-    assert not any("Prices not configured" in i for i in texts(at.info)) and any(m.label.startswith("Total cost") for m in at.metric)
-
-
-def test_one_snapshot_is_shared_by_all_sessions_and_reruns_within_the_ttl():
-    reader = FakeReader("ok")
-    res = make_resources(reader=reader)
-    a = clean(run_app(res))
-    a.run()
-    clean(run_app(make_resources(reader=reader)))  # another visitor, same process
-    assert reader.calls == 1
-    st.cache_data.clear()
-    clean(run_app(make_resources(reader=reader)))
-    assert reader.calls == 2  # the cache was emptied: a new read
 
 
 # ---- chat: the happy path and the citation rendering --------------------------------------------------------------------------------------
@@ -421,7 +367,7 @@ def test_the_answer_survives_the_rerun_caused_by_a_thumb_without_calling_the_mod
 
 def test_without_an_access_code_the_app_runs_open_with_a_demo_mode_note():
     at = clean(run_app(make_resources()))
-    assert len(at.tabs) == 4 and any("Demo mode" in c for c in texts(at.caption))
+    assert len(at.tabs) == 3 and any("Demo mode" in c for c in texts(at.caption))
 
 
 def test_a_wrong_code_blocks_the_right_code_opens_and_the_secret_is_never_rendered(monkeypatch):
@@ -437,7 +383,7 @@ def test_a_wrong_code_blocks_the_right_code_opens_and_the_secret_is_never_render
     at.text_input[0].set_value(secret)
     at.button[0].click().run()
     clean(at)
-    assert len(at.tabs) == 4 and secret not in all_text(at) and not any("Demo mode" in c for c in texts(at.caption))
+    assert len(at.tabs) == 3 and secret not in all_text(at) and not any("Demo mode" in c for c in texts(at.caption))
     assert secret not in json.dumps({k: str(at.session_state[k]) for k in at.session_state}, default=str)  # not kept in the session either
     clean(ask(at, Q))
     assert provider_calls(res) == 1
@@ -633,7 +579,7 @@ def test_the_system_check_panel_lists_every_check_with_a_status_icon_and_no_key_
 
 # ---- import rules ----------------------------------------------------------------------------------------------------------------------------
 
-APP_MODULES = ["guards", "artifacts", "bootstrap", "ui_chat", "ui_observability", "ui_evaluation", "ui_about", "streamlit_app", "cloud_app"]
+APP_MODULES = ["guards", "artifacts", "bootstrap", "ui_chat", "ui_evaluation", "ui_about", "streamlit_app", "cloud_app"]
 FORBIDDEN = {"openai", "groq", "google", "langfuse", "httpx", "requests", "chromadb", "torch", "sentence_transformers", "ragas", "instructor", "anthropic", "dotenv", "tiktoken"}
 
 
@@ -669,7 +615,7 @@ def test_importing_the_app_modules_never_calls_load_env_and_pulls_in_no_sdk_mode
         import rag_core.env as env
         calls = []
         env.load_env = lambda *a, **k: calls.append(1) or []
-        import app.guards, app.artifacts, app.bootstrap, app.ui_chat, app.ui_observability, app.ui_evaluation, app.ui_about
+        import app.guards, app.artifacts, app.bootstrap, app.ui_chat, app.ui_evaluation, app.ui_about
         bad = sorted(m for m in ("openai", "groq", "google.genai", "langfuse", "httpx", "chromadb", "torch", "sentence_transformers", "ragas", "instructor", "dotenv", "tiktoken", "rag.retrieval", "db.vectordb")
                      if m in sys.modules)
         print(calls, bad)

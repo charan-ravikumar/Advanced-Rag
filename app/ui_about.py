@@ -137,9 +137,6 @@ def render_about(res) -> None:
                 "model to answer **only from them**, with citations. It is a demo built to be inspected: the Evaluation tab shows what was measured and, as importantly, what was not.")
     st.markdown("#### Architecture")
     st.graphviz_chart(ARCHITECTURE, width="stretch")
-    st.markdown("#### Key decisions")
-    for item in decisions(arts.results):
-        st.markdown(f"- {item}")
     st.markdown("#### Limitations")
     for item in LIMITATIONS:
         st.markdown(f"- {item}")
@@ -152,5 +149,9 @@ def render_about(res) -> None:
         st.markdown(f"The papers and questions come from the **Qasper** dataset ({src['license']}). [{src.get('link', '')}]({src.get('link', '')})")
     else:
         st.markdown("The papers and questions come from the **Qasper** dataset (Dasigi et al.). The license information is not available (no papers artifact).")
-    render_versions(res)
-    render_system_check(res)
+    with st.expander("Technical details"):
+        st.markdown("#### Key decisions")
+        for item in decisions(arts.results):
+            st.markdown(f"- {item}")
+        render_versions(res)
+        render_system_check(res)
